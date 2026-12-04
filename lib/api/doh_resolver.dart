@@ -80,6 +80,9 @@ class DohResolver {
         addresses.addAll(addressesFromResponse(data));
       } catch (error) {
         lastError = error;
+        // A timeout means the provider is stalled — don't spend the next
+        // type's budget on it; move on to the next provider instead.
+        if (error is TimeoutException) rethrow;
       }
     }
     if (addresses.isNotEmpty) return addresses;
