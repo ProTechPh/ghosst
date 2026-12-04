@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../arcade.dart';
 import '../premium.dart';
@@ -68,6 +69,7 @@ class _EarnScreenState extends State<EarnScreen> with WidgetsBindingObserver {
     if (AdService.adsEnabled) {
       _ads.preload();
     }
+    unawaited(_loadCooldown());
     _checkCooldown();
     unawaited(_loadRewardStatus());
   }
@@ -131,9 +133,30 @@ class _EarnScreenState extends State<EarnScreen> with WidgetsBindingObserver {
     if (verifying && wakeup != null && !wakeup.isCompleted) wakeup.complete();
   }
 
+  Future<void> _loadCooldown() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final ms = prefs.getInt('earn_cooldown_until');
+      if (ms != null) {
+        final until = DateTime.fromMillisecondsSinceEpoch(ms);
+        if (until.isAfter(DateTime.now())) {
+          _cooldownUntil = until;
+          _cooldownSpan = 30;
+        } else {
+          _cooldownUntil = null;
+          await prefs.remove('earn_cooldown_until');
+        }
+      }
+    } catch (_) {}
+    if (mounted) _checkCooldown();
+  }
+
   void _startCooldown([int seconds = 30]) {
     _cooldownUntil = DateTime.now().add(Duration(seconds: seconds));
     _cooldownSpan = seconds;
+    SharedPreferences.getInstance().then((prefs) {
+      prefs.setInt('earn_cooldown_until', _cooldownUntil!.millisecondsSinceEpoch);
+    }).catchError((_) {});
     // _checkCooldown may create its own ticker; drop this one first so it is
     // never orphaned.
     _ticker?.cancel();
@@ -156,6 +179,9 @@ class _EarnScreenState extends State<EarnScreen> with WidgetsBindingObserver {
       _cooldownUntil = null;
       _ticker?.cancel();
       _ticker = null;
+      SharedPreferences.getInstance().then((prefs) {
+        prefs.remove('earn_cooldown_until');
+      }).catchError((_) {});
       if (mounted) setState(() => _remainingCooldown = 0);
     } else {
       if (mounted && _remainingCooldown != diff) {
