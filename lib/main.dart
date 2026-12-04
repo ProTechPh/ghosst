@@ -668,7 +668,7 @@ class _HomeShellState extends State<HomeShell> {
       return coins;
     });
     final subFuture = Backend.subscription().catchError(
-      (_) => (subscription: null, plans: const []),
+      (_) => (subscription: null, plans: const <SubscriptionPlan>[]),
     );
     final results = await Future.wait<Object?>([
       Backend.isAdmin().catchError((_) => false),
