@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'announcement_banner.dart';
 import 'api/api_exception.dart';
@@ -501,6 +502,7 @@ class _HomeShellState extends State<HomeShell> {
   bool _noAds = false;
   bool loading = true;
   static bool _subPromoShown = false;
+  static bool _communityPromoShown = false;
   String display = '';
   String? photoUrl;
   int _chatUnread = 0;
@@ -714,7 +716,6 @@ class _HomeShellState extends State<HomeShell> {
     }
     if (!noAds && !_subPromoShown && mounted) {
       _subPromoShown = true;
-      // Defer so it doesn't interrupt the current frame.
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         showDialog<void>(
@@ -738,6 +739,90 @@ class _HomeShellState extends State<HomeShell> {
                 child: const Text('Try No Ads'),
               ),
             ],
+          ),
+        );
+      });
+    }
+    if (!_communityPromoShown && mounted) {
+      _communityPromoShown = true;
+      Future.delayed(const Duration(seconds: 4), () {
+        if (!mounted) return;
+        showDialog<void>(
+          context: context,
+          barrierDismissible: true,
+          builder: (ctx) => Dialog(
+            backgroundColor: AppColors.surface,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpace.lg),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // Header
+                    Row(
+                      children: [
+                        Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: AppColors.primary.withValues(alpha: 0.15),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Icon(Icons.campaign, color: AppColors.cyan),
+                        ),
+                        const SizedBox(width: AppSpace.sm),
+                        const Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('Stay Connected', style: AppText.subtitle),
+                              Text(
+                                'Join our official channels & socials',
+                                style: AppText.caption,
+                              ),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.close),
+                          onPressed: () => Navigator.pop(ctx),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpace.md),
+                    // Telegram channels
+                    Text('Telegram Channels', style: AppText.label),
+                    const SizedBox(height: AppSpace.xs),
+                    _socialTile(ctx, Icons.star, 'Main Channel', 'Announcements & updates', 'https://t.me/GHOSTSPREMIUM', highlight: true),
+                    _socialTile(ctx, Icons.sports_esports, 'Bloodstrike Channel', 'Bloodstrike updates & mods', 'https://t.me/GHOSSTBSCHANNEL'),
+                    _socialTile(ctx, Icons.people, 'Community Channel', 'Join the community', 'https://t.me/GHOSTSPREMIUMm'),
+                    _socialTile(ctx, Icons.person, 'Account for Sale', 'Premium game accounts', 'https://t.me/@Ghosststoreacc'),
+                    const SizedBox(height: AppSpace.md),
+                    // Social media
+                    Text('Social Media', style: AppText.label),
+                    const SizedBox(height: AppSpace.xs),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                      children: [
+                        _socialCircle(ctx, Icons.music_note, 'TikTok', 'https://www.tiktok.com/@sylvieofficial097?_r=1&_t=ZS-92KyNl1pziS'),
+                        _socialCircle(ctx, Icons.facebook, 'Facebook', 'https://www.facebook.com/61585277219775/posts/122130205995175907/?app=fbl'),
+                        _socialCircle(ctx, Icons.play_circle, 'YouTube', 'https://www.youtube.com/@SylvieOfficial'),
+                        _socialCircle(ctx, Icons.camera_alt, 'Instagram', 'https://www.instagram.com/sylvieofficeal12'),
+                        _socialCircle(ctx, Icons.link, 'All Links', 'https://ghossthub.com/link.php'),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpace.md),
+                    FilledButton(
+                      onPressed: () => Navigator.pop(ctx),
+                      child: const Text('Got it'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
         );
       });
@@ -784,6 +869,85 @@ class _HomeShellState extends State<HomeShell> {
           onGoToEarn: _openEarn,
         ),
       ),
+    );
+  }
+
+  Widget _socialTile(
+    BuildContext ctx,
+    IconData icon,
+    String title,
+    String subtitle,
+    String url, {
+    bool highlight = false,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: InkWell(
+        onTap: () async {
+          final uri = Uri.parse(url);
+          if (await canLaunchUrl(uri)) {
+            await launchUrl(uri, mode: LaunchMode.externalApplication);
+          }
+        },
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            color: highlight
+                ? AppColors.primary.withValues(alpha: 0.12)
+                : AppColors.surfaceHigh,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: highlight ? AppColors.cyan : AppColors.border,
+            ),
+          ),
+          child: Row(
+            children: [
+              Icon(icon, color: AppColors.cyan, size: 20),
+              const SizedBox(width: AppSpace.sm),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: AppText.subtitle.copyWith(fontSize: 13)),
+                    Text(subtitle, style: AppText.caption),
+                  ],
+                ),
+              ),
+              const Icon(Icons.arrow_forward_ios, size: 12, color: AppColors.textDim),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _socialCircle(BuildContext ctx, IconData icon, String label, String url) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        InkWell(
+          onTap: () async {
+            final uri = Uri.parse(url);
+            if (await canLaunchUrl(uri)) {
+              await launchUrl(uri, mode: LaunchMode.externalApplication);
+            }
+          },
+          borderRadius: BorderRadius.circular(24),
+          child: Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: AppColors.surfaceHigh,
+              shape: BoxShape.circle,
+              border: Border.all(color: AppColors.border),
+            ),
+            child: Icon(icon, color: AppColors.text, size: 20),
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(label, style: AppText.caption.copyWith(fontSize: 9)),
+      ],
     );
   }
 

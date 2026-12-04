@@ -401,6 +401,15 @@ class Backend {
     }
   }
 
+  /// Payment methods available for manual subscription payment.
+  static Future<Map<String, dynamic>> paymentMethods() async {
+    try {
+      return await _api.get('/payment-methods');
+    } on ApiException {
+      return const {};
+    }
+  }
+
   /// Current subscription status + available plans (`GET /v1/subscription`).
   static Future<({UserSubscription? subscription, List<SubscriptionPlan> plans})>
       subscription() async {
