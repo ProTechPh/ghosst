@@ -185,6 +185,7 @@ class _ReelUploadScreenState extends State<ReelUploadScreen> {
             ),
           ),
           const SizedBox(height: AppSpace.md),
+          const SizedBox(height: AppSpace.md),
           OutlinedButton.icon(
             onPressed: _picking || _uploading ? null : _pick,
             icon: const Icon(Icons.photo_library_outlined),
