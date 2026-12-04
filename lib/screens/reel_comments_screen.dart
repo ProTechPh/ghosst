@@ -12,6 +12,7 @@ class ReelCommentsScreen extends StatefulWidget {
     this.submit,
     this.submitReply,
     this.onOpenProfile,
+    this.onReport,
   });
 
   final String reelId;
@@ -19,6 +20,13 @@ class ReelCommentsScreen extends StatefulWidget {
   final Future<void> Function(String)? submit;
   final Future<void> Function(String parentId, String text)? submitReply;
   final ValueChanged<String>? onOpenProfile;
+  final Future<void> Function({
+    required String targetType,
+    required String targetId,
+    required String reason,
+    String details,
+    String? snapshot,
+  })? onReport;
 
   @override
   State<ReelCommentsScreen> createState() => _ReelCommentsScreenState();
@@ -316,19 +324,30 @@ class _ReelCommentsScreenState extends State<ReelCommentsScreen> {
                     ),
                   ),
                 Text(comment.text, style: AppText.body.copyWith(fontSize: 14)),
-                if (!isReply)
-                  SizedBox(
-                    height: kTouchMin,
-                    child: TextButton.icon(
-                      key: ValueKey('comment-reply-${comment.id}'),
-                      onPressed: () => setState(() {
-                        _replyToId = comment.id;
-                        _replyToName = comment.user.displayName;
-                      }),
-                      icon: const Icon(Icons.reply_outlined, size: 16),
-                      label: const Text('Reply'),
-                    ),
+                SizedBox(
+                  height: kTouchMin,
+                  child: Wrap(
+                    spacing: 4,
+                    children: [
+                      if (!isReply)
+                        TextButton.icon(
+                          key: ValueKey('comment-reply-${comment.id}'),
+                          onPressed: () => setState(() {
+                            _replyToId = comment.id;
+                            _replyToName = comment.user.displayName;
+                          }),
+                          icon: const Icon(Icons.reply_outlined, size: 16),
+                          label: const Text('Reply'),
+                        ),
+                      TextButton.icon(
+                        key: ValueKey('comment-report-${comment.id}'),
+                        onPressed: () => _reportComment(comment),
+                        icon: const Icon(Icons.flag_outlined, size: 16),
+                        label: const Text('Report'),
+                      ),
+                    ],
                   ),
+                ),
               ],
             ),
           ),
@@ -336,6 +355,49 @@ class _ReelCommentsScreenState extends State<ReelCommentsScreen> {
       ),
     );
   }
+
+  Future<void> _reportComment(ReelComment comment) async {
+    final result = await showDialog<Map<String, String>>(
+      context: context,
+      builder: (context) => _CommentReportDialog(),
+    );
+    if (result == null || !mounted) return;
+    try {
+      await (widget.onReport ?? _defaultReport)(
+        targetType: 'comment',
+        targetId: comment.id,
+        reason: result['reason'] ?? 'spam',
+        details: result['details'] ?? '',
+        snapshot: comment.text,
+      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Report submitted.')),
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not submit report. Try again.')),
+        );
+      }
+    }
+  }
+
+  Future<void> _defaultReport({
+    required String targetType,
+    required String targetId,
+    required String reason,
+    String details = '',
+    String? snapshot,
+  }) =>
+      Backend.reportContent(
+        targetType: targetType,
+        targetId: targetId,
+        reason: reason,
+        details: details,
+        snapshot: snapshot,
+      );
 
   Widget _composer() {
     final emojis = ['❤️', '🔥', '👏', '😮'];
@@ -470,5 +532,62 @@ class _ReelCommentsScreenState extends State<ReelCommentsScreen> {
     final minutes = DateTime.now().difference(parsed).inMinutes;
     if (minutes > 0) return '${minutes}m';
     return 'now';
+  }
+}
+
+class _CommentReportDialog extends StatefulWidget {
+  @override
+  State<_CommentReportDialog> createState() => _CommentReportDialogState();
+}
+
+class _CommentReportDialogState extends State<_CommentReportDialog> {
+  String _reason = 'spam';
+  final _details = TextEditingController();
+
+  @override
+  void dispose() {
+    _details.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Report comment'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          DropdownButtonFormField<String>(
+            value: _reason,
+            items: const [
+              DropdownMenuItem(value: 'spam', child: Text('Spam')),
+              DropdownMenuItem(value: 'abuse', child: Text('Abuse')),
+              DropdownMenuItem(value: 'other', child: Text('Other')),
+            ],
+            onChanged: (v) => setState(() => _reason = v ?? 'spam'),
+            decoration: const InputDecoration(labelText: 'Reason'),
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            controller: _details,
+            decoration: const InputDecoration(labelText: 'Details (optional)'),
+            maxLines: 3,
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, {
+            'reason': _reason,
+            'details': _details.text,
+          }),
+          child: const Text('Report'),
+        ),
+      ],
+    );
   }
 }

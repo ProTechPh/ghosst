@@ -257,6 +257,155 @@ class _AdminScreenState extends State<AdminScreen> {
     );
   }
 
+  Future<void> _manageSubscriptions() async {
+    if (!mounted) return;
+    List<Map<String, dynamic>> requests = [];
+    bool loading = true;
+    String filter = 'pending';
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setD) {
+          if (loading) {
+            loading = false;
+            Backend.adminSubscriptionRequests(status: filter).then((rows) {
+              if (ctx.mounted) setD(() => requests = rows);
+            }).catchError((_) {});
+          }
+          return AlertDialog(
+            title: const Text('Subscription requests'),
+            content: SizedBox(
+              width: 520,
+              height: 560,
+              child: Column(
+                children: [
+                  Wrap(
+                    spacing: 4,
+                    children: [
+                      for (final f in ['pending', 'approved', 'rejected', 'all'])
+                        ChoiceChip(
+                          label: Text(f),
+                          selected: filter == f,
+                          onSelected: (_) {
+                            setD(() {
+                              filter = f;
+                              loading = true;
+                              requests = [];
+                            });
+                          },
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Expanded(
+                    child: ListView(
+                      children: [
+                        if (requests.isEmpty)
+                          const Padding(
+                            padding: EdgeInsets.all(16),
+                            child: Text('No requests.'),
+                          ),
+                        for (final r in requests)
+                          Card(
+                            child: Padding(
+                              padding: const EdgeInsets.all(8),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    '${r['displayName']} (${r['email']})',
+                                    style: const TextStyle(fontWeight: FontWeight.w700),
+                                  ),
+                                  Text('Plan: ${r['planCode']} • ${r['status']}'),
+                                  Text('Submitted: ${r['createdAt']}'),
+                                  if (r['receiptUrl'] != null)
+                                    Padding(
+                                      padding: const EdgeInsets.only(top: 8),
+                                      child: Image.network(
+                                        r['receiptUrl'] as String,
+                                        height: 120,
+                                        fit: BoxFit.contain,
+                                        errorBuilder: (_, _, _) =>
+                                            const Text('Receipt unavailable'),
+                                      ),
+                                    ),
+                                  if (r['status'] == 'pending') ...[
+                                    const SizedBox(height: 8),
+                                    Row(
+                                      children: [
+                                        FilledButton(
+                                          onPressed: () async {
+                                            try {
+                                              await Backend.approveSubscriptionRequest(
+                                                '${r['id']}',
+                                              );
+                                              final rows = await Backend.adminSubscriptionRequests(
+                                                status: filter,
+                                              );
+                                              if (ctx.mounted) {
+                                                setD(() => requests = rows);
+                                                ScaffoldMessenger.of(ctx).showSnackBar(
+                                                  const SnackBar(content: Text('Approved')),
+                                                );
+                                              }
+                                            } catch (e) {
+                                              if (ctx.mounted) {
+                                                ScaffoldMessenger.of(ctx).showSnackBar(
+                                                  SnackBar(content: Text('Failed: $e')),
+                                                );
+                                              }
+                                            }
+                                          },
+                                          child: const Text('Approve'),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        OutlinedButton(
+                                          onPressed: () async {
+                                            try {
+                                              await Backend.rejectSubscriptionRequest(
+                                                '${r['id']}',
+                                              );
+                                              final rows = await Backend.adminSubscriptionRequests(
+                                                status: filter,
+                                              );
+                                              if (ctx.mounted) {
+                                                setD(() => requests = rows);
+                                              }
+                                            } catch (e) {
+                                              if (ctx.mounted) {
+                                                ScaffoldMessenger.of(ctx).showSnackBar(
+                                                  SnackBar(content: Text('Failed: $e')),
+                                                );
+                                              }
+                                            }
+                                          },
+                                          child: const Text('Reject'),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Close'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
   @override
   void dispose() {
     productName.dispose();
@@ -2365,6 +2514,24 @@ class _AdminScreenState extends State<AdminScreen> {
                     ),
                   ),
                 const SizedBox(height: 18),
+              ],
+            ),
+          ),
+
+          _Accordion(
+            title: 'Subscriptions',
+            icon: Icons.workspace_premium,
+            child: Column(
+              children: [
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: _manageSubscriptions,
+                    icon: const Icon(Icons.card_membership),
+                    label: const Text('Manage subscriptions'),
+                  ),
+                ),
+                const SizedBox(height: 8),
               ],
             ),
           ),
