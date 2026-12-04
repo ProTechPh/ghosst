@@ -185,6 +185,13 @@ class _StoreScreenState extends State<StoreScreen> {
     // IndexedStack keeps this tab's data forever — refresh silently whenever
     // the tab becomes visible again (e.g. after editing products in Admin).
     if (widget.active && !old.active) _load(silent: true);
+    if (widget.noAds && !old.noAds) {
+      _nativeRetryTimer?.cancel();
+      _nativeAd?.dispose();
+      _nativeAd = null;
+      _nativeLoaded = false;
+      if (mounted) setState(() {});
+    }
   }
 
   Future<void> _load({bool silent = false}) async {

@@ -230,6 +230,7 @@ class _ReelsScreenState extends State<ReelsScreen> {
       unawaited(_load(reset: true));
     }
     if (widget.active != oldWidget.active) _rebuildEntries();
+    if (widget.noAds != oldWidget.noAds) _rebuildEntries();
   }
 
   Future<ReelFeedPage> _loadPage(String feed, int offset) {
