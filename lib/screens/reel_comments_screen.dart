@@ -558,7 +558,7 @@ class _CommentReportDialogState extends State<_CommentReportDialog> {
         mainAxisSize: MainAxisSize.min,
         children: [
           DropdownButtonFormField<String>(
-            value: _reason,
+            initialValue: _reason,
             items: const [
               DropdownMenuItem(value: 'spam', child: Text('Spam')),
               DropdownMenuItem(value: 'abuse', child: Text('Abuse')),
