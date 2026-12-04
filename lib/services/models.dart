@@ -23,11 +23,17 @@ ProductType productTypeOf(String? raw) => switch (raw) {
 
 /// Safe identity returned by user search and embedded in social responses.
 class ChatUserSummary {
-  const ChatUserSummary({required this.id, required this.name, this.avatarUrl});
+  const ChatUserSummary({
+    required this.id,
+    required this.name,
+    this.avatarUrl,
+    this.isVerified = false,
+  });
 
   final String id;
   final String name;
   final String? avatarUrl;
+  final bool isVerified;
 
   String get initial {
     final value = name.trim();
@@ -45,6 +51,7 @@ class ChatUserSummary {
           ? displayName
           : (username.isNotEmpty ? username : 'Member #$id'),
       avatarUrl: avatar.isEmpty ? null : avatar,
+      isVerified: json['isVerified'] == true,
     );
   }
 }
@@ -64,6 +71,7 @@ class PublicUser {
     this.coverUrl,
     this.isAdmin = false,
     this.isModerator = false,
+    this.isVerified = false,
     this.isFollowing = false,
     this.isSelf = false,
   });
@@ -77,6 +85,7 @@ class PublicUser {
   final String? coverUrl;
   final bool isAdmin;
   final bool isModerator;
+  final bool isVerified;
   final int followerCount;
   final int followingCount;
   final int reelCount;
@@ -112,6 +121,7 @@ class PublicUser {
       coverUrl: cover.isEmpty ? null : ApiConfig.publicUrl(cover),
       isAdmin: json['isAdmin'] == true,
       isModerator: json['isModerator'] == true,
+      isVerified: json['isVerified'] == true,
       followerCount: count('followerCount'),
       followingCount: count('followingCount'),
       reelCount: count('reelCount'),
@@ -942,6 +952,71 @@ String shopPriceLabel(String currency, double price, double priceMax) {
 
   final low = '$currency${money(price)}';
   return priceMax > price ? '$low – $currency${money(priceMax)}' : low;
+}
+
+/// One subscription plan offered for "no ads" + daily coins.
+class SubscriptionPlan {
+  const SubscriptionPlan({
+    required this.code,
+    required this.label,
+    required this.days,
+    required this.coinsPerDay,
+    required this.price,
+  });
+
+  final String code;
+  final String label;
+  final int days;
+  final int coinsPerDay;
+  final int price;
+
+  factory SubscriptionPlan.fromJson(Map<String, dynamic> json) => SubscriptionPlan(
+        code: json['code'] as String? ?? '',
+        label: json['label'] as String? ?? '',
+        days: (json['days'] as num?)?.toInt() ?? 0,
+        coinsPerDay: (json['coinsPerDay'] as num?)?.toInt() ?? 0,
+        price: (json['price'] as num?)?.toInt() ?? 0,
+      );
+}
+
+/// The user's currently active (or null) subscription.
+class UserSubscription {
+  const UserSubscription({
+    required this.id,
+    required this.planCode,
+    required this.planLabel,
+    required this.coinsPerDay,
+    required this.price,
+    required this.startsAt,
+    required this.endsAt,
+    required this.isActive,
+    required this.daysRemaining,
+    this.lastGrantDate,
+  });
+
+  final int id;
+  final String planCode;
+  final String planLabel;
+  final int coinsPerDay;
+  final int price;
+  final String startsAt;
+  final String endsAt;
+  final bool isActive;
+  final int daysRemaining;
+  final String? lastGrantDate;
+
+  factory UserSubscription.fromJson(Map<String, dynamic> json) => UserSubscription(
+        id: (json['id'] as num?)?.toInt() ?? 0,
+        planCode: json['planCode'] as String? ?? '',
+        planLabel: json['planLabel'] as String? ?? '',
+        coinsPerDay: (json['coinsPerDay'] as num?)?.toInt() ?? 0,
+        price: (json['price'] as num?)?.toInt() ?? 0,
+        startsAt: json['startsAt'] as String? ?? '',
+        endsAt: json['endsAt'] as String? ?? '',
+        isActive: json['isActive'] == true,
+        daysRemaining: (json['daysRemaining'] as num?)?.toInt() ?? 0,
+        lastGrantDate: json['lastGrantDate'] as String?,
+      );
 }
 
 /// One leaderboard entry (`GET /v1/leaderboard`).

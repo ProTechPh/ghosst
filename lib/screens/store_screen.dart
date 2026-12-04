@@ -23,6 +23,7 @@ class StoreScreen extends StatefulWidget {
     required this.coins,
     required this.onRefresh,
     this.active = true,
+    this.noAds = false,
     this.onOpenWallet,
     this.onGoToEarn,
   });
@@ -32,6 +33,9 @@ class StoreScreen extends StatefulWidget {
 
   /// Whether this tab is the currently visible one (see didUpdateWidget).
   final bool active;
+
+  /// When true, all sponsored ads are suppressed (active subscription).
+  final bool noAds;
 
   /// Opens the wallet (coin balance card).
   final VoidCallback? onOpenWallet;
@@ -80,6 +84,7 @@ class _StoreScreenState extends State<StoreScreen> {
   Timer? _nativeRetryTimer;
 
   void _onAdsEnabledForNative() {
+    if (widget.noAds) return;
     if (AdService.adsEnabled &&
         mounted &&
         _nativeAd == null &&
@@ -93,7 +98,7 @@ class _StoreScreenState extends State<StoreScreen> {
     super.initState();
     _load();
     AdService.instance.adsEnabledNotifier.addListener(_onAdsEnabledForNative);
-    if (AdService.adsEnabled) {
+    if (AdService.adsEnabled && !widget.noAds) {
       _loadNative();
     }
   }
@@ -113,7 +118,7 @@ class _StoreScreenState extends State<StoreScreen> {
   /// Medium native template, styled dark to match the store chrome.
   /// Rendered only after [onAdLoaded] — a failed ad simply never shows.
   void _loadNative() {
-    if (!AdService.adsEnabled || !mounted) return;
+    if (widget.noAds || !AdService.adsEnabled || !mounted) return;
     _nativeRetryTimer?.cancel();
     NativeAd(
       adUnitId: AdUnits.native,
@@ -1411,7 +1416,7 @@ class _StoreScreenState extends State<StoreScreen> {
         const SizedBox(height: AppSpace.lg),
         ScrollReveal(
           child: SectionHeader(
-            title: 'Top Coin Holders',
+            title: 'Top Coin Holders (This Month)',
             trailing: Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
               decoration: BoxDecoration(

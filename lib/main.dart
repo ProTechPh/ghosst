@@ -29,6 +29,7 @@ import 'screens/shop_hub_screen.dart';
 import 'screens/social_list_screen.dart';
 import 'screens/splash_screen.dart';
 import 'screens/store_screen.dart';
+import 'screens/subscription_screen.dart';
 import 'screens/tamper_screen.dart';
 import 'screens/tutorials_screen.dart';
 import 'screens/update_screen.dart';
@@ -497,7 +498,9 @@ class _HomeShellState extends State<HomeShell> {
   int coins = 0;
   bool isAdmin = false;
   bool isModerator = false;
+  bool _noAds = false;
   bool loading = true;
+  static bool _subPromoShown = false;
   String display = '';
   String? photoUrl;
   int _chatUnread = 0;
@@ -576,7 +579,7 @@ class _HomeShellState extends State<HomeShell> {
 
   /// Adaptive banner sized to the screen width, parked above the nav pill.
   Future<void> _loadBanner() async {
-    if (!AdService.adsEnabled || !mounted) return;
+    if (_noAds || !AdService.adsEnabled || !mounted) return;
     final width = MediaQuery.sizeOf(context).width.round();
     final size =
         await AdSize.getLargeAnchoredAdaptiveBannerAdSize(width) ??
@@ -628,6 +631,7 @@ class _HomeShellState extends State<HomeShell> {
 
   /// Fire-and-forget interstitial on tab changes (passive — no coins).
   void _maybeShowInterstitial() {
+    if (_noAds) return;
     _tabSwitches++;
     final now = DateTime.now();
     final cooled =
@@ -663,12 +667,17 @@ class _HomeShellState extends State<HomeShell> {
                 'Warp VPN app.';
       return coins;
     });
+    final subFuture = Backend.subscription().catchError(
+      (_) => (subscription: null, plans: const []),
+    );
     final results = await Future.wait<Object?>([
       Backend.isAdmin().catchError((_) => false),
       Backend.isModerator().catchError((_) => false),
       Backend.currentUser().catchError((_) => null),
     ]);
     balance = await coinsFuture;
+    final subRes = await subFuture;
+    final noAds = subRes.subscription?.isActive == true;
     // A failed banner fetch just means no banner; it must not break the shell.
     Announcement? fresh;
     var allAnnouncements = const <Announcement>[];
@@ -693,11 +702,46 @@ class _HomeShellState extends State<HomeShell> {
       coins = balance;
       isAdmin = results[0] as bool;
       isModerator = results[1] as bool;
+      _noAds = noAds;
       display = userDisplay;
       photoUrl = userPhoto;
       announcement = fresh;
       loading = false;
     });
+    if (noAds && _banner != null) {
+      _banner?.dispose();
+      _banner = null;
+    }
+    if (!noAds && !_subPromoShown && mounted) {
+      _subPromoShown = true;
+      // Defer so it doesn't interrupt the current frame.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        showDialog<void>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Text('Frustrated with ads?'),
+            content: const Text(
+              'Try the No Ads subscription — remove all ads and get daily '
+              'coins automatically. Plans start at ₱199.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Maybe later'),
+              ),
+              FilledButton(
+                onPressed: () {
+                  Navigator.pop(ctx);
+                  _openSubscription();
+                },
+                child: const Text('Try No Ads'),
+              ),
+            ],
+          ),
+        );
+      });
+    }
     if (reason.isNotEmpty && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -735,9 +779,18 @@ class _HomeShellState extends State<HomeShell> {
         builder: (_) => StoreScreen(
           coins: coins,
           onRefresh: _refresh,
+          noAds: _noAds,
           onOpenWallet: _openWallet,
           onGoToEarn: _openEarn,
         ),
+      ),
+    );
+  }
+
+  void _openSubscription() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => SubscriptionScreen(onRefresh: _refresh),
       ),
     );
   }
@@ -1082,6 +1135,7 @@ class _HomeShellState extends State<HomeShell> {
     final pages = <Widget>[
       ReelsScreen(
         active: tab == SocialTab.home,
+        noAds: _noAds,
         onFollow: Backend.followUser,
         onOpenTutorials: _openTutorials,
         onOpenFeedback: _openWebsiteFeedback,
@@ -1101,6 +1155,7 @@ class _HomeShellState extends State<HomeShell> {
         onOpenKeys: _openKeys,
         onOpenTutorials: _openTutorials,
         onOpenWallet: _openWallet,
+        onOpenSubscription: _openSubscription,
       ),
       InboxScreen(
         embedded: true,

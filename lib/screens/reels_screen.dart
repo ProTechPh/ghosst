@@ -113,6 +113,7 @@ class ReelsScreen extends StatefulWidget {
     this.onOpenSearch,
     this.loadReel,
     this.active = true,
+    this.noAds = false,
     this.embedded = true,
     this.refreshToken = 0,
     this.coins = 0,
@@ -141,6 +142,7 @@ class ReelsScreen extends StatefulWidget {
   final VoidCallback? onOpenSearch;
   final Future<Reel> Function(String)? loadReel;
   final bool active;
+  final bool noAds;
   final bool embedded;
   final int refreshToken;
   final int coins;
@@ -192,7 +194,7 @@ class _ReelsScreenState extends State<ReelsScreen> {
     setState(
       () => _entries = reelsFeedEntries(
         _reels,
-        widget.active && AdService.adsEnabled,
+        widget.active && AdService.adsEnabled && !widget.noAds,
       ),
     );
   }
@@ -263,7 +265,7 @@ class _ReelsScreenState extends State<ReelsScreen> {
         _reels = items;
         _entries = reelsFeedEntries(
           _reels,
-          widget.active && AdService.adsEnabled,
+          widget.active && AdService.adsEnabled && !widget.noAds,
         );
         for (final reel in page.reels) {
           _liked.putIfAbsent(reel.id, () => reel.isLiked);
@@ -440,7 +442,7 @@ class _ReelsScreenState extends State<ReelsScreen> {
         _liked.remove(reel.id);
         _entries = reelsFeedEntries(
           _reels,
-          widget.active && AdService.adsEnabled,
+          widget.active && AdService.adsEnabled && !widget.noAds,
         );
       });
     } catch (_) {
@@ -484,7 +486,7 @@ class _ReelsScreenState extends State<ReelsScreen> {
         _reels = [reel, ..._reels];
         _entries = reelsFeedEntries(
           _reels,
-          widget.active && AdService.adsEnabled,
+          widget.active && AdService.adsEnabled && !widget.noAds,
         );
       });
       _maybeAutoOpenComments();
@@ -1204,13 +1206,15 @@ class _PostCard extends StatelessWidget {
                         ),
                       ),
                     ),
-                    if (creator.isAdmin || creator.isModerator)
+                    if (creator.isAdmin || creator.isModerator || creator.isVerified)
                       Padding(
                         padding: const EdgeInsets.only(right: AppSpace.xs),
                         child: Icon(
                           Icons.verified,
                           size: 14,
-                          color: AppColors.cyan,
+                          color: creator.isVerified
+                              ? AppColors.green
+                              : AppColors.cyan,
                         ),
                       ),
                     Text(

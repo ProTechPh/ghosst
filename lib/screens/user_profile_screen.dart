@@ -384,6 +384,14 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                               icon: Icons.shield_outlined,
                               color: AppColors.cyan,
                             ),
+                          if (user.isVerified) ...[
+                            const SizedBox(width: AppSpace.xs),
+                            const NeonPill(
+                              label: 'VERIFIED',
+                              icon: Icons.verified,
+                              color: AppColors.green,
+                            ),
+                          ],
                         ],
                       ),
                     ],

@@ -18,6 +18,7 @@ class ShopHubScreen extends StatefulWidget {
     required this.onOpenKeys,
     required this.onOpenTutorials,
     required this.onOpenWallet,
+    this.onOpenSubscription,
     this.loadProducts,
     this.loadClaims,
   });
@@ -29,6 +30,7 @@ class ShopHubScreen extends StatefulWidget {
   final VoidCallback onOpenKeys;
   final VoidCallback onOpenTutorials;
   final VoidCallback onOpenWallet;
+  final VoidCallback? onOpenSubscription;
   final Future<List<Product>> Function()? loadProducts;
   final Future<List<Claim>> Function()? loadClaims;
 
@@ -320,6 +322,18 @@ class _ShopHubScreenState extends State<ShopHubScreen> {
                   );
                 },
               ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.xl, AppSpace.lg, 0),
+              child: Card(
+                child: ListTile(
+                  leading: const Icon(Icons.block),
+                  title: const Text('No Ads Subscription'),
+                  subtitle: const Text('Remove ads + daily coins'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: widget.onOpenSubscription,
+                ),
+              ),
+            ),
             Padding(
               padding: const EdgeInsets.fromLTRB(
                 AppSpace.lg,

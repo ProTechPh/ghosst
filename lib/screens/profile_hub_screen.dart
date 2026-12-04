@@ -9,6 +9,7 @@ import '../premium.dart';
 import '../services/worker_backend.dart';
 import '../social_shell.dart';
 import '../theme.dart';
+import 'social_list_screen.dart';
 
 class ProfileHubScreen extends StatefulWidget {
   const ProfileHubScreen({
@@ -283,10 +284,18 @@ class _ProfileHubScreenState extends State<ProfileHubScreen> {
                     mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                     children: [
                       Expanded(
-                        child: _stat('Following', profile?.followingCount ?? 0),
+                        child: _stat(
+                          'Following',
+                          profile?.followingCount ?? 0,
+                          onTap: () => _openSocialList(SocialListDirection.following),
+                        ),
                       ),
                       Expanded(
-                        child: _stat('Followers', profile?.followerCount ?? 0),
+                        child: _stat(
+                          'Followers',
+                          profile?.followerCount ?? 0,
+                          onTap: () => _openSocialList(SocialListDirection.followers),
+                        ),
                       ),
                       Expanded(
                         child: _stat('Reels', profile?.reelCount ?? _reels.length),
@@ -467,18 +476,36 @@ class _ProfileHubScreenState extends State<ProfileHubScreen> {
     ],
   );
 
-  Widget _stat(String label, int value) => Column(
-    children: [
-      Text(
-        groupDigits(value),
-        style: AppText.title.copyWith(
-          color: Colors.white,
-          fontWeight: FontWeight.w700,
+  void _openSocialList(SocialListDirection direction) {
+    final id = widget.userId;
+    if (id.isEmpty) return;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => SocialListScreen(
+          userId: id,
+          direction: direction,
+          onOpenProfile: (_) async {},
         ),
       ),
-      Text(label, style: AppText.caption.copyWith(color: AppColors.textDim)),
-    ],
-  );
+    );
+  }
+
+  Widget _stat(String label, int value, {VoidCallback? onTap}) {
+    final child = Column(
+      children: [
+        Text(
+          groupDigits(value),
+          style: AppText.title.copyWith(
+            color: Colors.white,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        Text(label, style: AppText.caption.copyWith(color: AppColors.textDim)),
+      ],
+    );
+    if (onTap == null) return child;
+    return InkWell(onTap: onTap, child: child);
+  }
 }
 
 class _ProfileEditSheet extends StatefulWidget {

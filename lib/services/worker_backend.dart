@@ -7,6 +7,7 @@ import '../api/api_client.dart';
 import '../api/api_config.dart';
 import '../api/api_exception.dart';
 import 'api_backend.dart';
+import 'install_id.dart';
 import 'models.dart';
 import 'session_store.dart';
 
@@ -116,8 +117,10 @@ class Backend {
     String idToken, {
     String? photoUrl,
   }) async {
+    final installId = await InstallId.get();
     await _startSession('/auth/google', {
       'idToken': idToken,
+      'installId': installId,
       if (photoUrl != null && photoUrl.trim().isNotEmpty)
         'photoUrl': photoUrl.trim(),
     });
@@ -396,6 +399,119 @@ class Backend {
     } catch (_) {
       return const [];
     }
+  }
+
+  /// Current subscription status + available plans (`GET /v1/subscription`).
+  static Future<({UserSubscription? subscription, List<SubscriptionPlan> plans})>
+      subscription() async {
+    try {
+      final res = await _api.get('/subscription');
+      final subRaw = res['subscription'];
+      final sub = subRaw is Map<String, dynamic>
+          ? UserSubscription.fromJson(subRaw)
+          : null;
+      final plans = (res['plans'] as List? ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .map(SubscriptionPlan.fromJson)
+          .toList();
+      return (subscription: sub, plans: plans);
+    } on ApiException {
+      return (subscription: null, plans: const <SubscriptionPlan>[]);
+    }
+  }
+
+  /// Uploads a subscription payment receipt image.
+  static Future<String> uploadSubscriptionReceipt(String path) async {
+    final form = FormData.fromMap({'image': MultipartFile.fromFileSync(path)});
+    final res = await _api.post('/uploads/subscription-receipt', data: form);
+    final url = res['url'] as String? ?? res['path'] as String? ?? '';
+    return (res['path'] as String?) ?? url;
+  }
+
+  /// Submits a subscription request with a receipt path.
+  static Future<void> subscriptionRequest({
+    required String planCode,
+    required String receiptPath,
+  }) async {
+    await _api.post(
+      '/subscription/request',
+      data: {'planCode': planCode, 'receiptPath': receiptPath},
+    );
+  }
+
+  /// My subscription requests.
+  static Future<List<Map<String, dynamic>>> mySubscriptionRequests() async {
+    final res = await _api.get('/subscription/requests');
+    final rows = (res['requests'] as List?) ?? const [];
+    return rows.map((e) => (e as Map).cast<String, dynamic>()).toList();
+  }
+
+  /// Admin: list subscription requests.
+  static Future<List<Map<String, dynamic>>> adminSubscriptionRequests({
+    String status = 'pending',
+  }) async {
+    final res = await _api.get(
+      '/admin/subscription-requests',
+      query: {'status': status},
+    );
+    final rows = (res['requests'] as List?) ?? const [];
+    return rows.map((e) => (e as Map).cast<String, dynamic>()).toList();
+  }
+
+  /// Admin: approve a request.
+  static Future<void> approveSubscriptionRequest(String id) async {
+    await _api.post('/admin/subscription-requests/$id/approve');
+  }
+
+  /// Admin: reject a request.
+  static Future<void> rejectSubscriptionRequest(String id, {String notes = ''}) async {
+    await _api.post(
+      '/admin/subscription-requests/$id/reject',
+      data: {'notes': notes},
+    );
+  }
+
+  /// Whether the signed-in user has an active subscription (drives "no ads").
+  static Future<bool> hasActiveSubscription() async {
+    final r = await subscription();
+    return r.subscription?.isActive == true;
+  }
+
+  /// Admin: list subscriptions.
+  static Future<List<Map<String, dynamic>>> adminSubscriptions({
+    String search = '',
+    int limit = 50,
+  }) async {
+    final res = await _api.get(
+      '/admin/subscriptions',
+      query: {
+        if (search.isNotEmpty) 'search': search,
+        'limit': '$limit',
+      },
+    );
+    final rows = (res['subscriptions'] as List?) ?? const [];
+    return rows.map((e) => (e as Map).cast<String, dynamic>()).toList();
+  }
+
+  /// Admin: activate a subscription for a user.
+  static Future<void> activateSubscription({
+    required String userId,
+    required String planCode,
+    String notes = '',
+  }) async {
+    await _api.post(
+      '/admin/subscriptions/activate',
+      data: {
+        'userId': userId,
+        'planCode': planCode,
+        if (notes.isNotEmpty) 'notes': notes,
+      },
+    );
+  }
+
+  /// Admin: cancel a subscription.
+  static Future<void> cancelSubscription(String id) async {
+    await _api.delete('/admin/subscriptions/$id');
   }
 
   /// Top coin holders leaderboard (`GET /v1/leaderboard`).
