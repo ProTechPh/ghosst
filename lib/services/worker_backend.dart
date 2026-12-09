@@ -524,9 +524,11 @@ class Backend {
   }
 
   /// Top coin holders leaderboard (`GET /v1/leaderboard`).
-  static Future<List<LeaderboardEntry>> leaderboard() async {
+  static Future<List<LeaderboardEntry>> leaderboard({
+    String period = 'monthly',
+  }) async {
     try {
-      final res = await _api.get('/leaderboard');
+      final res = await _api.get('/leaderboard', query: {'period': period});
       final list = res['leaderboard'];
       if (list is! List) return const [];
       return [

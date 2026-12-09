@@ -19,6 +19,9 @@ class LeaderboardScreen extends StatefulWidget {
 
 class _LeaderboardScreenState extends State<LeaderboardScreen> {
   List<LeaderboardEntry> _entries = const [];
+  AppUser? _me;
+  int _myCoins = 0;
+  String _period = 'monthly';
   bool _loading = true;
   bool _failed = false;
 
@@ -34,10 +37,18 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
       _failed = false;
     });
     try {
-      final list = await (widget.load ?? Backend.leaderboard)();
+      final results = await Future.wait<Object?>([
+        widget.load != null
+            ? widget.load!()
+            : Backend.leaderboard(period: _period),
+        Backend.currentUser().catchError((_) => null),
+        Backend.coins().catchError((_) => 0),
+      ]);
       if (!mounted) return;
       setState(() {
-        _entries = list;
+        _entries = results[0] as List<LeaderboardEntry>;
+        _me = results[1] as AppUser?;
+        _myCoins = results[2] as int;
         _loading = false;
       });
     } catch (_) {
@@ -59,53 +70,214 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
     return Scaffold(
       backgroundColor: Colors.black,
       appBar: const SocialAppBar(title: 'Leaderboard'),
-      body: _loading
-          ? const Center(
-              child: CircularProgressIndicator(color: AppColors.primary),
-            )
-          : _failed
-          ? EmptyState(
-              icon: Icons.emoji_events_outlined,
-              title: 'Could not load leaderboard',
-              message: 'Check your connection and try again.',
-              action: TextButton(onPressed: _load, child: const Text('Retry')),
-            )
-          : _entries.isEmpty
-          ? const EmptyState(
-              icon: Icons.emoji_events_outlined,
-              title: 'No rankings yet',
-              message: 'Earn coins to climb the Ghosst leaderboard.',
-            )
-          : RefreshIndicator(
-              color: AppColors.primary,
-              backgroundColor: AppColors.surface,
-              onRefresh: _load,
-              child: ListView(
-                padding: const EdgeInsets.only(bottom: AppSpace.xxl),
-                children: [
-                  if (top3.isNotEmpty) _podium(top3),
-                  if (rest.isNotEmpty)
-                    const Padding(
-                      padding: EdgeInsets.fromLTRB(
-                        AppSpace.lg,
-                        16,
-                        AppSpace.lg,
-                        8,
-                      ),
-                      child: Text(
-                        'TOP EARNERS',
-                        style: TextStyle(
-                          color: AppColors.textDim,
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 0.6,
+      body: Column(
+        children: [
+          // Weekly | Monthly | All-Time tabs
+          Container(
+            padding: const EdgeInsets.fromLTRB(AppSpace.lg, 10, AppSpace.lg, 10),
+            decoration: const BoxDecoration(
+              color: Colors.black,
+              border: Border(bottom: BorderSide(color: AppColors.border)),
+            ),
+            child: Row(
+              children: [
+                for (final (id, label) in const [
+                  ('weekly', 'Weekly'),
+                  ('monthly', 'Monthly'),
+                  ('alltime', 'All-Time'),
+                ]) ...[
+                  if (id != 'weekly') const SizedBox(width: 8),
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: () {
+                        if (_period == id) return;
+                        setState(() => _period = id);
+                        unawaited(_load());
+                      },
+                      child: Container(
+                        height: 36,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: _period == id
+                              ? AppColors.text
+                              : AppColors.surface,
+                          borderRadius: BorderRadius.circular(AppRadius.pill),
+                          border: Border.all(
+                            color: _period == id
+                                ? Colors.transparent
+                                : AppColors.border,
+                          ),
+                        ),
+                        child: Text(
+                          label,
+                          style: TextStyle(
+                            color: _period == id
+                                ? Colors.black
+                                : AppColors.textDim,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
                     ),
-                  for (final entry in rest) _rankRow(entry),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          Expanded(
+            child: _loading
+                ? const Center(
+                    child: CircularProgressIndicator(color: AppColors.primary),
+                  )
+                : _failed
+                ? EmptyState(
+                    icon: Icons.emoji_events_outlined,
+                    title: 'Could not load leaderboard',
+                    message: 'Check your connection and try again.',
+                    action: TextButton(
+                      onPressed: _load,
+                      child: const Text('Retry'),
+                    ),
+                  )
+                : _entries.isEmpty
+                ? const EmptyState(
+                    icon: Icons.emoji_events_outlined,
+                    title: 'No rankings yet',
+                    message: 'Earn coins to climb the Ghosst leaderboard.',
+                  )
+                : RefreshIndicator(
+                    color: AppColors.primary,
+                    backgroundColor: AppColors.surface,
+                    onRefresh: _load,
+                    child: ListView(
+                      padding: const EdgeInsets.only(bottom: AppSpace.xxl),
+                      children: [
+                        if (top3.isNotEmpty) _podium(top3),
+                        if (rest.isNotEmpty)
+                          const Padding(
+                            padding: EdgeInsets.fromLTRB(
+                              AppSpace.lg,
+                              16,
+                              AppSpace.lg,
+                              8,
+                            ),
+                            child: Text(
+                              'TOP EARNERS',
+                              style: TextStyle(
+                                color: AppColors.textDim,
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 0.6,
+                              ),
+                            ),
+                          ),
+                        for (final entry in rest) _rankRow(entry),
+                      ],
+                    ),
+                  ),
+          ),
+        ],
+      ),
+      bottomNavigationBar: _myRankBar(),
+    );
+  }
+
+  Widget? _myRankBar() {
+    final me = _me;
+    if (me == null) return null;
+    LeaderboardEntry? mine;
+    for (final e in _entries) {
+      if (e.id == me.id) {
+        mine = e;
+        break;
+      }
+    }
+    final name = me.name.trim().isNotEmpty ? me.name.trim() : me.email;
+    final initial = name.isEmpty ? 'G' : name[0].toUpperCase();
+    final photo = me.photoUrl ?? '';
+    final rankLabel = mine != null ? '#${mine.rank}' : '10+';
+    final coinCount = mine?.coins ?? _myCoins;
+
+    return SafeArea(
+      top: false,
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpace.lg,
+          vertical: 12,
+        ),
+        decoration: const BoxDecoration(
+          color: AppColors.surface,
+          border: Border(top: BorderSide(color: AppColors.border)),
+        ),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 32,
+              child: Text(
+                rankLabel,
+                style: const TextStyle(
+                  color: AppColors.primary,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ),
+            CircleAvatar(
+              radius: 18,
+              backgroundColor: AppColors.surfaceHigh,
+              backgroundImage:
+                  photo.isEmpty ? null : CachedNetworkImageProvider(photo),
+              child: photo.isEmpty
+                  ? Text(
+                      initial,
+                      style: const TextStyle(
+                        color: AppColors.text,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    )
+                  : null,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'YOUR RANK',
+                    style: TextStyle(
+                      color: AppColors.textDim,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.5,
+                    ),
+                  ),
+                  Text(
+                    name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: AppColors.text,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
                 ],
               ),
             ),
+            Text(
+              '${groupDigits(coinCount)} coins',
+              style: const TextStyle(
+                color: AppColors.gold,
+                fontSize: 13.5,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
