@@ -8,7 +8,6 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'announcement_banner.dart';
 import 'api/api_exception.dart';
-import 'arcade.dart';
 import 'premium.dart';
 import 'screens/adblock_screen.dart';
 import 'screens/admin_screen.dart';
@@ -35,7 +34,6 @@ import 'screens/tamper_screen.dart';
 import 'screens/tutorials_screen.dart';
 import 'screens/update_screen.dart';
 import 'screens/user_profile_screen.dart';
-import 'screens/wallet_screen.dart';
 import 'services/ad_service.dart';
 import 'services/adblock_detector.dart';
 import 'services/announcement_store.dart';
@@ -508,7 +506,6 @@ class _HomeShellState extends State<HomeShell> {
   bool _noAds = false;
   bool loading = true;
   static bool _subPromoShown = false;
-  static bool _communityPromoShown = false;
   String display = '';
   String? photoUrl;
   int _chatUnread = 0;
@@ -927,6 +924,7 @@ class _HomeShellState extends State<HomeShell> {
     );
   }
 
+  // ignore: unused_element
   Widget _socialTile(
     BuildContext ctx,
     IconData icon,
@@ -977,6 +975,7 @@ class _HomeShellState extends State<HomeShell> {
     );
   }
 
+  // ignore: unused_element
   Widget _socialCircle(BuildContext ctx, IconData icon, String label, String url) {
     return Column(
       mainAxisSize: MainAxisSize.min,

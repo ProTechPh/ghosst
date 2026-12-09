@@ -55,20 +55,14 @@ void main() {
       ),
     );
 
-    expect(find.text('Shop'), findsOneWidget);
-    expect(find.text('1,250 coins'), findsOneWidget);
-    expect(find.text('Earn coins'), findsOneWidget);
-    expect(find.text('Browse store'), findsOneWidget);
-    await _scrollTo(tester, find.text('YOUR KEYS'));
-    expect(find.text('YOUR KEYS'), findsOneWidget);
-    expect(find.text('My Premium Key'), findsOneWidget);
-    expect(find.text('My Hour Key'), findsOneWidget);
+    expect(find.text('For You'), findsOneWidget);
+    expect(find.text('Earn'), findsOneWidget);
+    expect(find.text('My Keys'), findsOneWidget);
+    expect(find.text('Guides'), findsOneWidget);
+    expect(find.text('2'), findsOneWidget);
     await _scrollTo(tester, find.text('Featured Loader'));
     expect(find.text('Featured Loader'), findsOneWidget);
     expect(find.text('Featured App'), findsOneWidget);
-    await _scrollTo(tester, find.text('Tutorials'));
-    expect(find.text('Tutorials'), findsOneWidget);
-    expect(find.text('Wallet'), findsOneWidget);
   });
 
   testWidgets('shop uses TikTok chrome and an edge-to-edge featured grid', (
@@ -99,9 +93,9 @@ void main() {
     final delegate =
         grid.gridDelegate as SliverGridDelegateWithFixedCrossAxisCount;
     expect(delegate.crossAxisCount, 2);
-    expect(delegate.crossAxisSpacing, 2);
-    expect(delegate.mainAxisSpacing, 2);
-    expect(delegate.childAspectRatio, 0.75);
+    expect(delegate.crossAxisSpacing, 10);
+    expect(delegate.mainAxisSpacing, 10);
+    expect(delegate.childAspectRatio, 0.72);
   });
 
   testWidgets('TikTok shop fits a 320px screen', (tester) async {
@@ -143,15 +137,12 @@ void main() {
       ),
     );
 
-    await tester.tap(find.text('Earn coins'));
-    await tester.tap(find.text('Browse store'));
+    await tester.tap(find.text('Earn'));
     await tester.tap(find.byKey(const ValueKey('shop-open-keys')));
-    await _scrollTo(tester, find.text('Tutorials'));
-    await tester.tap(find.text('Tutorials'));
-    await tester.tap(find.text('Wallet'));
+    await tester.tap(find.text('Guides'));
     await tester.pump();
 
-    expect(calls, ['earn', 'store', 'keys', 'tutorials', 'wallet']);
+    expect(calls, ['earn', 'keys', 'tutorials']);
   });
 
   testWidgets('product failure does not block balance or primary actions', (
@@ -172,10 +163,8 @@ void main() {
       ),
     );
 
-    expect(find.text('77'), findsOneWidget);
-    expect(find.text('Earn coins'), findsOneWidget);
-    expect(find.text('Browse store'), findsOneWidget);
-    expect(find.text('My Premium Key'), findsOneWidget);
-    expect(find.text('Could not load featured products'), findsOneWidget);
+    expect(find.text('Earn'), findsOneWidget);
+    expect(find.text('My Keys'), findsOneWidget);
+    expect(find.text('Could not load products'), findsOneWidget);
   });
 }

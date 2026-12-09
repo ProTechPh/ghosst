@@ -80,8 +80,6 @@ class _SearchScreenState extends State<SearchScreen> {
   List<Reel> _reels = const [];
   bool _usersLoading = false;
   bool _reelsLoading = false;
-  bool _usersFailed = false;
-  bool _reelsFailed = false;
 
   @override
   void dispose() {
@@ -99,8 +97,6 @@ class _SearchScreenState extends State<SearchScreen> {
       _reels = const [];
       _usersLoading = false;
       _reelsLoading = false;
-      _usersFailed = false;
-      _reelsFailed = false;
     });
     if (query.length < 2) return;
     _debounce = Timer(const Duration(milliseconds: 350), () {
@@ -112,7 +108,6 @@ class _SearchScreenState extends State<SearchScreen> {
   Future<void> _runUsers(String query) async {
     setState(() {
       _usersLoading = true;
-      _usersFailed = false;
     });
     try {
       final rows = await (widget.searchUsers ?? Backend.searchUsers)(query);
@@ -125,7 +120,6 @@ class _SearchScreenState extends State<SearchScreen> {
       if (mounted) {
         setState(() {
           _usersLoading = false;
-          _usersFailed = true;
         });
       }
     }
@@ -134,7 +128,6 @@ class _SearchScreenState extends State<SearchScreen> {
   Future<void> _runReels(String query) async {
     setState(() {
       _reelsLoading = true;
-      _reelsFailed = false;
     });
     try {
       final rows = await (widget.searchReels ?? Backend.searchReels)(query);
@@ -147,7 +140,6 @@ class _SearchScreenState extends State<SearchScreen> {
       if (mounted) {
         setState(() {
           _reelsLoading = false;
-          _reelsFailed = true;
         });
       }
     }
@@ -162,58 +154,6 @@ class _SearchScreenState extends State<SearchScreen> {
     Navigator.of(context).pop();
     widget.onOpenReel?.call(reel);
   }
-
-  Widget _section({
-    required String title,
-    required bool loading,
-    required bool failed,
-    required bool empty,
-    required String emptyKey,
-    required String retryKey,
-    required VoidCallback onRetry,
-    required Widget child,
-  }) => Expanded(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpace.lg,
-            AppSpace.md,
-            AppSpace.lg,
-            AppSpace.xs,
-          ),
-          child: Text(
-            title,
-            style: AppText.caption.copyWith(color: AppColors.primary),
-          ),
-        ),
-        if (loading)
-          const Expanded(child: Center(child: CircularProgressIndicator()))
-        else if (failed)
-          Expanded(
-            child: Center(
-              key: ValueKey(retryKey.replaceFirst('-retry', '-error')),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Text('Could not load results'),
-                  TextButton(
-                    key: ValueKey(retryKey),
-                    onPressed: onRetry,
-                    child: const Text('Retry'),
-                  ),
-                ],
-              ),
-            ),
-          )
-        else if (empty)
-          Expanded(child: Center(child: Text('Nothing here', key: ValueKey(emptyKey))))
-        else
-          Expanded(child: child),
-      ],
-    ),
-  );
 
   @override
   Widget build(BuildContext context) {

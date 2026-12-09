@@ -829,23 +829,7 @@ class _EarnScreenState extends State<EarnScreen> with WidgetsBindingObserver {
 
   // ---- stats grid -------------------------------------------------------
 
-  Widget _statsGrid(bool inCooldown) {
-    return Row(
-      children: [
-        Expanded(
-          child: _statCard(value: '$_rewardCoins', label: 'PER AD'),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: _statCard(
-            value: inCooldown ? '${_remainingCooldown}s' : '30s',
-            label: 'COOLDOWN',
-          ),
-        ),
-      ],
-    );
-  }
-
+  // ignore: unused_element
   Widget _statCard({required String value, required String label}) {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),

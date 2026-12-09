@@ -62,7 +62,7 @@ void main() {
       ),
     );
     await tester.pump();
-    expect(find.text('Earn coins'), findsWidgets);
+    expect(find.text('Rewards'), findsWidgets);
     expect(find.byType(SocialAppBar), findsOneWidget);
   });
 
@@ -75,7 +75,7 @@ void main() {
       ),
     );
     await tester.pump();
-    expect(find.text('Purchases'), findsOneWidget);
+    expect(find.text('My Vault'), findsOneWidget);
     expect(find.byType(SocialAppBar), findsOneWidget);
   });
 

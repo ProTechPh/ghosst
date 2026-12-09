@@ -46,13 +46,13 @@ void main() {
       ),
     ));
 
-    expect(find.text('Close'), findsNothing);
+    expect(find.text('Got it'), findsNothing);
 
     await tester.tap(find.text('Bagong stock'));
     await tester.pumpAndSettle();
 
     // The sheet shows the full body plus its own close button.
-    expect(find.text('Close'), findsOneWidget);
+    expect(find.text('Got it'), findsOneWidget);
     expect(
       find.text('Mahaba itong announcement para siguradong hindi kasya sa banner strip.'),
       findsWidgets,

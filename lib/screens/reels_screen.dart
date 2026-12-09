@@ -307,20 +307,6 @@ class _ReelsScreenState extends State<ReelsScreen> {
     }
   }
 
-  void _switchSection(String section) {
-    if (_section == section) return;
-    setState(() {
-      _section = section;
-      _extraError = null;
-      if (section == 'following' || section == 'for-you') _feed = section;
-    });
-    if (section == 'tutorials' || section == 'feedback') {
-      unawaited(_loadExtra(section));
-    } else if (_reels.isEmpty && !_loading) {
-      unawaited(_load(reset: true));
-    }
-  }
-
   Future<void> _loadExtra(String section) async {
     setState(() {
       _extraLoading = true;
@@ -1442,6 +1428,7 @@ class _FeedTab extends StatelessWidget {
     required this.label,
     required this.selected,
     required this.onTap,
+    // ignore: unused_element_parameter
     this.showChevron = false,
   });
 

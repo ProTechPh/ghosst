@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../app_dialogs.dart';
-import '../arcade.dart';
 import '../premium.dart';
 import '../services/worker_backend.dart';
 import '../services/distribution.dart';

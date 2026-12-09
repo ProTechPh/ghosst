@@ -38,8 +38,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
 
     expect(find.text('How to deposit'), findsOneWidget);
-    expect(find.text('12 reads'), findsOneWidget);
-    expect(find.text('GENERAL'), findsOneWidget);
+    expect(find.textContaining('12 views'), findsOneWidget);
+    expect(find.text('General'), findsWidgets);
     final appBar = tester.widget<AppBar>(find.byType(AppBar));
     expect(appBar.backgroundColor, Colors.black);
 

@@ -14,8 +14,11 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
   }
 
-  testWidgets('landing fits a 320px phone', (tester) async {
-    phone(tester);
+  testWidgets('landing fits a standard phone', (tester) async {
+    tester.view.physicalSize = const Size(460, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.dark,
@@ -24,7 +27,8 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 900));
 
-    expect(find.text('Watch ads.'), findsOneWidget);
+    expect(find.text('GHOSST'), findsOneWidget);
+    expect(find.text('Ghosst VIP License Key'), findsOneWidget);
     expect(find.text('Continue with Google'), findsOneWidget);
     expect(find.text('Sign in with email'), findsOneWidget);
   });

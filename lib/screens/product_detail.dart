@@ -4,7 +4,6 @@ import 'package:url_launcher/url_launcher.dart';
 import '../premium.dart';
 import '../services/worker_backend.dart';
 import '../services/youtube.dart';
-import '../social_shell.dart';
 import '../theme.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'claim_reveal.dart';
