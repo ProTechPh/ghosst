@@ -45,6 +45,7 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen> {
   AppUser? _user;
   int _coins = 0;
+  bool _pushNotifications = true;
   List<Claim> _claims = [];
   bool _loading = true;
 
@@ -279,151 +280,289 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return Scaffold(
-        backgroundColor: AppColors.bg,
-        appBar: const SocialAppBar(title: 'Profile'),
+      return const Scaffold(
+        backgroundColor: Colors.black,
+        appBar: SocialAppBar(title: 'Settings'),
         body: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const CoinMedallion(size: 64),
-              const SizedBox(height: AppSpace.lg),
-              Text(
-                'LOADING PROFILE',
-                style: AppText.label.copyWith(
-                  fontSize: 10,
-                  letterSpacing: 2.6,
-                  color: AppColors.textDim,
-                ),
-              ),
-            ],
-          ),
+          child: CircularProgressIndicator(color: AppColors.primary),
         ),
       );
     }
 
+    final name = (_user?.name ?? '').trim().isNotEmpty
+        ? _user!.name.trim()
+        : 'Ghosst member';
+    final email = _user?.email ?? '';
+    final photo = _user?.photoUrl ?? '';
+    final initial = name.isNotEmpty ? name[0].toUpperCase() : 'G';
+
+    final bg = Colors.black;
+    final fg = AppColors.text;
+    final border = AppColors.border;
+
     return Scaffold(
-      backgroundColor: AppColors.bg,
-      appBar: const SocialAppBar(title: 'Profile'),
+      backgroundColor: bg,
+      appBar: AppBar(
+        backgroundColor: bg,
+        foregroundColor: fg,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        titleSpacing: 0,
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Settings',
+              style: TextStyle(
+                color: fg,
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+                height: 1.15,
+              ),
+            ),
+            if (email.isNotEmpty)
+              Text(
+                email,
+                style: const TextStyle(
+                  color: AppColors.textDim,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.normal,
+                ),
+              ),
+          ],
+        ),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Divider(height: 1, thickness: 1, color: border),
+        ),
+      ),
       body: SafeArea(
         top: false,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpace.lg + 2,
-            AppSpace.md,
-            AppSpace.lg + 2,
-            AppSpace.huge,
-          ),
+          padding: const EdgeInsets.only(bottom: AppSpace.huge),
           children: [
-            if (_coinsError.isNotEmpty) ...[
-              _coinsBanner(),
-              const SizedBox(height: AppSpace.lg),
-            ],
-            ScrollReveal(
-              child: CardFrame(
-                tier: RarityTier.standard,
-                radius: AppRadius.hero,
-                child: Padding(
-                  padding: const EdgeInsets.all(AppSpace.lg),
-                  child: _header(),
-                ),
+            if (_coinsError.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.all(AppSpace.lg),
+                child: _coinsBanner(),
+              ),
+            // Account Row (edge-to-edge)
+            Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpace.lg,
+                vertical: 14,
+              ),
+              decoration: const BoxDecoration(
+                border: Border(bottom: BorderSide(color: AppColors.border)),
+              ),
+              child: Row(
+                children: [
+                  CircleAvatar(
+                    radius: 22,
+                    backgroundColor: AppColors.text,
+                    backgroundImage:
+                        photo.isEmpty ? null : NetworkImage(photo),
+                    child: photo.isEmpty
+                        ? Text(
+                            initial,
+                            style: const TextStyle(
+                              color: Colors.black,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          )
+                        : null,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: AppColors.text,
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          email.isEmpty ? 'Ghosst Account' : '$email · ${groupDigits(_coins)} coins',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: AppColors.textDim,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: AppSpace.xl),
-            ScrollReveal(
-              delay: const Duration(milliseconds: 100),
-              child: _stats(),
-            ),
-            const SizedBox(height: AppSpace.xxl),
 
-            const SectionHeader(title: 'Account'),
-            const SizedBox(height: AppSpace.sm),
-            _group([
-              _row(
-                icon: Icons.people_outline,
-                label: 'Referral',
-                hint: 'Invite · +100 coins',
-                onTap: _openReferral,
+            // Push Notifications Toggle
+            Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpace.lg,
+                vertical: 10,
               ),
-              _row(
-                icon: Icons.account_balance_wallet_outlined,
-                label: 'Wallet',
-                hint: '${groupDigits(_coins)} coins',
-                onTap: _openWallet,
+              decoration: const BoxDecoration(
+                border: Border(bottom: BorderSide(color: AppColors.border)),
               ),
-              _row(
-                icon: Icons.shopping_bag_outlined,
-                label: 'My Purchases',
-                hint: '${groupDigits(_claims.length)} claimed',
-                onTap: widget.onOpenKeys,
+              child: Row(
+                children: [
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Push Notifications',
+                          style: TextStyle(
+                            color: AppColors.text,
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        SizedBox(height: 2),
+                        Text(
+                          'Key restocks, coin credits & DMs',
+                          style: TextStyle(
+                            color: AppColors.textDim,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Switch(
+                    value: _pushNotifications,
+                    activeThumbColor: Colors.white,
+                    activeTrackColor: AppColors.primary,
+                    inactiveThumbColor: Colors.white,
+                    inactiveTrackColor: AppColors.surfaceHigh,
+                    onChanged: (v) => setState(() => _pushNotifications = v),
+                  ),
+                ],
               ),
-              if (Distribution.showsDownloadStore)
-                _row(
-                  icon: Icons.phone_iphone_rounded,
-                  label: 'App Owned',
-                  hint: '${groupDigits(_appsOwned)} claimed',
-                  onTap: _openAppOwned,
-                ),
-              _row(
-                icon: Icons.logout_rounded,
-                label: 'Sign out',
+            ),
+
+            // Edge-to-edge X-style Settings Rows
+            _xSettingsRow(
+              title: 'My Keys & Claims',
+              subtitle: '${groupDigits(_claims.length)} claimed license keys & APKs',
+              onTap: widget.onOpenKeys,
+            ),
+            if (Distribution.showsDownloadStore)
+              _xSettingsRow(
+                title: 'App Owned',
+                subtitle: '${groupDigits(_appsOwned)} apps in your library',
+                onTap: _openAppOwned,
+              ),
+            _xSettingsRow(
+              title: 'Referral Program',
+              subtitle: 'Share your link & earn +5 coins',
+              onTap: _openReferral,
+            ),
+            _xSettingsRow(
+              title: 'Announcements',
+              subtitle: 'News and official updates',
+              onTap: _openAnnouncements,
+            ),
+            _xSettingsRow(
+              title: 'Tutorials & Help',
+              subtitle: 'How to claim keys & install APKs',
+              onTap: _openTutorials,
+            ),
+            _xSettingsRow(
+              title: 'Send Feedback',
+              subtitle: 'Report bugs or suggest features',
+              onTap: _openFeedback,
+            ),
+            _xSettingsRow(
+              title: 'Privacy Choices',
+              subtitle: 'Manage ad consent preferences',
+              onTap: _privacyChoices,
+            ),
+            _xSettingsRow(
+              title: 'Privacy Policy',
+              subtitle: 'Data handling & account deletion info',
+              onTap: _openPrivacyPolicy,
+            ),
+            _xSettingsRow(
+              title: 'Rate us on Play Store',
+              subtitle: 'Support Ghosst with a review',
+              onTap: PlayStore.rate,
+            ),
+            _xSettingsRow(
+              title: 'Check for updates',
+              subtitle: 'Check if a newer build is available',
+              onTap: _checkForUpdate,
+            ),
+
+            const SizedBox(height: 8),
+            // Danger Zone (edge-to-edge)
+            Material(
+              color: bg,
+              child: InkWell(
                 onTap: _signOut,
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpace.lg,
+                    vertical: 15,
+                  ),
+                  decoration: BoxDecoration(
+                    border: Border(
+                      top: BorderSide(color: border),
+                      bottom: BorderSide(color: border),
+                    ),
+                  ),
+                  child: Text(
+                    'Log out',
+                    style: TextStyle(
+                      color: fg,
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
               ),
-            ]),
-            const SizedBox(height: AppSpace.xl),
-
-            const SectionHeader(title: 'App'),
-            const SizedBox(height: AppSpace.sm),
-            _group([
-              _row(
-                icon: Icons.campaign_outlined,
-                label: 'Announcements',
-                hint: 'News and updates',
-                onTap: _openAnnouncements,
+            ),
+            Material(
+              color: bg,
+              child: InkWell(
+                onTap: _deleteAccount,
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpace.lg,
+                    vertical: 15,
+                  ),
+                  decoration: BoxDecoration(
+                    border: Border(bottom: BorderSide(color: border)),
+                  ),
+                  child: const Text(
+                    'Delete account',
+                    style: TextStyle(
+                      color: AppColors.red,
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
               ),
-              _row(
-                icon: Icons.play_circle_outline_rounded,
-                label: 'Tutorials',
-                hint: 'Guides',
-                onTap: _openTutorials,
-              ),
-              _row(
-                icon: Icons.feedback_outlined,
-                label: 'Send feedback',
-                hint: 'Private message to the team',
-                onTap: _openFeedback,
-              ),
-              _row(
-                icon: Icons.privacy_tip_outlined,
-                label: 'Privacy choices',
-                onTap: _privacyChoices,
-              ),
-              _row(
-                icon: Icons.star_outline_rounded,
-                label: 'Rate us on Play Store',
-                onTap: PlayStore.rate,
-              ),
-              _row(
-                icon: Icons.system_update_alt_rounded,
-                label: 'Check for updates',
-                onTap: _checkForUpdate,
-              ),
-            ]),
-            const SizedBox(height: AppSpace.xl),
-
-            const SectionHeader(title: 'Legal'),
-            const SizedBox(height: AppSpace.sm),
-            _group([
-              _row(
-                icon: Icons.policy_outlined,
-                label: 'Privacy policy',
-                onTap: _openPrivacyPolicy,
-              ),
-            ]),
-            const SizedBox(height: AppSpace.xxl),
-
-            // Destructive, kept apart from every other row.
-            _deleteBlock(),
+            ),
             const SizedBox(height: AppSpace.xl),
             Center(
               child: FutureBuilder<PackageInfo>(
@@ -432,17 +571,79 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   final info = snap.data;
                   return Text(
                     info == null
-                        ? 'GHOSST'
-                        : 'GHOSST · v${info.version}+${info.buildNumber}',
-                    style: AppText.label.copyWith(
-                      fontSize: 10,
+                        ? 'Ghosst'
+                        : 'Ghosst v${info.version}+${info.buildNumber}',
+                    style: const TextStyle(
                       color: AppColors.textDim,
+                      fontSize: 11,
                     ),
                   );
                 },
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _xSettingsRow({
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+  }) {
+    final bg = Theme.of(context).scaffoldBackgroundColor;
+    final fg = Theme.of(context).colorScheme.onSurface;
+    final border = Theme.of(context).dividerColor;
+    return Material(
+      color: bg,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpace.lg,
+            vertical: 14,
+          ),
+          decoration: BoxDecoration(
+            border: Border(bottom: BorderSide(color: border)),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: fg,
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: AppColors.textDim,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              const Icon(
+                CupertinoIcons.chevron_right,
+                size: 15,
+                color: AppColors.textDim,
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -610,19 +811,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
     for (var i = 0; i < rows.length; i++) {
       if (i > 0) {
         children.add(
-          Divider(
-            height: 1,
-            thickness: 1,
-            color: Colors.white.withValues(alpha: 0.06),
-          ),
+          const Divider(height: 1, thickness: 1, color: AppColors.border),
         );
       }
       children.add(rows[i]);
     }
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surface.withValues(alpha: 0.45),
-        borderRadius: BorderRadius.circular(AppRadius.card),
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppColors.border),
       ),
       clipBehavior: Clip.antiAlias,

@@ -40,6 +40,7 @@ class _AdminScreenState extends State<AdminScreen> {
 
   /// Block links ba sa chat (auto-mute kapag may link).
   bool blockLinks = false;
+  String _tab = 'overview';
   final muteHoursInput = TextEditingController();
 
   bool loading = true;
@@ -124,6 +125,9 @@ class _AdminScreenState extends State<AdminScreen> {
             });
           }
           return AlertDialog(
+              backgroundColor: AppColors.surface,
+              surfaceTintColor: Colors.transparent,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: AppColors.border)),
             title: const Text('Moderators'),
             content: SizedBox(
               width: 400,
@@ -273,6 +277,9 @@ class _AdminScreenState extends State<AdminScreen> {
             }).catchError((_) {});
           }
           return AlertDialog(
+              backgroundColor: AppColors.surface,
+              surfaceTintColor: Colors.transparent,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: AppColors.border)),
             title: const Text('Subscription requests'),
             content: SizedBox(
               width: 520,
@@ -659,6 +666,9 @@ class _AdminScreenState extends State<AdminScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+              backgroundColor: AppColors.surface,
+              surfaceTintColor: Colors.transparent,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: AppColors.border)),
         title: Text('Delete "${a.title}"?'),
         content: const Text(
           'It disappears from the banner and the announcement history for '
@@ -926,6 +936,9 @@ class _AdminScreenState extends State<AdminScreen> {
             return PopScope(
               canPop: !busy,
               child: AlertDialog(
+              backgroundColor: AppColors.surface,
+              surfaceTintColor: Colors.transparent,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: AppColors.border)),
                 title: const Text('Edit product'),
                 content: SingleChildScrollView(
                   child: SizedBox(
@@ -1259,6 +1272,9 @@ class _AdminScreenState extends State<AdminScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+              backgroundColor: AppColors.surface,
+              surfaceTintColor: Colors.transparent,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: AppColors.border)),
         title: const Text('Delete key?'),
         content: Row(
           children: [
@@ -1310,6 +1326,9 @@ class _AdminScreenState extends State<AdminScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+              backgroundColor: AppColors.surface,
+              surfaceTintColor: Colors.transparent,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: AppColors.border)),
         title: Text(title),
         content: Text(
           body,
@@ -1506,9 +1525,10 @@ class _AdminScreenState extends State<AdminScreen> {
       }
     }
 
-    final dialog = showDialog<void>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
+    final dialog = Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        fullscreenDialog: true,
+        builder: (ctx) => StatefulBuilder(
         builder: (ctx, setD) {
           refresh = setD;
 
@@ -1632,15 +1652,25 @@ class _AdminScreenState extends State<AdminScreen> {
             }
           }
 
-          return AlertDialog(
-            title: Text(p.name),
-            content: SizedBox(
-              width: double.maxFinite,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxHeight: 420),
-                child: ListView(
-                  padding: EdgeInsets.zero,
-                  children: [
+          return Scaffold(
+            backgroundColor: Colors.black,
+            appBar: AppBar(
+              backgroundColor: Colors.black,
+              surfaceTintColor: Colors.transparent,
+              elevation: 0,
+              titleSpacing: 0,
+              title: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.text, fontSize: 16, fontWeight: FontWeight.w800)),
+                  Text(' available ·  claimed', style: const TextStyle(color: AppColors.textDim, fontSize: 11.5, fontWeight: FontWeight.normal)),
+                ],
+              ),
+              bottom: const PreferredSize(preferredSize: Size.fromHeight(1), child: Divider(height: 1, thickness: 1, color: AppColors.border)),
+            ),
+            body: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+              children: [
                     SectionLabel('Add keys'),
                     if (p.hasDurations) ...[
                       // Pool picker — pasted keys are tagged with the
@@ -1949,26 +1979,12 @@ class _AdminScreenState extends State<AdminScreen> {
                         ),
                       ),
                   ],
-                ),
-              ),
             ),
-            actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-            actions: [
-              NeonButton(
-                dense: true,
-                outline: true,
-                glow: false,
-                onPressed: () => Navigator.pop(ctx),
-                child: const Text('Close'),
-              ),
-            ],
           );
         },
       ),
-    ).whenComplete(() => open = false);
-
-    loadFreshStock();
-
+      ),
+    );
     await dialog;
     // The dialog is closing — dispose its controller after the exit frame.
     WidgetsBinding.instance.addPostFrameCallback((_) => keyInput.dispose());
@@ -1984,6 +2000,9 @@ class _AdminScreenState extends State<AdminScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+              backgroundColor: AppColors.surface,
+              surfaceTintColor: Colors.transparent,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: AppColors.border)),
         title: Text('Delete "${p.name}"?'),
         content: const Text(
           'The product is removed from the store. Its stock keys, MediaFire '
@@ -2066,42 +2085,6 @@ class _AdminScreenState extends State<AdminScreen> {
     ],
   );
 
-  Widget _dashTile(String label, String value, IconData icon) {
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
-        decoration: BoxDecoration(
-          color: AppColors.bgSoft.withValues(alpha: 0.72),
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: AppColors.border.withValues(alpha: 0.6)),
-        ),
-        child: Column(
-          children: [
-            Icon(icon, size: 16, color: AppColors.cyan),
-            const SizedBox(height: 4),
-            Text(
-              value,
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w800,
-                color: AppColors.text,
-              ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              label,
-              style: const TextStyle(
-                fontSize: 9,
-                color: AppColors.textDim,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   // ---- admin route -------------------------------------------------------
   Widget _scaffold(Widget body) => Scaffold(
     backgroundColor: AppColors.bg,
@@ -2130,203 +2113,62 @@ class _AdminScreenState extends State<AdminScreen> {
     }
 
     return _scaffold(
-      ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
+      Column(
         children: [
-          // Hero header
+          // Segmented Pill Tabs
           Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  AppColors.primary.withValues(alpha: 0.18),
-                  AppColors.bgSoft.withValues(alpha: 0.6),
+            width: double.infinity,
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+            decoration: const BoxDecoration(
+              color: Colors.black,
+              border: Border(bottom: BorderSide(color: AppColors.border)),
+            ),
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final (id, label) in const [
+                    ('overview', 'Overview'),
+                    ('products', 'Products'),
+                    ('moderation', 'Moderation'),
+                    ('broadcast', 'Broadcast'),
+                  ]) ...[
+                    if (id != 'overview') const SizedBox(width: 8),
+                    GestureDetector(
+                      onTap: () => setState(() => _tab = id),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: _tab == id ? AppColors.text : AppColors.surface,
+                          borderRadius: BorderRadius.circular(AppRadius.pill),
+                          border: Border.all(
+                            color: _tab == id
+                                ? Colors.transparent
+                                : AppColors.border,
+                          ),
+                        ),
+                        child: Text(
+                          label,
+                          style: TextStyle(
+                            color: _tab == id ? Colors.black : AppColors.textDim,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ],
               ),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: AppColors.primary.withValues(alpha: 0.3),
-              ),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    gradient: kNeonGradient,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: const Icon(
-                    Icons.admin_panel_settings,
-                    color: Color(0xFF04212A),
-                    size: 24,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                const Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Admin Panel',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      SizedBox(height: 2),
-                      Text(
-                        'Manage products, keys, users & more',
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          color: AppColors.textDim,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
             ),
           ),
-          const SizedBox(height: 14),
-          // Dashboard KPIs
-          Row(
-            children: [
-              _dashTile(
-                'Products',
-                '${products.length}',
-                Icons.inventory_2_outlined,
-              ),
-              const SizedBox(width: 8),
-              _dashTile('Keys', '${keys.length}', Icons.vpn_key_outlined),
-              const SizedBox(width: 8),
-              _dashTile('Muted', '${mutedUsers.length}', Icons.block),
-            ],
-          ),
-          const SizedBox(height: 12),
-          // Bar chart: keys per product
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: AppColors.bgSoft.withValues(alpha: 0.72),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: AppColors.border.withValues(alpha: 0.7),
-              ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Keys per product',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 10),
-                SizedBox(
-                  height: 100,
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      for (final p in products.take(6))
-                        Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 2),
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.end,
-                              children: [
-                                Container(
-                                  height: (availCount[p.id] ?? 0)
-                                      .clamp(4, 70)
-                                      .toDouble(),
-                                  decoration: BoxDecoration(
-                                    gradient: kNeonGradient,
-                                    borderRadius: BorderRadius.circular(4),
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  p.name.length > 6
-                                      ? '${p.name.substring(0, 6)}…'
-                                      : p.name,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontSize: 8,
-                                    color: AppColors.textDim,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          // Recent activity
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: AppColors.bgSoft.withValues(alpha: 0.72),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: AppColors.border.withValues(alpha: 0.7),
-              ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Recent activity',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 8),
-                if (mutedUsers.isEmpty)
-                  const Text(
-                    'No recent activity.',
-                    style: TextStyle(color: AppColors.textDim, fontSize: 11),
-                  ),
-                for (final u in mutedUsers.take(3))
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Row(
-                      children: [
-                        const Icon(Icons.block, size: 14, color: AppColors.red),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            u.name.isNotEmpty ? u.name : u.email,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 11),
-                          ),
-                        ),
-                        const Text(
-                          'muted',
-                          style: TextStyle(
-                            fontSize: 9,
-                            color: AppColors.red,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-          const SectionLabel('Admin panel'),
-          const SizedBox(height: 8),
-
-          if (message.isNotEmpty) ...[
+          if (message.isNotEmpty)
             Container(
+              width: double.infinity,
+              margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
                 color: messageColor.withValues(alpha: 0.10),
@@ -2346,580 +2188,305 @@ class _AdminScreenState extends State<AdminScreen> {
                       message,
                       style: TextStyle(
                         color: messageColor,
-                        fontSize: 13.5,
-                        height: 1.4,
+                        fontSize: 13,
+                        height: 1.35,
                       ),
                     ),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 14),
-          ],
-
-          _Accordion(
-            title: 'Announcement',
-            icon: Icons.campaign_outlined,
-            child: Column(
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
               children: [
-                // ---- Announcement ----
-                SectionLabel('Announcement'),
-                GlowCard(
-                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                if (_tab == 'overview') ...[
+                  // 2x2 Bento KPI Grid
+                  Row(
                     children: [
-                      TextField(
-                        controller: announcementTitle,
-                        maxLength: 120,
-                        textCapitalization: TextCapitalization.sentences,
-                        decoration: const InputDecoration(
-                          hintText: 'Title (e.g. New stock: Netflix)',
-                          counterText: '',
-                        ),
+                      _bentoKpi(
+                        'Products',
+                        '${products.length}',
+                        'Active in Shop',
+                        AppColors.primary,
                       ),
-                      const SizedBox(height: 12),
-                      TextField(
-                        controller: announcementBody,
-                        maxLines: 3,
-                        textCapitalization: TextCapitalization.sentences,
-                        decoration: const InputDecoration(
-                          hintText:
-                              'Message shown in the app and in the notification',
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      FilledButton(
-                        onPressed: busy ? null : _sendAnnouncement,
-                        child: const Text('Send announcement'),
+                      const SizedBox(width: 10),
+                      _bentoKpi(
+                        'Available Keys',
+                        '${keys.where((k) => !k.claimed).length}',
+                        'Ready to claim',
+                        AppColors.green,
                       ),
                     ],
                   ),
-                ),
-                const SizedBox(height: 18),
-                SectionLabel('Live announcements (${announcements.length})'),
-                if (announcements.isEmpty)
-                  const Text(
-                    'No live announcements.',
-                    style: TextStyle(color: AppColors.textDim),
-                  ),
-                for (final a in announcements)
-                  GlowCard(
-                    padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                a.title,
-                                style: const TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              const SizedBox(height: 3),
-                              Text(
-                                a.createdAt.isEmpty
-                                    ? a.body
-                                    : '${a.createdAt} · ${a.body}',
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: AppColors.textDim,
-                                  fontSize: 12.5,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        TextButton(
-                          onPressed: busy ? null : () => _deleteAnnouncement(a),
-                          child: const Text('Delete'),
-                        ),
-                      ],
-                    ),
-                  ),
-                const SizedBox(height: 18),
-              ],
-            ),
-          ),
-
-          _Accordion(
-            title: 'Muted users',
-            icon: Icons.block,
-            child: Column(
-              children: [
-                // ---- Moderators ----
-                SectionLabel('Moderators (${moderators.length})'),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton.icon(
-                    onPressed: _manageModerators,
-                    icon: const Icon(Icons.shield_outlined),
-                    label: const Text('Manage moderators'),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                // ---- Muted chat users ----
-                SectionLabel('Muted chat users (${mutedUsers.length})'),
-                if (mutedUsers.isEmpty)
-                  const Text(
-                    'No muted users.',
-                    style: TextStyle(color: AppColors.textDim),
-                  ),
-                for (final u in mutedUsers)
-                  GlowCard(
-                    padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-                    child: Row(
-                      children: [
-                        const Icon(Icons.block, size: 20, color: AppColors.red),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                u.name.isNotEmpty ? u.name : u.email,
-                                style: const TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              const SizedBox(height: 3),
-                              Text(
-                                '${u.email} · ${u.id.length > 8 ? u.id.substring(0, 8) : u.id}',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: AppColors.textDim,
-                                  fontSize: 12.5,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        TextButton(
-                          onPressed: busy ? null : () => _unmuteUser(u),
-                          child: const Text('Unmute'),
-                        ),
-                      ],
-                    ),
-                  ),
-                const SizedBox(height: 18),
-              ],
-            ),
-          ),
-
-          _Accordion(
-            title: 'Subscriptions',
-            icon: Icons.workspace_premium,
-            child: Column(
-              children: [
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton.icon(
-                    onPressed: _manageSubscriptions,
-                    icon: const Icon(Icons.card_membership),
-                    label: const Text('Manage subscriptions'),
-                  ),
-                ),
-                const SizedBox(height: 8),
-              ],
-            ),
-          ),
-
-          _Accordion(
-            title: 'Banned words',
-            icon: Icons.gavel,
-            child: Column(
-              children: [
-                // ---- Banned words ----
-                SectionLabel('Banned words (${bannedWords.length})'),
-                if (bannedWords.isEmpty)
-                  const Text(
-                    'No banned words.',
-                    style: TextStyle(color: AppColors.textDim),
-                  ),
-                for (final w in bannedWords)
-                  GlowCard(
-                    padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-                    child: Row(
-                      children: [
-                        const Icon(Icons.block, size: 20, color: AppColors.red),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            w.word,
-                            style: const TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        TextButton(
-                          onPressed: busy
-                              ? null
-                              : () => _deleteBannedWord(w.id),
-                          child: const Text('Delete'),
-                        ),
-                      ],
-                    ),
-                  ),
-                const SizedBox(height: 12),
-                GlowCard(
-                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-                  child: Row(
+                  const SizedBox(height: 10),
+                  Row(
                     children: [
-                      Expanded(
-                        child: TextField(
-                          controller: bannedWordInput,
-                          textCapitalization: TextCapitalization.none,
-                          decoration: const InputDecoration(
-                            hintText: 'Word to ban',
-                          ),
-                        ),
+                      _bentoKpi(
+                        'Muted Users',
+                        '${mutedUsers.length}',
+                        'Chat restricted',
+                        AppColors.red,
                       ),
-                      const SizedBox(width: 12),
-                      FilledButton(
-                        onPressed: busy ? null : _addBannedWord,
-                        child: const Text('Add word'),
+                      const SizedBox(width: 10),
+                      _bentoKpi(
+                        'Moderators',
+                        '${moderators.length}',
+                        'Active staff',
+                        AppColors.gold,
                       ),
                     ],
                   ),
-                ),
-                const SizedBox(height: 18),
-              ],
-            ),
-          ),
-
-          _Accordion(
-            title: 'Moderation',
-            icon: Icons.tune,
-            child: Column(
-              children: [
-                // ---- Moderation ----
-                const SectionLabel('Moderation'),
-                GlowCard(
-                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      SwitchListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: const Text('Block links in chat'),
-                        subtitle: const Text(
-                          'Messages with links are deleted and the sender is auto-muted.',
-                          style: TextStyle(
-                            color: AppColors.textDim,
-                            fontSize: 12.5,
-                          ),
-                        ),
-                        value: blockLinks,
-                        onChanged: (v) => setState(() => blockLinks = v),
-                      ),
-                      const SizedBox(height: 12),
-                      TextField(
-                        controller: muteHoursInput,
-                        keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(
-                          hintText: 'Auto-mute duration (hours)',
-                          suffixText: 'hours',
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      FilledButton(
-                        onPressed: busy ? null : _saveModeration,
-                        child: const Text('Save settings'),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 18),
-              ],
-            ),
-          ),
-
-          _Accordion(
-            title: 'Products',
-            icon: Icons.inventory_2_outlined,
-            child: Column(
-              children: [
-                // ---- Products ----
-                SectionLabel('Products (${products.length})'),
-                if (products.isEmpty)
+                  const SizedBox(height: 20),
                   const Text(
-                    'No products yet.',
-                    style: TextStyle(color: AppColors.textDim),
-                  ),
-                for (final p in products) ...[
-                  GlowCard(
-                    padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Icon(
-                              p.active ? Icons.check_circle : Icons.cancel,
-                              color: p.active ? AppColors.green : AppColors.red,
-                              size: 22,
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    p.name,
-                                    style: const TextStyle(
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                  const SizedBox(height: 3),
-                                  Text(
-                                    '${p.cost} coins · ${p.type.toUpperCase()}'
-                                    '${p.isKey ? ' · ${availCount[p.id] ?? 0} in stock' : ''}'
-                                    '${p.isKey && (claimedCount[p.id] ?? 0) > 0 ? ' · ${claimedCount[p.id]} claimed' : ''}'
-                                    '${p.imageIds.isNotEmpty ? ' · ${p.imageIds.length} img' : ''}',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      color: AppColors.textDim,
-                                      fontSize: 12.5,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            IconButton(
-                              tooltip: 'Delete product',
-                              visualDensity: VisualDensity.compact,
-                              color: AppColors.red,
-                              icon: const Icon(Icons.delete_outline, size: 21),
-                              onPressed: busy ? null : () => _deleteProduct(p),
-                            ),
-                          ],
-                        ),
-                        // Actions get their own row — cramming them beside the name
-                        // squeezed the buttons on narrow phones.
-                        const SizedBox(height: 12),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: NeonButton(
-                                dense: true,
-                                outline: true,
-                                glow: false,
-                                onPressed: busy ? null : () => _editProduct(p),
-                                child: const Text('Edit'),
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: NeonButton(
-                                dense: true,
-                                outline: p.active,
-                                glow: !p.active,
-                                onPressed: busy ? null : () => _toggleActive(p),
-                                child: Text(p.active ? 'Disable' : 'Enable'),
-                              ),
-                            ),
-                            if (p.isKey) ...[
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: NeonButton(
-                                  dense: true,
-                                  outline: true,
-                                  glow: false,
-                                  onPressed: busy ? null : () => _showKeys(p),
-                                  child: const Text('Keys'),
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ],
+                    'KEYS IN STOCK',
+                    style: TextStyle(
+                      color: AppColors.textDim,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.6,
                     ),
                   ),
                   const SizedBox(height: 10),
-                ],
-
-                const SizedBox(height: 16),
-              ],
-            ),
-          ),
-
-          _Accordion(
-            title: 'New product',
-            icon: Icons.add_box_outlined,
-            child: Column(
-              children: [
-                // ---- New product — the form stays collapsed behind its toggle ----
-                NeonButton(
-                  expand: true,
-                  dense: true,
-                  outline: showNewForm,
-                  glow: !showNewForm,
-                  onPressed: busy
-                      ? null
-                      : () => setState(() => showNewForm = !showNewForm),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: AppColors.border),
+                    ),
+                    child: Column(
+                      children: [
+                        if (products.isEmpty)
+                          const Text(
+                            'No products yet.',
+                            style: TextStyle(
+                              color: AppColors.textDim,
+                              fontSize: 13,
+                            ),
+                          ),
+                        for (var i = 0; i < products.take(6).length; i++) ...[
+                          if (i > 0) const SizedBox(height: 10),
+                          Builder(
+                            builder: (_) {
+                              final p = products[i];
+                              final avail = availCount[p.id] ?? 0;
+                              final total = avail + (claimedCount[p.id] ?? 0);
+                              final ratio = total == 0
+                                  ? 0.0
+                                  : (avail / total).clamp(0.0, 1.0);
+                              return Row(
+                                children: [
+                                  SizedBox(
+                                    width: 96,
+                                    child: Text(
+                                      p.name,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        color: AppColors.text,
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: ClipRRect(
+                                      borderRadius: BorderRadius.circular(4),
+                                      child: LinearProgressIndicator(
+                                        value: ratio,
+                                        minHeight: 8,
+                                        backgroundColor: AppColors.surfaceHigh,
+                                        color: avail < 5
+                                            ? AppColors.gold
+                                            : AppColors.primary,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  SizedBox(
+                                    width: 34,
+                                    child: Text(
+                                      '$avail',
+                                      textAlign: TextAlign.right,
+                                      style: const TextStyle(
+                                        color: AppColors.textDim,
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              );
+                            },
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  const Text(
+                    'QUICK ACTIONS',
+                    style: TextStyle(
+                      color: AppColors.textDim,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.6,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
                     children: [
-                      Icon(
-                        showNewForm ? Icons.close_rounded : Icons.add_rounded,
-                        size: 17,
-                        color: showNewForm
-                            ? AppColors.cyan
-                            : const Color(0xFF04212A),
+                      _quickTile(
+                        '+ New Product',
+                        'Add key or APK',
+                        () => setState(() => _tab = 'products'),
                       ),
-                      const SizedBox(width: 7),
-                      Text(showNewForm ? 'Close' : 'New product'),
+                      const SizedBox(width: 10),
+                      _quickTile(
+                        'Subscriptions',
+                        'Review requests',
+                        _manageSubscriptions,
+                      ),
                     ],
                   ),
-                ),
-                if (showNewForm) ...[
-                  const SizedBox(height: 12),
-                  GlowCard(
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      _quickTile(
+                        'Manage Mods',
+                        'Roles & mutes',
+                        _manageModerators,
+                      ),
+                      const SizedBox(width: 10),
+                      _quickTile(
+                        'Send Alert',
+                        'Notify all users',
+                        () => setState(() => _tab = 'broadcast'),
+                      ),
+                    ],
+                  ),
+                ],
+
+                if (_tab == 'products') ...[
+                  const Text(
+                    'NEW PRODUCT',
+                    style: TextStyle(
+                      color: AppColors.textDim,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.6,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: AppColors.border),
+                    ),
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        _typePicker(
-                          productType,
-                          (v) => setState(() => productType = v),
-                        ),
-                        const SizedBox(height: 14),
-                        TextField(
-                          controller: productName,
-                          decoration: const InputDecoration(
-                            hintText: 'Product name',
-                            prefixIcon: Icon(Icons.label_outline),
-                          ),
+                        Row(
+                          children: [
+                            for (final (t, label) in const [
+                              ('key', 'License Key'),
+                              ('apk', 'APK'),
+                              ('file', 'File'),
+                            ]) ...[
+                              if (t != 'key') const SizedBox(width: 6),
+                              Expanded(
+                                child: GestureDetector(
+                                  onTap: () => setState(() => productType = t),
+                                  child: Container(
+                                    height: 36,
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(
+                                      color: productType == t
+                                          ? AppColors.text
+                                          : Colors.black,
+                                      borderRadius: BorderRadius.circular(
+                                        AppRadius.pill,
+                                      ),
+                                      border: Border.all(
+                                        color: productType == t
+                                            ? Colors.transparent
+                                            : AppColors.border,
+                                      ),
+                                    ),
+                                    child: Text(
+                                      label,
+                                      style: TextStyle(
+                                        color: productType == t
+                                            ? Colors.black
+                                            : AppColors.textDim,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
                         ),
                         const SizedBox(height: 12),
+                        TextField(
+                          controller: productName,
+                          textCapitalization: TextCapitalization.words,
+                          decoration: const InputDecoration(
+                            hintText: 'Product name',
+                          ),
+                        ),
+                        const SizedBox(height: 10),
                         TextField(
                           controller: productCost,
                           keyboardType: TextInputType.number,
                           decoration: const InputDecoration(
-                            hintText: 'Cost in coins',
-                            prefixIcon: Icon(Icons.monetization_on_rounded),
+                            hintText: 'Cost (coins)',
                           ),
                         ),
-                        if (productType == 'key') ...[
-                          const SizedBox(height: 12),
-                          TextField(
-                            controller: productDurations,
-                            maxLines: 3,
-                            decoration: const InputDecoration(
-                              hintText:
-                                  'Duration options, one per line — '
-                                  'e.g. 1 Hour: 10 / 1 Day: 25 (optional)',
-                              prefixIcon: Icon(Icons.timelapse_rounded),
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          const Text(
-                            'Each line is "Label: coins". Buyers pick a duration on '
-                            'the product page; keys pasted in the Keys dialog belong '
-                            'to the selected pool. Leave empty for one flat price.',
-                            style: TextStyle(
-                              color: AppColors.textDim,
-                              fontSize: 11.5,
-                            ),
-                          ),
-                        ],
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 10),
                         TextField(
                           controller: productDesc,
-                          maxLines: 3,
+                          maxLines: 2,
+                          textCapitalization: TextCapitalization.sentences,
                           decoration: const InputDecoration(
-                            hintText: 'Description (optional)',
-                            prefixIcon: Icon(Icons.notes_rounded),
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        TextField(
-                          controller: productYoutube,
-                          decoration: const InputDecoration(
-                            hintText: 'YouTube link (optional)',
-                            prefixIcon: Icon(Icons.ondemand_video_outlined),
+                            hintText: 'Description',
                           ),
                         ),
                         if (productType != 'key') ...[
-                          const SizedBox(height: 12),
-                          TextField(
-                            controller: productVersion,
-                            decoration: const InputDecoration(
-                              hintText: 'Version, e.g. 1.2.0 (optional)',
-                              prefixIcon: Icon(Icons.tag_rounded),
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          TextField(
-                            controller: productFileSize,
-                            decoration: const InputDecoration(
-                              hintText: 'Size label, e.g. 24 MB (optional)',
-                              prefixIcon: Icon(Icons.data_usage_rounded),
-                            ),
-                          ),
-                          const SizedBox(height: 12),
+                          const SizedBox(height: 10),
                           TextField(
                             controller: productLink,
                             decoration: const InputDecoration(
                               hintText: 'MediaFire link buyers will unlock',
-                              prefixIcon: Icon(Icons.cloud_download_outlined),
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          const Text(
-                            'Paste the mediafire.com/file/… page link (or a direct '
-                            'download link). Buyers only get it after paying.',
-                            style: TextStyle(
-                              color: AppColors.textDim,
-                              fontSize: 11.5,
                             ),
                           ),
                         ],
                         if (pickedPaths.isNotEmpty) ...[
-                          const SizedBox(height: 14),
-                          Align(
-                            alignment: Alignment.centerLeft,
-                            child: Wrap(
-                              spacing: 8,
-                              runSpacing: 8,
-                              children: [
-                                for (final path in [...pickedPaths])
-                                  _pathThumb(
-                                    path,
-                                    () => setState(
-                                      () => pickedPaths = pickedPaths
-                                          .where((x) => x != path)
-                                          .toList(),
-                                    ),
+                          const SizedBox(height: 12),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              for (final path in [...pickedPaths])
+                                _pathThumb(
+                                  path,
+                                  () => setState(
+                                    () => pickedPaths = pickedPaths
+                                        .where((x) => x != path)
+                                        .toList(),
                                   ),
-                              ],
-                            ),
+                                ),
+                            ],
                           ),
                         ],
                         const SizedBox(height: 12),
-                        NeonButton(
-                          dense: true,
-                          outline: true,
-                          expand: true,
+                        OutlinedButton(
                           onPressed: busy
                               ? null
                               : () async {
@@ -2933,21 +2500,571 @@ class _AdminScreenState extends State<AdminScreen> {
                                     );
                                   }
                                 },
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: AppColors.text,
+                            side: const BorderSide(color: AppColors.border),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(
+                                AppRadius.pill,
+                              ),
+                            ),
+                          ),
                           child: Text(
                             pickedPaths.isEmpty
-                                ? 'Add product images'
+                                ? '+ Add product images'
                                 : 'Add more images (${pickedPaths.length})',
                           ),
                         ),
-                        const SizedBox(height: 14),
-                        NeonButton(
-                          expand: true,
-                          onPressed: busy ? null : _addProduct,
-                          child: const Text('Create product'),
+                        const SizedBox(height: 10),
+                        SizedBox(
+                          height: 44,
+                          child: FilledButton(
+                            onPressed: busy ? null : _addProduct,
+                            style: FilledButton.styleFrom(
+                              backgroundColor: AppColors.primary,
+                              foregroundColor: Colors.white,
+                              padding: EdgeInsets.zero,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(
+                                  AppRadius.pill,
+                                ),
+                              ),
+                            ),
+                            child: const Text(
+                              'Create Product',
+                              style: TextStyle(fontWeight: FontWeight.w800),
+                            ),
+                          ),
                         ),
                       ],
                     ),
                   ),
+                  const SizedBox(height: 20),
+                  Text(
+                    'ALL PRODUCTS (${products.length})',
+                    style: const TextStyle(
+                      color: AppColors.textDim,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.6,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  for (final p in products)
+                    Container(
+                      margin: const EdgeInsets.only(bottom: 10),
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: AppColors.surface,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: AppColors.border),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      p.name,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      '${p.cost} coins · ${p.isKey ? 'License Key' : p.type.toUpperCase()}',
+                                      style: const TextStyle(
+                                        color: AppColors.textDim,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColors.primary.withValues(
+                                    alpha: 0.14,
+                                  ),
+                                  borderRadius: BorderRadius.circular(
+                                    AppRadius.pill,
+                                  ),
+                                ),
+                                child: Text(
+                                  p.isKey
+                                      ? '${availCount[p.id] ?? 0} in stock'
+                                      : '${claimedCount[p.id] ?? 0} claimed',
+                                  style: const TextStyle(
+                                    color: AppColors.primary,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: SizedBox(
+                                  height: 36,
+                                  child: OutlinedButton(
+                                    onPressed: busy
+                                        ? null
+                                        : () => _editProduct(p),
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor: AppColors.text,
+                                      side: const BorderSide(
+                                        color: AppColors.border,
+                                      ),
+                                      padding: EdgeInsets.zero,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(
+                                          AppRadius.pill,
+                                        ),
+                                      ),
+                                    ),
+                                    child: const Text(
+                                      'Edit',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              if (p.isKey) ...[
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: SizedBox(
+                                    height: 36,
+                                    child: OutlinedButton(
+                                      onPressed: busy
+                                          ? null
+                                          : () => _showKeys(p),
+                                      style: OutlinedButton.styleFrom(
+                                        foregroundColor: AppColors.text,
+                                        side: const BorderSide(
+                                          color: AppColors.border,
+                                        ),
+                                        padding: EdgeInsets.zero,
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            AppRadius.pill,
+                                          ),
+                                        ),
+                                      ),
+                                      child: const Text(
+                                        'Keys',
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: SizedBox(
+                                  height: 36,
+                                  child: OutlinedButton(
+                                    onPressed: busy
+                                        ? null
+                                        : () => _deleteProduct(p),
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor: AppColors.red,
+                                      side: BorderSide(
+                                        color: AppColors.red.withValues(
+                                          alpha: 0.35,
+                                        ),
+                                      ),
+                                      padding: EdgeInsets.zero,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(
+                                          AppRadius.pill,
+                                        ),
+                                      ),
+                                    ),
+                                    child: const Text(
+                                      'Delete',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+
+                if (_tab == 'moderation') ...[
+                  const Text(
+                    'BANNED WORDS',
+                    style: TextStyle(
+                      color: AppColors.textDim,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.6,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: AppColors.border),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (bannedWords.isEmpty)
+                          const Text(
+                            'No banned words.',
+                            style: TextStyle(
+                              color: AppColors.textDim,
+                              fontSize: 13,
+                            ),
+                          )
+                        else
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            children: [
+                              for (final w in bannedWords)
+                                Chip(
+                                  label: Text(
+                                    w.word,
+                                    style: const TextStyle(fontSize: 12),
+                                  ),
+                                  backgroundColor: Colors.black,
+                                  side: const BorderSide(
+                                    color: AppColors.border,
+                                  ),
+                                  deleteIconColor: AppColors.red,
+                                  onDeleted: busy
+                                      ? null
+                                      : () => _deleteBannedWord(w.id),
+                                ),
+                            ],
+                          ),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: TextField(
+                                controller: bannedWordInput,
+                                textCapitalization: TextCapitalization.none,
+                                decoration: const InputDecoration(
+                                  hintText: 'Word to ban',
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            SizedBox(
+                              height: 44,
+                              child: FilledButton(
+                                onPressed: busy ? null : _addBannedWord,
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: AppColors.primary,
+                                  foregroundColor: Colors.white,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 18,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(
+                                      AppRadius.pill,
+                                    ),
+                                  ),
+                                ),
+                                child: const Text('Add'),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  const Text(
+                    'AUTO-MODERATION',
+                    style: TextStyle(
+                      color: AppColors.textDim,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.6,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: AppColors.border),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Material(
+                          type: MaterialType.transparency,
+                          child: SwitchListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: const Text('Block links in chat'),
+                            subtitle: const Text(
+                              'Messages with links are deleted and sender is auto-muted.',
+                              style: TextStyle(
+                                color: AppColors.textDim,
+                                fontSize: 12,
+                              ),
+                            ),
+                            value: blockLinks,
+                            onChanged: (v) => setState(() => blockLinks = v),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        TextField(
+                          controller: muteHoursInput,
+                          keyboardType: TextInputType.number,
+                          decoration: const InputDecoration(
+                            hintText: 'Auto-mute duration (hours)',
+                            suffixText: 'hours',
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        SizedBox(
+                          height: 44,
+                          child: FilledButton(
+                            onPressed: busy ? null : _saveModeration,
+                            style: FilledButton.styleFrom(
+                              backgroundColor: AppColors.primary,
+                              foregroundColor: Colors.white,
+                              padding: EdgeInsets.zero,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(
+                                  AppRadius.pill,
+                                ),
+                              ),
+                            ),
+                            child: const Text(
+                              'Save Settings',
+                              style: TextStyle(fontWeight: FontWeight.w800),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  Text(
+                    'MUTED USERS (${mutedUsers.length})',
+                    style: const TextStyle(
+                      color: AppColors.textDim,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.6,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  if (mutedUsers.isEmpty)
+                    const Text(
+                      'No muted users.',
+                      style: TextStyle(color: AppColors.textDim, fontSize: 13),
+                    ),
+                  for (final u in mutedUsers)
+                    Container(
+                      margin: const EdgeInsets.only(bottom: 8),
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: AppColors.surface,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: AppColors.border),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  u.name.isNotEmpty ? u.name : u.email,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                Text(
+                                  u.email,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: AppColors.textDim,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: busy ? null : () => _unmuteUser(u),
+                            child: const Text('Unmute'),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+
+                if (_tab == 'broadcast') ...[
+                  const Text(
+                    'NEW ANNOUNCEMENT',
+                    style: TextStyle(
+                      color: AppColors.textDim,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.6,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: AppColors.border),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        TextField(
+                          controller: announcementTitle,
+                          maxLength: 120,
+                          textCapitalization: TextCapitalization.sentences,
+                          decoration: const InputDecoration(
+                            hintText: 'Title (e.g. New stock: Panel v4.2)',
+                            counterText: '',
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        TextField(
+                          controller: announcementBody,
+                          maxLines: 3,
+                          textCapitalization: TextCapitalization.sentences,
+                          decoration: const InputDecoration(
+                            hintText:
+                                'Message shown in the app and push notification',
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        SizedBox(
+                          height: 44,
+                          child: FilledButton(
+                            onPressed: busy ? null : _sendAnnouncement,
+                            style: FilledButton.styleFrom(
+                              backgroundColor: AppColors.primary,
+                              foregroundColor: Colors.white,
+                              padding: EdgeInsets.zero,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(
+                                  AppRadius.pill,
+                                ),
+                              ),
+                            ),
+                            child: const Text(
+                              'Send Announcement',
+                              style: TextStyle(fontWeight: FontWeight.w800),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  Text(
+                    'LIVE ANNOUNCEMENTS (${announcements.length})',
+                    style: const TextStyle(
+                      color: AppColors.textDim,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.6,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  if (announcements.isEmpty)
+                    const Text(
+                      'No live announcements.',
+                      style: TextStyle(color: AppColors.textDim, fontSize: 13),
+                    ),
+                  for (final a in announcements)
+                    Container(
+                      margin: const EdgeInsets.only(bottom: 8),
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: AppColors.surface,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: AppColors.border),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  a.title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  a.body,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: AppColors.textDim,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: busy
+                                ? null
+                                : () => _deleteAnnouncement(a),
+                            style: TextButton.styleFrom(
+                              foregroundColor: AppColors.red,
+                            ),
+                            child: const Text('Delete'),
+                          ),
+                        ],
+                      ),
+                    ),
                 ],
               ],
             ),
@@ -2956,7 +3073,91 @@ class _AdminScreenState extends State<AdminScreen> {
       ),
     );
   }
-}
+
+  Widget _bentoKpi(String label, String value, String sub, Color accent) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              label,
+              style: const TextStyle(
+                color: AppColors.textDim,
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              value,
+              style: const TextStyle(
+                color: AppColors.text,
+                fontSize: 24,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              sub,
+              style: TextStyle(
+                color: accent,
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _quickTile(String title, String sub, VoidCallback onTap) {
+    return Expanded(
+      child: Material(
+        color: AppColors.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: const BorderSide(color: AppColors.border),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    color: AppColors.text,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  sub,
+                  style: const TextStyle(
+                    color: AppColors.textDim,
+                    fontSize: 11,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+  }
 
 class _Accordion extends StatefulWidget {
   const _Accordion({
@@ -2979,78 +3180,46 @@ class _AccordionState extends State<_Accordion> {
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(6),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.04),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.10),
-          width: 1,
-        ),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: AppColors.border)),
       ),
-      child: Container(
-        decoration: BoxDecoration(
-          color: AppColors.bgSoft.withValues(alpha: 0.85),
-          borderRadius: BorderRadius.circular(14),
-          boxShadow: const [
-            BoxShadow(
-              color: Colors.white10,
-              offset: Offset(0, 1),
-              blurRadius: 1,
-              blurStyle: BlurStyle.inner,
-            ),
-          ],
-        ),
-        child: Column(
-          children: [
-            InkWell(
-              onTap: () => setState(() => _expanded = !_expanded),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 12,
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 32,
-                      height: 32,
-                      decoration: BoxDecoration(
-                        gradient: kNeonGradient,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Icon(
-                        widget.icon,
-                        size: 18,
-                        color: const Color(0xFF04212A),
+      child: Column(
+        children: [
+          InkWell(
+            onTap: () => setState(() => _expanded = !_expanded),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      widget.title,
+                      style: TextStyle(
+                        color: _expanded ? AppColors.primary : AppColors.text,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        widget.title,
-                        style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                    Icon(
-                      _expanded ? Icons.expand_less : Icons.expand_more,
-                      size: 20,
+                  ),
+                  AnimatedRotation(
+                    turns: _expanded ? 0.25 : 0,
+                    duration: const Duration(milliseconds: 160),
+                    child: const Icon(
+                      Icons.chevron_right_rounded,
+                      size: 22,
                       color: AppColors.textDim,
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
-            if (_expanded) ...[
-              const Divider(height: 1, color: AppColors.border),
-              Padding(padding: const EdgeInsets.all(14), child: widget.child),
-            ],
-          ],
-        ),
+          ),
+          if (_expanded)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: widget.child,
+            ),
+        ],
       ),
     );
   }

@@ -162,6 +162,7 @@ class TutorialsScreen extends StatefulWidget {
 class _TutorialsScreenState extends State<TutorialsScreen> {
   List<Tutorial> items = const [];
   bool loading = true;
+  String _category = 'All';
 
   @override
   void initState() {
@@ -184,36 +185,272 @@ class _TutorialsScreenState extends State<TutorialsScreen> {
     });
   }
 
+  void _openDetail(Tutorial t) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => TutorialDetailScreen(tutorial: t)),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final categories = <String>[
+      'All',
+      for (final t in items)
+        if (t.category.trim().isNotEmpty) t.category.trim(),
+    ].toSet().toList(growable: false);
+
+    final filtered = _category == 'All'
+        ? items
+        : items.where((t) => t.category.trim() == _category).toList();
+    final featured = filtered.isNotEmpty ? filtered.first : null;
+    final rest = filtered.length > 1 ? filtered.sublist(1) : const <Tutorial>[];
+
     final body = loading
-        ? const Center(child: CircularProgressIndicator())
+        ? const Center(
+            child: CircularProgressIndicator(color: AppColors.primary),
+          )
         : items.isEmpty
         ? const EmptyState(
             icon: Icons.play_circle_outline_rounded,
             title: 'No tutorials yet',
             message: 'Check back later for guides.',
           )
-        : ScrollDownCue(
-            child: ListView.separated(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpace.lg,
-                AppSpace.md,
-                AppSpace.lg,
-                AppSpace.xxl,
-              ),
-              itemCount: items.length,
-              separatorBuilder: (_, _) => const SizedBox(height: AppSpace.lg),
-              itemBuilder: (_, i) => TutorialCard(tutorial: items[i]),
-            ),
+        : ListView(
+            padding: const EdgeInsets.only(bottom: AppSpace.xxl),
+            children: [
+              if (categories.length > 1)
+                Container(
+                  height: 50,
+                  decoration: const BoxDecoration(
+                    border: Border(bottom: BorderSide(color: AppColors.border)),
+                  ),
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpace.lg,
+                      vertical: 9,
+                    ),
+                    itemCount: categories.length,
+                    separatorBuilder: (_, _) => const SizedBox(width: 8),
+                    itemBuilder: (_, i) {
+                      final cat = categories[i];
+                      final active = _category == cat;
+                      return GestureDetector(
+                        onTap: () => setState(() => _category = cat),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 14),
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: active ? AppColors.text : AppColors.surface,
+                            borderRadius: BorderRadius.circular(AppRadius.pill),
+                            border: Border.all(
+                              color: active
+                                  ? Colors.transparent
+                                  : AppColors.border,
+                            ),
+                          ),
+                          child: Text(
+                            cat,
+                            style: TextStyle(
+                              color: active ? Colors.black : AppColors.textDim,
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              if (featured != null) _featuredCard(featured),
+              for (var i = 0; i < rest.length; i++)
+                _compactRow(rest[i], topBorder: i > 0),
+            ],
           );
 
     if (widget.embedded) return body;
 
     return Scaffold(
-      backgroundColor: AppColors.bg,
+      backgroundColor: Colors.black,
       appBar: const SocialAppBar(title: 'Tutorials'),
       body: body,
+    );
+  }
+
+  Widget _featuredCard(Tutorial t) {
+    return Material(
+      color: Colors.black,
+      child: InkWell(
+        onTap: () => _openDetail(t),
+        child: Container(
+          padding: const EdgeInsets.all(AppSpace.lg),
+          decoration: const BoxDecoration(
+            border: Border(bottom: BorderSide(color: AppColors.border)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: Stack(
+                  children: [
+                    TutorialThumb(videoUrl: t.videoUrl, playSize: 48),
+                    if (t.category.trim().isNotEmpty)
+                      Positioned(
+                        top: 10,
+                        left: 10,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.75),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            t.category.trim(),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: AppColors.text,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    alignment: Alignment.center,
+                    child: const Text(
+                      'G',
+                      style: TextStyle(
+                        color: Colors.black,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          t.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: AppColors.text,
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w700,
+                            height: 1.3,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Row(
+                          children: [
+                            const Text(
+                              'Ghosst Official',
+                              style: TextStyle(
+                                color: AppColors.textDim,
+                                fontSize: 12,
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            const Icon(
+                              Icons.verified_rounded,
+                              size: 13,
+                              color: AppColors.gold,
+                            ),
+                            Text(
+                              ' · ${groupDigits(t.views)} views',
+                              style: const TextStyle(
+                                color: AppColors.textDim,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _compactRow(Tutorial t, {required bool topBorder}) {
+    return Material(
+      color: Colors.black,
+      child: InkWell(
+        onTap: () => _openDetail(t),
+        child: Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpace.lg,
+            vertical: 12,
+          ),
+          decoration: BoxDecoration(
+            border: topBorder
+                ? const Border(top: BorderSide(color: AppColors.border))
+                : null,
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                width: 128,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: TutorialThumb(videoUrl: t.videoUrl, playSize: 30),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      t.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: AppColors.text,
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                        height: 1.3,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      '${t.category.trim().isEmpty ? 'Guide' : t.category.trim()} · ${groupDigits(t.views)} views',
+                      style: const TextStyle(
+                        color: AppColors.textDim,
+                        fontSize: 11.5,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

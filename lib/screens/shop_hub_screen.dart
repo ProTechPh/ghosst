@@ -5,8 +5,10 @@ import 'package:flutter/material.dart';
 
 import '../premium.dart';
 import '../services/worker_backend.dart';
-import '../social_shell.dart';
 import '../theme.dart';
+import '../x_icons.dart';
+import 'leaderboard_screen.dart';
+import 'product_detail.dart';
 
 class ShopHubScreen extends StatefulWidget {
   const ShopHubScreen({
@@ -43,7 +45,9 @@ class _ShopHubScreenState extends State<ShopHubScreen> {
   List<Claim> _claims = const [];
   bool _loading = true;
   bool _productsFailed = false;
-  bool _claimsFailed = false;
+  String _category = 'All';
+  String _query = '';
+  final _searchCtrl = TextEditingController();
 
   @override
   void initState() {
@@ -51,11 +55,16 @@ class _ShopHubScreenState extends State<ShopHubScreen> {
     unawaited(_load());
   }
 
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
+  }
+
   Future<void> _load() async {
     setState(() {
       _loading = true;
       _productsFailed = false;
-      _claimsFailed = false;
     });
     final results = await Future.wait<Object?>([
       (widget.loadProducts ?? Backend.products)()
@@ -66,10 +75,7 @@ class _ShopHubScreenState extends State<ShopHubScreen> {
           }),
       (widget.loadClaims ?? Backend.myClaims)()
           .then<List<Claim>>((value) => value)
-          .catchError((Object _) {
-            _claimsFailed = true;
-            return <Claim>[];
-          }),
+          .catchError((Object _) => <Claim>[]),
     ]);
     if (!mounted) return;
     setState(() {
@@ -79,292 +85,551 @@ class _ShopHubScreenState extends State<ShopHubScreen> {
     });
   }
 
+  List<Product> get _filteredProducts {
+    final q = _query.trim().toLowerCase();
+    final filtered = _products.where((p) {
+      if (_category == 'Keys' && !p.isKey) return false;
+      if (_category == 'APKs' && p.isKey) return false;
+      if (q.isNotEmpty && !p.name.toLowerCase().contains(q)) return false;
+      return true;
+    }).toList();
+    if (_category == 'Top Claimed') {
+      filtered.sort((a, b) => b.claimedCount.compareTo(a.claimedCount));
+    }
+    return filtered;
+  }
+
+  Future<void> _openProduct(Product p) async {
+    final owned = _claims.any((c) => c.productId == p.id);
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ProductDetailScreen(
+          product: p,
+          coins: widget.coins,
+          stock: -1,
+          onRefresh: widget.onRefresh,
+          owned: owned,
+        ),
+      ),
+    );
+    if (mounted) {
+      await widget.onRefresh();
+      await _load();
+    }
+  }
+
+  String _compactCoins(int n) {
+    if (n >= 1000000) return '${(n / 1000000).toStringAsFixed(1)}M';
+    if (n >= 1000) return '${(n / 1000).toStringAsFixed(1)}K';
+    return '$n';
+  }
+
   @override
   Widget build(BuildContext context) {
+    final items = _filteredProducts;
     return Scaffold(
       backgroundColor: AppColors.bg,
-      appBar: SocialAppBar(
-        title: 'Shop',
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: AppSpace.sm),
-            child: CoinPill(coins: widget.coins, onTap: widget.onOpenWallet),
-          ),
-        ],
-      ),
-      body: RefreshIndicator(
-        color: AppColors.primary,
-        backgroundColor: AppColors.surface,
-        onRefresh: () async {
-          await widget.onRefresh();
-          await _load();
-        },
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: EdgeInsets.zero,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
           children: [
-            Padding(
+            // TikTok Shop Sticky Search Header + Category Strip
+            Container(
               padding: const EdgeInsets.fromLTRB(
-                AppSpace.lg,
                 AppSpace.md,
-                AppSpace.lg,
+                AppSpace.sm,
+                AppSpace.md,
                 0,
               ),
+              decoration: const BoxDecoration(
+                color: Colors.black,
+                border: Border(bottom: BorderSide(color: AppColors.border)),
+              ),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    key: const ValueKey('shop-coin-hero'),
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(AppSpace.lg),
-                    decoration: BoxDecoration(
-                      color: AppColors.surface,
-                      borderRadius: BorderRadius.circular(AppRadius.card),
-                      border: Border.all(color: AppColors.border),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('YOUR COINS', style: AppText.label),
-                        const SizedBox(height: AppSpace.xs),
-                        Text(
-                          '${groupDigits(widget.coins)} coins',
-                          style: AppText.display.copyWith(
-                            color: AppColors.gold,
-                          ),
-                        ),
-                        const SizedBox(height: AppSpace.xs),
-                        Container(
-                          width: 32,
-                          height: 2,
-                          color: AppColors.tiktokCoral,
-                        ),
-                        const SizedBox(height: AppSpace.sm),
-                        TextButton(
-                          onPressed: widget.onOpenEarn,
-                          child: const Text('Earn more'),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: AppSpace.md),
                   Row(
                     children: [
                       Expanded(
-                        child: FilledButton.icon(
-                          onPressed: widget.onOpenEarn,
-                          icon: const Icon(Icons.play_circle_outline),
-                          label: const Text('Earn coins'),
-                          style: FilledButton.styleFrom(
-                            backgroundColor: AppColors.surfaceHigh,
-                            foregroundColor: Colors.white,
+                        child: Container(
+                          height: 38,
+                          padding: const EdgeInsets.only(left: 12, right: 4),
+                          decoration: BoxDecoration(
+                            color: AppColors.surface,
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: AppColors.border),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.search_rounded,
+                                size: 17,
+                                color: AppColors.textDim,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: TextField(
+                                  controller: _searchCtrl,
+                                  onChanged: (v) => setState(() => _query = v),
+                                  style: AppText.body.copyWith(fontSize: 13),
+                                  decoration: const InputDecoration(
+                                    hintText: 'Search Ghosst Shop...',
+                                    hintStyle: TextStyle(
+                                      color: AppColors.textDim,
+                                      fontSize: 12.5,
+                                    ),
+                                    isDense: true,
+                                    border: InputBorder.none,
+                                    enabledBorder: InputBorder.none,
+                                    focusedBorder: InputBorder.none,
+                                    filled: false,
+                                    contentPadding: EdgeInsets.zero,
+                                  ),
+                                ),
+                              ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColors.tiktokCoral,
+                                  borderRadius: BorderRadius.circular(7),
+                                ),
+                                child: const Text(
+                                  'Search',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ),
-                      const SizedBox(width: AppSpace.sm),
-                      Expanded(
-                        child: FilledButton.icon(
-                          onPressed: widget.onOpenStore,
-                          icon: const Icon(Icons.storefront_outlined),
-                          label: const Text('Browse store'),
-                          style: FilledButton.styleFrom(
-                            backgroundColor: AppColors.tiktokCoral,
-                            foregroundColor: Colors.white,
-                          ),
+                      const SizedBox(width: 8),
+                      // My Keys Shortcut with Count Badge
+                      GestureDetector(
+                        key: const ValueKey('shop-open-keys'),
+                        onTap: widget.onOpenKeys,
+                        child: Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            Container(
+                              width: 38,
+                              height: 38,
+                              decoration: BoxDecoration(
+                                color: AppColors.surface,
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(color: AppColors.border),
+                              ),
+                              child: const Center(
+                                child: XIcon(
+                                  XIconKind.key,
+                                  size: 17,
+                                  color: AppColors.text,
+                                ),
+                              ),
+                            ),
+                            if (_claims.isNotEmpty)
+                              Positioned(
+                                top: -4,
+                                right: -4,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 5,
+                                    vertical: 1,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.tiktokCoral,
+                                    borderRadius: BorderRadius.circular(
+                                      AppRadius.pill,
+                                    ),
+                                  ),
+                                  child: Text(
+                                    '${_claims.length}',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 9.5,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: AppSpace.xl),
-                  SectionHeader(
-                    title: 'Your keys',
-                    trailing: TextButton(
-                      key: const ValueKey('shop-open-keys'),
-                      onPressed: widget.onOpenKeys,
-                      child: const Text('View all'),
-                    ),
-                  ),
-                  const SizedBox(height: AppSpace.sm),
-                  if (_loading)
-                    const LinearProgressIndicator()
-                  else if (_claimsFailed)
-                    const Text('Could not load keys', style: AppText.caption)
-                  else if (_claims.isEmpty)
-                    const EmptyState(
-                      icon: Icons.key_outlined,
-                      title: 'No keys yet',
-                      message: 'Claim a product to see it here.',
-                    )
-                  else
-                    Row(
+                  const SizedBox(height: 10),
+                  // TikTok Shop Category Strip
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
                       children: [
-                        for (final claim in _claims.take(2))
-                          Expanded(
-                            child: Card(
-                              margin: const EdgeInsets.only(right: AppSpace.sm),
-                              child: Padding(
-                                padding: const EdgeInsets.all(AppSpace.md),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      claim.productName.isEmpty
-                                          ? 'License key'
-                                          : claim.productName,
-                                      style: AppText.subtitle,
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
+                        for (final cat in const [
+                          'All',
+                          'Keys',
+                          'APKs',
+                          'Top Claimed',
+                        ])
+                          Padding(
+                            padding: const EdgeInsets.only(right: AppSpace.lg),
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () => setState(() => _category = cat),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    cat == 'All' ? 'For You' : cat,
+                                    style: TextStyle(
+                                      color: _category == cat
+                                          ? Colors.white
+                                          : AppColors.textDim,
+                                      fontSize: 13,
+                                      fontWeight: _category == cat
+                                          ? FontWeight.w800
+                                          : FontWeight.w600,
                                     ),
-                                    const SizedBox(height: AppSpace.xs),
-                                    Text(
-                                      claim.keyText,
-                                      style: AppText.figure.copyWith(
-                                        fontSize: 11,
-                                      ),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Container(
+                                    width: 28,
+                                    height: 2.5,
+                                    decoration: BoxDecoration(
+                                      color: _category == cat
+                                          ? Colors.white
+                                          : Colors.transparent,
+                                      borderRadius: BorderRadius.circular(2),
                                     ),
-                                  ],
-                                ),
+                                  ),
+                                ],
                               ),
                             ),
                           ),
                       ],
                     ),
-                  const SizedBox(height: AppSpace.xl),
-                  SectionHeader(
-                    title: 'Featured',
-                    trailing: TextButton(
-                      onPressed: widget.onOpenStore,
-                      child: const Text('See all'),
-                    ),
                   ),
-                  const SizedBox(height: AppSpace.sm),
                 ],
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
-              child: _loading
-                  ? const LinearProgressIndicator()
-                  : _productsFailed
-                  ? const Text(
-                      'Could not load featured products',
-                      style: AppText.caption,
-                    )
-                  : _products.isEmpty
-                  ? const EmptyState(
-                      icon: Icons.storefront_outlined,
-                      title: 'No products yet',
-                      message: 'New items will appear here.',
-                    )
-                  : const SizedBox.shrink(),
-            ),
-            if (!_loading && !_productsFailed && _products.isNotEmpty)
-              GridView.builder(
-                key: const ValueKey('shop-featured-grid'),
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
-                  mainAxisSpacing: 2,
-                  crossAxisSpacing: 2,
-                  childAspectRatio: 0.75,
-                ),
-                itemCount: _products.take(4).length,
-                itemBuilder: (context, index) {
-                  final product = _products[index];
-                  final imageUrl = Backend.productThumbUrl(product.imageIds);
-                  return Card(
-                    clipBehavior: Clip.antiAlias,
-                    child: InkWell(
-                      onTap: widget.onOpenStore,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+
+            // Scrollable TikTok Shop Body
+            Expanded(
+              child: RefreshIndicator(
+                color: AppColors.tiktokCoral,
+                backgroundColor: AppColors.surface,
+                onRefresh: () async {
+                  await widget.onRefresh();
+                  await _load();
+                },
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpace.md,
+                    AppSpace.md,
+                    AppSpace.md,
+                    AppSpace.xxl,
+                  ),
+                  children: [
+                    // TikTok Shop 4-Icon Quick Utility Bar
+                    Container(
+                      key: const ValueKey('shop-coin-hero'),
+                      padding: const EdgeInsets.symmetric(
+                        vertical: AppSpace.md,
+                        horizontal: AppSpace.xs,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.surface,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: AppColors.border),
+                      ),
+                      child: Row(
                         children: [
-                          Expanded(
-                            child: imageUrl.isEmpty
-                                ? _imagePlaceholder()
-                                : CachedNetworkImage(
-                                    imageUrl: imageUrl,
-                                    fit: BoxFit.cover,
-                                    placeholder: (_, _) => _imagePlaceholder(),
-                                    errorWidget: (_, _, _) =>
-                                        _imagePlaceholder(),
-                                  ),
+                          _QuickShortcut(
+                            xIcon: XIconKind.play,
+                            label: 'Earn',
+                            iconBg: AppColors.tiktokCoral,
+                            iconColor: Colors.white,
+                            onTap: widget.onOpenEarn,
                           ),
-                          Padding(
-                            padding: const EdgeInsets.all(AppSpace.sm),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  product.name,
-                                  style: AppText.subtitle.copyWith(
-                                    fontSize: 12,
-                                  ),
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  '● ${groupDigits(product.cost)}',
-                                  style: AppText.caption.copyWith(
-                                    color: AppColors.gold,
-                                  ),
-                                ),
-                              ],
+                          _QuickShortcut(
+                            textBadge: '#1',
+                            label: 'Ranks',
+                            iconBg: AppColors.surfaceHigh,
+                            iconColor: AppColors.gold,
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => const LeaderboardScreen(),
+                              ),
                             ),
+                          ),
+                          _QuickShortcut(
+                            xIcon: XIconKind.key,
+                            label: 'My Keys',
+                            iconBg: AppColors.surfaceHigh,
+                            iconColor: AppColors.text,
+                            onTap: widget.onOpenKeys,
+                          ),
+                          _QuickShortcut(
+                            xIcon: XIconKind.download,
+                            label: 'My Apps',
+                            iconBg: AppColors.surfaceHigh,
+                            iconColor: AppColors.text,
+                            onTap: widget.onOpenKeys,
+                          ),
+                          _QuickShortcut(
+                            xIcon: XIconKind.book,
+                            label: 'Guides',
+                            iconBg: AppColors.surfaceHigh,
+                            iconColor: AppColors.text,
+                            onTap: widget.onOpenTutorials,
                           ),
                         ],
                       ),
                     ),
-                  );
-                },
-              ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.xl, AppSpace.lg, 0),
-              child: Card(
-                child: ListTile(
-                  leading: const Icon(Icons.block),
-                  title: const Text('No Ads Subscription'),
-                  subtitle: const Text('Remove ads + daily coins'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: widget.onOpenSubscription,
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpace.lg,
-                AppSpace.xl,
-                AppSpace.lg,
-                AppSpace.xxl,
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Card(
-                      child: ListTile(
-                        leading: const Icon(Icons.menu_book_outlined),
-                        title: const Text('Tutorials'),
-                        onTap: widget.onOpenTutorials,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpace.sm),
-                  Expanded(
-                    child: Card(
-                      child: ListTile(
-                        leading: const Icon(
-                          Icons.account_balance_wallet_outlined,
+                    if (widget.onOpenSubscription != null) ...[
+                      const SizedBox(height: AppSpace.sm),
+                      Material(
+                        color: AppColors.surface,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          side: const BorderSide(color: AppColors.border),
                         ),
-                        title: const Text('Wallet'),
-                        onTap: widget.onOpenWallet,
+                        clipBehavior: Clip.antiAlias,
+                        child: ListTile(
+                          dense: true,
+                          leading: Container(
+                            width: 34,
+                            height: 34,
+                            decoration: BoxDecoration(
+                              color: AppColors.gold.withValues(alpha: 0.14),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.workspace_premium_rounded,
+                              color: AppColors.gold,
+                              size: 18,
+                            ),
+                          ),
+                          title: const Text(
+                            'Ghosst Premium',
+                            style: AppText.subtitle,
+                          ),
+                          subtitle: const Text(
+                            'No ads + bonus coins',
+                            style: AppText.caption,
+                          ),
+                          trailing: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.primary,
+                              borderRadius: BorderRadius.circular(
+                                AppRadius.pill,
+                              ),
+                            ),
+                            child: const Text(
+                              'Upgrade',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                          onTap: widget.onOpenSubscription,
+                        ),
                       ),
-                    ),
-                  ),
-                ],
+                    ],
+                    const SizedBox(height: AppSpace.md),
+
+                    // Products Grid
+                    if (_loading)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: AppSpace.xl),
+                        child: Center(child: CircularProgressIndicator()),
+                      )
+                    else if (_productsFailed)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: AppSpace.xl),
+                        child: Center(
+                          child: Text(
+                            'Could not load products',
+                            style: AppText.caption,
+                          ),
+                        ),
+                      )
+                    else if (items.isEmpty)
+                      const EmptyState(
+                        icon: Icons.storefront_outlined,
+                        title: 'No products found',
+                        message: 'Try another category or search term.',
+                      )
+                    else
+                      GridView.builder(
+                        key: const ValueKey('shop-featured-grid'),
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        gridDelegate:
+                            const SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: 2,
+                              mainAxisSpacing: 10,
+                              crossAxisSpacing: 10,
+                              childAspectRatio: 0.72,
+                            ),
+                        itemCount: items.length,
+                        itemBuilder: (context, index) {
+                          final product = items[index];
+                          final imageUrl = Backend.productThumbUrl(
+                            product.imageIds,
+                          );
+                          return Container(
+                            decoration: BoxDecoration(
+                              color: AppColors.surface,
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(color: AppColors.border),
+                            ),
+                            clipBehavior: Clip.antiAlias,
+                            child: InkWell(
+                              onTap: () => unawaited(_openProduct(product)),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(
+                                    child: Stack(
+                                      fit: StackFit.expand,
+                                      children: [
+                                        imageUrl.isEmpty
+                                            ? _imagePlaceholder()
+                                            : CachedNetworkImage(
+                                                imageUrl: imageUrl,
+                                                fit: BoxFit.cover,
+                                                placeholder: (_, _) =>
+                                                    _imagePlaceholder(),
+                                                errorWidget: (_, _, _) =>
+                                                    _imagePlaceholder(),
+                                              ),
+                                        Positioned(
+                                          top: 8,
+                                          left: 8,
+                                          child: Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 6,
+                                              vertical: 2,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: Colors.black.withValues(
+                                                alpha: 0.72,
+                                              ),
+                                              borderRadius:
+                                                  BorderRadius.circular(5),
+                                            ),
+                                            child: Text(
+                                              product.isApk
+                                                  ? 'APK'
+                                                  : product.isFile
+                                                  ? 'FILE'
+                                                  : 'KEY',
+                                              style: const TextStyle(
+                                                color: Colors.white,
+                                                fontSize: 9.5,
+                                                fontWeight: FontWeight.w800,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  Padding(
+                                    padding: const EdgeInsets.all(10),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          product.name,
+                                          style: AppText.subtitle.copyWith(
+                                            fontSize: 12.5,
+                                            height: 1.25,
+                                          ),
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                        const SizedBox(height: 5),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 5,
+                                            vertical: 1.5,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            borderRadius:
+                                                BorderRadius.circular(4),
+                                            border: Border.all(
+                                              color: AppColors.tiktokCoral
+                                                  .withValues(alpha: 0.45),
+                                            ),
+                                          ),
+                                          child: Text(
+                                            product.isDownloadable
+                                                ? 'Direct File'
+                                                : 'Instant Key',
+                                            style: const TextStyle(
+                                              color: AppColors.tiktokCoral,
+                                              fontSize: 9.5,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          '${_compactCoins(product.claimedCount > 0 ? product.claimedCount : _claims.where((c) => c.productId == product.id).length)} claimed',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: AppText.caption.copyWith(
+                                            fontSize: 10.5,
+                                            color: AppColors.textDim,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Row(
+                                          children: [
+                                            Text(
+                                              groupDigits(product.cost),
+                                              style: AppText.figure.copyWith(
+                                                color: AppColors.tiktokCoral,
+                                                fontSize: 14.5,
+                                                fontWeight: FontWeight.w900,
+                                              ),
+                                            ),
+                                            const SizedBox(width: 3),
+                                            const Text(
+                                              'coins',
+                                              style: TextStyle(
+                                                color: AppColors.tiktokCoral,
+                                                fontSize: 10,
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+
+                  ],
+                ),
               ),
             ),
           ],
@@ -383,4 +648,72 @@ class _ShopHubScreenState extends State<ShopHubScreen> {
       ),
     ),
   );
+}
+
+class _QuickShortcut extends StatelessWidget {
+  const _QuickShortcut({
+    this.xIcon,
+    this.textBadge,
+    required this.label,
+    required this.iconBg,
+    required this.iconColor,
+    required this.onTap,
+  });
+
+  final XIconKind? xIcon;
+  final String? textBadge;
+  final String label;
+  final Color iconBg;
+  final Color iconColor;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppRadius.input),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 2),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: iconBg,
+                  shape: BoxShape.circle,
+                ),
+                alignment: Alignment.center,
+                child: textBadge != null
+                    ? Text(
+                        textBadge!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppText.figure.copyWith(
+                          color: iconColor,
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      )
+                    : XIcon(xIcon!, size: 17, color: iconColor),
+              ),
+              const SizedBox(height: 5),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppText.caption.copyWith(
+                  color: AppColors.text,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

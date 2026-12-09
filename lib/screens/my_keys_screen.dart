@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../app_dialogs.dart';
 import '../arcade.dart';
 import '../premium.dart';
 import '../services/worker_backend.dart';
@@ -38,6 +39,17 @@ class _MyKeysScreenState extends State<MyKeysScreen> {
   /// activations just refresh silently. Combines with the active-gate below
   /// so opening the app does not fire claims+art fetches for a hidden tab.
   bool _hasLoaded = false;
+  String _tab = 'All';
+  String _query = '';
+  final Set<String> _revealed = {};
+  String? _copiedId;
+  final _searchCtrl = TextEditingController();
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -154,73 +166,25 @@ class _MyKeysScreenState extends State<MyKeysScreen> {
   void _copyKey(Claim c) {
     if (c.keyText.isEmpty) return;
     Clipboard.setData(ClipboardData(text: c.keyText));
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('Key copied')));
+    showAppToast(context, 'Key copied');
   }
 
   void _showKey(Claim c) {
-    showDialog<void>(
+    showAppStatusDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        icon: Container(
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            color: AppColors.primary.withValues(alpha: 0.15),
-            shape: BoxShape.circle,
-          ),
-          child: const Icon(
-            Icons.key_rounded,
-            color: AppColors.primary,
-            size: 32,
-          ),
-        ),
-        title: Text(c.productName.isEmpty ? 'Your key' : c.productName),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              '${_date(c.createdAt)} · ${c.cost} coins'
-              '${c.duration.isEmpty ? '' : ' · ${c.duration}'}',
-              style: AppText.caption,
-            ),
-            const SizedBox(height: AppSpace.lg),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(AppSpace.md + 2),
-              decoration: BoxDecoration(
-                color: AppColors.bgSoft,
-                borderRadius: BorderRadius.circular(AppRadius.input),
-                border: Border.all(color: AppColors.border),
-              ),
-              child: SelectableText(
-                c.keyText,
-                style: monoStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 1.6,
-                  height: 1.5,
-                ),
-              ),
-            ),
-          ],
-        ),
-        actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Clipboard.setData(ClipboardData(text: c.keyText));
-              Navigator.pop(ctx);
-            },
-            child: const Text('Copy'),
-          ),
-          NeonButton(
-            dense: true,
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Close'),
-          ),
-        ],
-      ),
+      kind: AppDialogKind.success,
+      title: c.productName.isEmpty ? 'Your key' : c.productName,
+      message:
+          '${_date(c.createdAt)} · ${c.cost} coins'
+          '${c.duration.isEmpty ? '' : ' · ${c.duration}'}',
+      codeLabel: 'Your License Key',
+      codeValue: c.keyText,
+      primaryLabel: 'Copy Key',
+      secondaryLabel: 'Done',
+      onPrimary: () {
+        Clipboard.setData(ClipboardData(text: c.keyText));
+        showAppToast(context, 'Key copied');
+      },
     );
   }
 
@@ -248,9 +212,23 @@ class _MyKeysScreenState extends State<MyKeysScreen> {
 
   Widget _scaffold(Widget body) => Scaffold(
     backgroundColor: AppColors.bg,
-    appBar: const SocialAppBar(title: 'Purchases'),
+    appBar: const SocialAppBar(title: 'My Vault'),
     body: body,
   );
+
+  List<Claim> get _filteredClaims {
+    final q = _query.trim().toLowerCase();
+    return claims.where((c) {
+      if (_tab == 'Keys' && c.isDownload) return false;
+      if (_tab == 'APKs' && !c.isDownload) return false;
+      if (q.isNotEmpty &&
+          !c.productName.toLowerCase().contains(q) &&
+          !c.keyText.toLowerCase().contains(q)) {
+        return false;
+      }
+      return true;
+    }).toList();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -270,48 +248,179 @@ class _MyKeysScreenState extends State<MyKeysScreen> {
       );
     }
 
+    final filtered = _filteredClaims;
+    final keyCount = claims.where((c) => !c.isDownload).length;
+    final apkCount = claims.where((c) => c.isDownload).length;
+    final totalCoins = claims.fold<int>(0, (sum, c) => sum + c.cost);
+
     return _scaffold(
-      Stack(
+      Column(
         children: [
-          RefreshIndicator(
-            onRefresh: _load,
-            child: ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(
-                AppSpace.lg,
-                AppSpace.md,
-                AppSpace.lg,
-                AppSpace.huge,
-              ),
+          // Search bar + All | Keys | APKs underline tabs
+          Container(
+            color: Colors.black,
+            child: Column(
               children: [
-                const Eyebrow(text: 'Collection'),
-                const SizedBox(height: AppSpace.sm),
-                const Text('My purchases', style: AppText.headline),
-                const SizedBox(height: AppSpace.xs + 2),
-                Text(
-                  claims.length == 1
-                      ? '1 purchase in your collection'
-                      : '${claims.length} purchases in your collection',
-                  style: AppText.caption,
-                ),
-                const SizedBox(height: AppSpace.xl),
-                if (claims.isEmpty)
-                  EmptyState(
-                    icon: Icons.shopping_bag_outlined,
-                    title: 'No purchases yet',
-                    message:
-                        'Watch ads to earn coins, then claim your first key or app in the Store.',
-                    action: widget.onGoToStore == null
-                        ? null
-                        : NeonButton(
-                            dense: true,
-                            onPressed: widget.onGoToStore,
-                            child: const Text('Browse the Store'),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpace.lg,
+                    AppSpace.sm,
+                    AppSpace.lg,
+                    AppSpace.sm,
+                  ),
+                  child: Container(
+                    height: 38,
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(AppRadius.pill),
+                      border: Border.all(color: AppColors.border),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.search_rounded,
+                          size: 16,
+                          color: AppColors.textDim,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: TextField(
+                            controller: _searchCtrl,
+                            onChanged: (v) => setState(() => _query = v),
+                            style: AppText.body.copyWith(fontSize: 13),
+                            decoration: const InputDecoration(
+                              hintText: 'Search keys, APKs, or dates...',
+                              hintStyle: TextStyle(
+                                color: AppColors.textDim,
+                                fontSize: 12.5,
+                              ),
+                              isDense: true,
+                              border: InputBorder.none,
+                              enabledBorder: InputBorder.none,
+                              focusedBorder: InputBorder.none,
+                              filled: false,
+                              contentPadding: EdgeInsets.zero,
+                            ),
                           ),
-                  )
-                else
-                  for (final c in claims) _row(c),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                Row(
+                  children: [
+                    for (final t in const ['All', 'Keys', 'APKs'])
+                      Expanded(
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => setState(() => _tab = t),
+                          child: Column(
+                            children: [
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 10,
+                                ),
+                                child: Text(
+                                  t,
+                                  style: TextStyle(
+                                    color: _tab == t
+                                        ? Colors.white
+                                        : AppColors.textDim,
+                                    fontSize: 13,
+                                    fontWeight: _tab == t
+                                        ? FontWeight.w800
+                                        : FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                              Container(
+                                width: 40,
+                                height: 3,
+                                decoration: BoxDecoration(
+                                  color: _tab == t
+                                      ? AppColors.primary
+                                      : Colors.transparent,
+                                  borderRadius: BorderRadius.circular(
+                                    AppRadius.pill,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                const Divider(height: 1, color: AppColors.border),
+                // Compact Library Summary Strip
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpace.lg,
+                    vertical: 10,
+                  ),
+                  decoration: const BoxDecoration(
+                    color: AppColors.surface,
+                    border: Border(bottom: BorderSide(color: AppColors.border)),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        '$keyCount Active Keys · $apkCount APKs',
+                        style: AppText.caption.copyWith(
+                          color: AppColors.text,
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      Text(
+                        '${groupDigits(totalCoins)} coins total',
+                        style: AppText.figure.copyWith(
+                          color: AppColors.gold,
+                          fontSize: 11.5,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ],
+            ),
+          ),
+          Expanded(
+            child: RefreshIndicator(
+              onRefresh: _load,
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpace.md,
+                  AppSpace.md,
+                  AppSpace.md,
+                  AppSpace.huge,
+                ),
+                children: [
+                  if (filtered.isEmpty)
+                    EmptyState(
+                      icon: Icons.key_outlined,
+                      title: claims.isEmpty
+                          ? 'No purchases yet'
+                          : 'No matching items',
+                      message: claims.isEmpty
+                          ? 'Watch ads to earn coins, then claim your first key or app in the Shop.'
+                          : 'Try another filter or search term.',
+                      action: widget.onGoToStore == null || claims.isNotEmpty
+                          ? null
+                          : NeonButton(
+                              dense: true,
+                              onPressed: widget.onGoToStore,
+                              child: const Text('Browse the Shop'),
+                            ),
+                    )
+                  else
+                    for (final c in filtered) _row(c),
+                ],
+              ),
             ),
           ),
         ],
@@ -364,13 +473,11 @@ class _MyKeysScreenState extends State<MyKeysScreen> {
       child: Pressable(
         onTap: () => c.isDownload ? _openDownload(c) : _showKey(c),
         child: Container(
-          padding: const EdgeInsets.all(AppSpace.md),
+          padding: const EdgeInsets.all(AppSpace.lg),
           decoration: BoxDecoration(
-            color: AppColors.surface.withValues(alpha: 0.42),
-            borderRadius: BorderRadius.circular(AppRadius.card),
-            border: Border.all(
-              color: edgeColor(tierForCost(c.cost)).withValues(alpha: 0.30),
-            ),
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(AppRadius.button),
+            border: Border.all(color: AppColors.border),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -401,58 +508,144 @@ class _MyKeysScreenState extends State<MyKeysScreen> {
               _dottedDivider(),
               const SizedBox(height: AppSpace.xs),
               if (c.isDownload)
-                Text(
-                  'Ready to download',
-                  style: AppText.caption.copyWith(color: AppColors.cyan),
-                )
-              else
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpace.sm,
-                    vertical: AppSpace.xs,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceHigh,
-                    borderRadius: BorderRadius.circular(AppRadius.chip),
-                  ),
-                  child: Text(
-                    c.keyText,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: monoStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 1.2,
-                      color: AppColors.textDim,
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Ready to download',
+                      style: AppText.caption.copyWith(color: AppColors.textDim),
                     ),
-                  ),
-                ),
-              const SizedBox(height: AppSpace.sm),
-              Align(
-                alignment: Alignment.centerRight,
-                child: Pressable(
-                  onTap: () => c.isDownload ? _openDownload(c) : _copyKey(c),
-                  child: Container(
-                    width: 34,
-                    height: 34,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: AppColors.cyan.withValues(alpha: 0.10),
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: AppColors.cyan.withValues(alpha: 0.30),
+                    FilledButton(
+                      onPressed: () => _openDownload(c),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 6,
+                        ),
+                        minimumSize: const Size(0, 32),
+                        shape: const StadiumBorder(),
+                      ),
+                      child: const Text(
+                        'Download',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
                     ),
-                    child: Icon(
-                      c.isDownload
-                          ? Icons.download_rounded
-                          : Icons.copy_rounded,
-                      size: 16,
-                      color: AppColors.cyan,
+                  ],
+                )
+              else ...[
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpace.md,
+                    vertical: AppSpace.sm + 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.bg,
+                    borderRadius: BorderRadius.circular(AppRadius.input),
+                    border: Border.all(color: AppColors.border),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'LICENSE KEY',
+                              style: AppText.label.copyWith(
+                                fontSize: 9.5,
+                                letterSpacing: 1.4,
+                                color: AppColors.textDim,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              _revealed.contains(c.id) || c.keyText.length <= 4
+                                  ? c.keyText
+                                  : '••••-••••-${c.keyText.substring(c.keyText.length - 4)}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: monoStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 1.2,
+                                color: AppColors.text,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: AppSpace.sm),
+                      GestureDetector(
+                        onTap: () => setState(() {
+                          if (!_revealed.remove(c.id)) _revealed.add(c.id);
+                        }),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.surfaceHigh,
+                            borderRadius: BorderRadius.circular(AppRadius.pill),
+                          ),
+                          child: Text(
+                            _revealed.contains(c.id) ? 'Hide' : 'Show',
+                            style: AppText.caption.copyWith(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.textDim,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: AppSpace.sm),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: FilledButton(
+                    onPressed: () {
+                      _copyKey(c);
+                      setState(() => _copiedId = c.id);
+                      Future<void>.delayed(
+                        const Duration(milliseconds: 1500),
+                        () {
+                          if (mounted && _copiedId == c.id) {
+                            setState(() => _copiedId = null);
+                          }
+                        },
+                      );
+                    },
+                    style: FilledButton.styleFrom(
+                      backgroundColor: _copiedId == c.id
+                          ? AppColors.green
+                          : const Color(0xFFEFF3F4),
+                      foregroundColor: _copiedId == c.id
+                          ? Colors.white
+                          : const Color(0xFF0F1419),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 6,
+                      ),
+                      minimumSize: const Size(0, 32),
+                      shape: const StadiumBorder(),
+                    ),
+                    child: Text(
+                      _copiedId == c.id ? 'Copied ✓' : 'Copy Key',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ),
                 ),
-              ),
+              ],
             ],
           ),
         ),

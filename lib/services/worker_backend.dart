@@ -706,6 +706,48 @@ class Backend {
     );
   }
 
+  static Future<({bool reposted, int repostCount})> toggleRepost(
+    String id,
+  ) async {
+    final res = await _api.post('/reels/$id/repost');
+    return (
+      reposted: res['reposted'] == true,
+      repostCount: (res['repostCount'] as num?)?.toInt() ?? 0,
+    );
+  }
+
+  static Future<bool> toggleBookmark(String id) async {
+    final res = await _api.post('/reels/$id/bookmark');
+    return res['bookmarked'] == true;
+  }
+
+  static Future<List<Reel>> myReposts({int limit = 20, int offset = 0}) async {
+    final res = await _api.get(
+      '/me/reposts',
+      query: {'limit': limit, 'offset': offset},
+    );
+    final rows = res['reels'] as List? ?? const [];
+    return rows
+        .whereType<Map<String, dynamic>>()
+        .map(Reel.fromJson)
+        .toList(growable: false);
+  }
+
+  static Future<List<Reel>> myBookmarks({
+    int limit = 20,
+    int offset = 0,
+  }) async {
+    final res = await _api.get(
+      '/me/bookmarks',
+      query: {'limit': limit, 'offset': offset},
+    );
+    final rows = res['reels'] as List? ?? const [];
+    return rows
+        .whereType<Map<String, dynamic>>()
+        .map(Reel.fromJson)
+        .toList(growable: false);
+  }
+
   static Future<List<ReelComment>> reelComments(
     String id, {
     int limit = 20,
@@ -1290,6 +1332,7 @@ class Backend {
     durations: p.durations
         .map((d) => ProductDuration(label: d.label, cost: d.cost))
         .toList(),
+    claimedCount: p.claimedCount,
   );
 
   static Claim _claim(ApiClaim c, String downloadUrl, {String? sha}) => Claim(

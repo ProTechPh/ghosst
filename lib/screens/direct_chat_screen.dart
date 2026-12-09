@@ -342,6 +342,98 @@ class _DirectChatScreenState extends State<DirectChatScreen> {
     }
   }
 
+  Future<void> _openChatOptions() async {
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpace.lg,
+            AppSpace.sm,
+            AppSpace.lg,
+            AppSpace.md,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 36,
+                height: 4,
+                margin: const EdgeInsets.only(bottom: AppSpace.md),
+                decoration: BoxDecoration(
+                  color: AppColors.border,
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
+                ),
+              ),
+              ListTile(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                leading: Icon(
+                  _blocked ? Icons.check_circle_outline : Icons.block_rounded,
+                  color: _blocked ? AppColors.green : AppColors.red,
+                  size: 20,
+                ),
+                title: Text(
+                  _blocked ? 'Unblock ${widget.peerName}' : 'Block ${widget.peerName}',
+                  style: TextStyle(
+                    color: _blocked ? AppColors.text : AppColors.red,
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                onTap: () => Navigator.pop(
+                  sheetContext,
+                  _blocked ? 'unblock' : 'block',
+                ),
+              ),
+              const Divider(height: 1, color: AppColors.border),
+              ListTile(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                leading: const Icon(
+                  Icons.flag_outlined,
+                  color: AppColors.textDim,
+                  size: 20,
+                ),
+                title: Text(
+                  'Report ${widget.peerName}',
+                  style: const TextStyle(
+                    color: AppColors.text,
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                onTap: () => Navigator.pop(sheetContext, 'report_user'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (!mounted || choice == null) return;
+    if (choice == 'block') unawaited(_block());
+    if (choice == 'unblock') unawaited(_unblock());
+    if (choice == 'report_user') {
+      unawaited(
+        _report(
+          DirectMessage(
+            id: widget.peerId,
+            senderId: widget.peerId,
+            text: '',
+            tsMillis: 0,
+          ),
+          userTarget: true,
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -372,38 +464,14 @@ class _DirectChatScreenState extends State<DirectChatScreen> {
           ),
         ),
         actions: [
-          AppMenuButton<String>(
+          IconButton(
             tooltip: 'More actions',
-            items: [
-              AppMenuItem(
-                value: _blocked ? 'unblock' : 'block',
-                label: _blocked ? 'Unblock user' : 'Block user',
-                icon: _blocked ? Icons.check_circle_outline : Icons.block,
-                destructive: !_blocked,
-              ),
-              const AppMenuItem(
-                value: 'report_user',
-                label: 'Report user',
-                icon: Icons.flag_outlined,
-              ),
-            ],
-            onSelected: (value) {
-              if (value == 'block') unawaited(_block());
-              if (value == 'unblock') unawaited(_unblock());
-              if (value == 'report_user') {
-                unawaited(
-                  _report(
-                    DirectMessage(
-                      id: widget.peerId,
-                      senderId: widget.peerId,
-                      text: '',
-                      tsMillis: 0,
-                    ),
-                    userTarget: true,
-                  ),
-                );
-              }
-            },
+            onPressed: _openChatOptions,
+            icon: const Icon(
+              Icons.more_horiz_rounded,
+              size: 22,
+              color: AppColors.text,
+            ),
           ),
         ],
       ),
@@ -486,29 +554,78 @@ class _DirectChatScreenState extends State<DirectChatScreen> {
   Widget _composer() {
     return SafeArea(
       top: false,
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpace.sm),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpace.md,
+          AppSpace.sm,
+          AppSpace.md,
+          AppSpace.sm,
+        ),
+        decoration: const BoxDecoration(
+          color: Colors.black,
+          border: Border(top: BorderSide(color: AppColors.border)),
+        ),
         child: Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             Expanded(
               child: TextField(
                 controller: _input,
                 minLines: 1,
                 maxLines: 4,
-                textInputAction: TextInputAction.newline,
-                decoration: const InputDecoration(hintText: 'Message'),
+                textInputAction: TextInputAction.send,
+                onSubmitted: (_) => _send(),
+                style: AppText.body.copyWith(fontSize: 13.5),
+                decoration: InputDecoration(
+                  hintText: 'Start a new message',
+                  hintStyle: AppText.caption.copyWith(color: AppColors.textDim),
+                  filled: true,
+                  fillColor: AppColors.surface,
+                  isDense: true,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: AppSpace.md,
+                    vertical: 10,
+                  ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
+                    borderSide: const BorderSide(color: AppColors.border),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
+                    borderSide: const BorderSide(color: AppColors.border),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
+                    borderSide: const BorderSide(color: AppColors.primary),
+                  ),
+                ),
               ),
             ),
-            IconButton(
-              tooltip: 'Send message',
-              onPressed: _sending ? null : _send,
-              icon: _sending
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.send_rounded),
+            const SizedBox(width: AppSpace.sm),
+            SizedBox(
+              width: 38,
+              height: 38,
+              child: IconButton(
+                tooltip: 'Send message',
+                onPressed: _sending ? null : _send,
+                padding: EdgeInsets.zero,
+                style: IconButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  disabledBackgroundColor: AppColors.surfaceHigh,
+                  foregroundColor: Colors.white,
+                  shape: const CircleBorder(),
+                ),
+                icon: _sending
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Icon(Icons.send_rounded, size: 18),
+              ),
             ),
           ],
         ),
@@ -516,57 +633,73 @@ class _DirectChatScreenState extends State<DirectChatScreen> {
     );
   }
 
+  static String _msgTime(int millis) {
+    if (millis <= 0) return '';
+    final t = DateTime.fromMillisecondsSinceEpoch(millis);
+    final h = t.hour % 12 == 0 ? 12 : t.hour % 12;
+    final m = t.minute.toString().padLeft(2, '0');
+    final ampm = t.hour >= 12 ? 'PM' : 'AM';
+    return '$h:$m $ampm';
+  }
+
   Widget _bubble(DirectMessage message) {
     final mine = message.senderId == _myId;
+    final time = _msgTime(message.tsMillis);
     final bubble = Container(
-      margin: const EdgeInsets.only(bottom: AppSpace.sm),
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpace.md,
-        vertical: AppSpace.sm,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: mine
-            ? AppColors.primary.withValues(alpha: 0.18)
-            : AppColors.surfaceHigh,
-        borderRadius: BorderRadius.circular(AppRadius.card),
-        border: Border.all(
-          color: mine
-              ? AppColors.primary.withValues(alpha: 0.35)
-              : AppColors.border,
+        color: mine ? AppColors.primary : AppColors.surfaceHigh,
+        borderRadius: BorderRadius.only(
+          topLeft: const Radius.circular(18),
+          topRight: const Radius.circular(18),
+          bottomLeft: Radius.circular(mine ? 18 : 4),
+          bottomRight: Radius.circular(mine ? 4 : 18),
         ),
       ),
       child: Text(
         message.text,
-        style: AppText.caption.copyWith(color: AppColors.text),
+        style: TextStyle(
+          color: mine ? Colors.white : AppColors.text,
+          fontSize: 14,
+          height: 1.35,
+        ),
       ),
     );
-    return Align(
-      alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxWidth: MediaQuery.sizeOf(context).width * 0.78,
-        ),
-        child: mine
-            ? bubble
-            : Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  IconButton(
-                    tooltip: 'Report message',
-                    onPressed: () => unawaited(_report(message)),
-                    icon: const Icon(Icons.flag_outlined, size: 18),
-                  ),
-                  Flexible(
-                    child: GestureDetector(
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Align(
+        alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: MediaQuery.sizeOf(context).width * 0.76,
+          ),
+          child: Column(
+            crossAxisAlignment: mine
+                ? CrossAxisAlignment.end
+                : CrossAxisAlignment.start,
+            children: [
+              mine
+                  ? bubble
+                  : GestureDetector(
                       onLongPress: () => unawaited(_report(message)),
                       child: Semantics(
                         hint: 'Long press to report',
                         child: bubble,
                       ),
                     ),
+              if (time.isNotEmpty) ...[
+                const SizedBox(height: 3),
+                Text(
+                  time,
+                  style: const TextStyle(
+                    color: AppColors.textDim,
+                    fontSize: 10.5,
                   ),
-                ],
-              ),
+                ),
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }

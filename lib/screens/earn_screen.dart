@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../app_dialogs.dart';
 import '../arcade.dart';
 import '../premium.dart';
 import '../services/ad_service.dart';
@@ -52,6 +53,8 @@ class _EarnScreenState extends State<EarnScreen> with WidgetsBindingObserver {
 
   /// Rolling 24h budget; null until the first status fetch lands.
   AdsRewardStatus? _rewardStatus;
+  List<({String title, String time, String amount, bool positive})> _activity =
+      const [];
   Timer? _capTimer;
 
   /// Payout the server will actually credit — never a hardcoded mirror.
@@ -72,6 +75,27 @@ class _EarnScreenState extends State<EarnScreen> with WidgetsBindingObserver {
     unawaited(_loadCooldown());
     _checkCooldown();
     unawaited(_loadRewardStatus());
+    unawaited(_loadActivity());
+  }
+
+  Future<void> _loadActivity() async {
+    try {
+      if (await Backend.currentUser() == null) return;
+      final claims = await Backend.myClaims();
+      if (!mounted) return;
+      final rows = claims.take(5).map((c) {
+        final name = c.productName.isEmpty ? 'Claimed item' : c.productName;
+        return (
+          title: 'Claimed $name',
+          time: c.createdAt.length >= 10 ? c.createdAt.substring(0, 10) : '',
+          amount: '-${c.cost}',
+          positive: false,
+        );
+      }).toList();
+      setState(() => _activity = rows);
+    } catch (_) {
+      // Optional activity list.
+    }
   }
 
   /// Advisory budget check: disables the button at 0 so nobody watches an ad
@@ -441,29 +465,22 @@ class _EarnScreenState extends State<EarnScreen> with WidgetsBindingObserver {
 
     return Scaffold(
       backgroundColor: AppColors.bg,
-      appBar: const SocialAppBar(title: 'Earn coins'),
+      appBar: const SocialAppBar(title: 'Rewards'),
       body: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(
           AppSpace.lg,
-          AppSpace.sm,
+          AppSpace.md,
           AppSpace.lg,
           AppSpace.huge,
         ),
         children: [
           _hero(inCooldown),
-          const SizedBox(height: AppSpace.lg),
-          _statsGrid(inCooldown),
-          const SizedBox(height: AppSpace.lg),
+          const SizedBox(height: AppSpace.md),
           if (shownStatus.isNotEmpty) ...[
             _statusPanel(shownStatus, statusColor, success),
             const SizedBox(height: AppSpace.md),
           ],
-          KeyedSubtree(
-            key: _ctaKey,
-            child: _primaryAction(inCooldown, cooldownFill, atCap),
-          ),
-          const SizedBox(height: AppSpace.md),
           if (inCooldown) ...[
             _cooldownProgress(cooldownFill),
             const SizedBox(height: 6),
@@ -471,39 +488,220 @@ class _EarnScreenState extends State<EarnScreen> with WidgetsBindingObserver {
               'Cooldown: ${_remainingCooldown}s remaining',
               textAlign: TextAlign.center,
               style: AppText.caption.copyWith(
-                fontSize: 10,
+                fontSize: 11,
                 color: AppColors.textDim,
-                letterSpacing: 0.5,
+              ),
+            ),
+            const SizedBox(height: AppSpace.md),
+          ],
+          const SizedBox(height: AppSpace.sm),
+          Text(
+            'HOW IT WORKS',
+            style: AppText.label.copyWith(
+              fontSize: 11,
+              letterSpacing: 1.4,
+              color: AppColors.textDim,
+            ),
+          ),
+          const SizedBox(height: AppSpace.sm),
+          Container(
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: Column(
+              children: [
+                _stepRow(
+                  '1',
+                  'Watch an ad',
+                  'One rewarded ad pays $_rewardCoins coins.',
+                ),
+                const Divider(height: 1, color: AppColors.border),
+                _stepRow(
+                  '2',
+                  'Verified automatically',
+                  'SSV checks your reward before crediting.',
+                ),
+                const Divider(height: 1, color: AppColors.border),
+                _stepRow(
+                  '3',
+                  'Claim in Shop',
+                  'Spend coins on license keys or direct APKs.',
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpace.lg),
+          Text(
+            'MORE WAYS TO EARN',
+            style: AppText.label.copyWith(
+              fontSize: 11,
+              letterSpacing: 1.4,
+              color: AppColors.textDim,
+            ),
+          ),
+          const SizedBox(height: AppSpace.sm),
+          Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpace.lg,
+              vertical: AppSpace.md,
+            ),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Invite Friends',
+                        style: AppText.subtitle,
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '+5 coins per verified sign-up',
+                        style: AppText.caption.copyWith(
+                          fontSize: 12,
+                          color: AppColors.gold,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: AppSpace.sm),
+                OutlinedButton(
+                  onPressed: () {
+                    final code = Backend.cachedUser?.referralCode ?? '';
+                    if (code.isNotEmpty) {
+                      Clipboard.setData(ClipboardData(text: code));
+                      showAppToast(context, 'Referral code copied!');
+                    } else {
+                      showAppToast(
+                        context,
+                        'Sign in to get your referral code',
+                        kind: AppDialogKind.confirm,
+                      );
+                    }
+                  },
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.text,
+                    side: const BorderSide(color: AppColors.border),
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    minimumSize: const Size(0, 34),
+                    shape: const StadiumBorder(),
+                  ),
+                  child: const Text(
+                    'Copy Code',
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (_activity.isNotEmpty) ...[
+            const SizedBox(height: AppSpace.lg),
+            Text(
+              'RECENT ACTIVITY',
+              style: AppText.label.copyWith(
+                fontSize: 11,
+                letterSpacing: 1.4,
+                color: AppColors.textDim,
+              ),
+            ),
+            const SizedBox(height: AppSpace.sm),
+            Container(
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: Column(
+                children: [
+                  for (var i = 0; i < _activity.length; i++) ...[
+                    if (i > 0)
+                      const Divider(height: 1, color: AppColors.border),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpace.lg,
+                        vertical: AppSpace.md,
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  _activity[i].title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppText.subtitle.copyWith(
+                                    fontSize: 13.5,
+                                  ),
+                                ),
+                                if (_activity[i].time.isNotEmpty)
+                                  Text(
+                                    _activity[i].time,
+                                    style: AppText.caption.copyWith(
+                                      fontSize: 11,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: AppSpace.sm),
+                          Text(
+                            _activity[i].amount,
+                            style: AppText.figure.copyWith(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w800,
+                              color: _activity[i].positive
+                                  ? AppColors.green
+                                  : AppColors.textDim,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ),
           ],
           const SizedBox(height: AppSpace.lg),
           Text(
             inCooldown
-                ? 'Short cooldown between ads protects your reward eligibility and prevents traffic limits.'
-                : 'Rewards are verified before crediting. During beta, a small once-daily server bonus is used only when both ad formats have no inventory.',
+                ? 'Short cooldown between ads protects your reward eligibility.'
+                : 'Rewards are server-verified before crediting to your balance.',
             textAlign: TextAlign.center,
-            style: AppText.caption.copyWith(height: 1.55),
-          ),
-          const SizedBox(height: AppSpace.xxl),
-          const SectionHeader(title: 'How it works'),
-          const SizedBox(height: AppSpace.sm),
-          _stepRow(
-            '1',
-            'Watch an ad',
-            'One rewarded ad pays $_rewardCoins coins.',
-          ),
-          _stepRow(
-            '2',
-            'Earn coins',
-            'Verified before they land in your balance.',
-          ),
-          _stepRow(
-            '3',
-            'Claim keys',
-            'Spend them in the store on a key or app.',
+            style: AppText.caption.copyWith(height: 1.5),
           ),
         ],
+      ),
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpace.lg,
+            AppSpace.sm,
+            AppSpace.lg,
+            AppSpace.md,
+          ),
+          decoration: const BoxDecoration(
+            color: Colors.black,
+            border: Border(top: BorderSide(color: AppColors.border)),
+          ),
+          child: KeyedSubtree(
+            key: _ctaKey,
+            child: _primaryAction(inCooldown, cooldownFill, atCap),
+          ),
+        ),
       ),
     );
   }
@@ -511,136 +709,121 @@ class _EarnScreenState extends State<EarnScreen> with WidgetsBindingObserver {
   // ---- hero -------------------------------------------------------------
 
   Widget _hero(bool inCooldown) {
-    return Column(
-      children: [
-        Row(
-          children: [
-            Text(
-              'EARN COINS',
-              style: AppText.label.copyWith(
-                fontSize: 13,
-                fontWeight: FontWeight.w900,
-                letterSpacing: 2,
-                color: AppColors.cyan,
-              ),
-            ),
-            const Spacer(),
-            if (!inCooldown)
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: AppColors.green.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(
-                    color: AppColors.green.withValues(alpha: 0.6),
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
+    final used = _rewardStatus?.rewardsToday ?? 0;
+    final limit = _rewardStatus?.limit ?? 0;
+    final progress = (limit > 0 && limit < 1000)
+        ? (used / limit).clamp(0.0, 1.0)
+        : (inCooldown ? 0.5 : 1.0);
+    return Container(
+      padding: const EdgeInsets.only(bottom: AppSpace.lg),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: AppColors.border)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
                   children: [
-                    Container(
-                      width: 6,
-                      height: 6,
-                      decoration: const BoxDecoration(
-                        color: AppColors.green,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    const SizedBox(width: 4),
                     Text(
-                      'LIVE',
+                      'TOTAL BALANCE',
                       style: AppText.label.copyWith(
-                        fontSize: 9,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.green,
-                        letterSpacing: 1,
+                        fontSize: 11,
+                        letterSpacing: 1.4,
+                        color: AppColors.textDim,
                       ),
                     ),
+                    const SizedBox(width: AppSpace.sm),
+                    if (!inCooldown)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.green.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(AppRadius.pill),
+                        ),
+                        child: Text(
+                          'AD READY',
+                          style: AppText.label.copyWith(
+                            fontSize: 9,
+                            letterSpacing: 0.8,
+                            color: AppColors.green,
+                          ),
+                        ),
+                      ),
                   ],
                 ),
-              ),
-          ],
-        ),
-        const SizedBox(height: AppSpace.lg),
-        Container(
-          width: 140,
-          height: 140,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: const RadialGradient(
-              center: Alignment(-0.3, -0.3),
-              colors: [Color(0xFFFDE68A), Color(0xFFF59E0B), Color(0xFFB45309)],
-              stops: [0.0, 0.4, 0.85],
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.gold.withValues(alpha: 0.4),
-                blurRadius: 60,
-                spreadRadius: -10,
-              ),
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.3),
-                blurRadius: 20,
-                offset: const Offset(0, 10),
-              ),
-            ],
-          ),
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              Container(
-                margin: const EdgeInsets.all(6),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.2),
-                    width: 2,
+                const SizedBox(height: AppSpace.xs),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    groupDigits(widget.coins),
+                    maxLines: 1,
+                    style: AppText.figure.copyWith(
+                      fontSize: 40,
+                      fontWeight: FontWeight.w900,
+                      color: AppColors.text,
+                    ),
                   ),
                 ),
-              ),
-              Text(
-                'G',
-                style: AppText.figure.copyWith(
-                  fontSize: 32,
-                  fontWeight: FontWeight.w900,
-                  color: const Color(0xFF422006),
-                  height: 1,
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: AppSpace.lg),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(
-            groupDigits(widget.coins),
-            maxLines: 1,
-            style: AppText.figure.copyWith(
-              fontSize: 52,
-              fontWeight: FontWeight.w900,
-              height: 1,
-              letterSpacing: -2,
-              color: AppColors.gold,
-              shadows: [
-                Shadow(
-                  color: AppColors.gold.withValues(alpha: 0.4),
-                  blurRadius: 30,
+                const SizedBox(height: 4),
+                Text(
+                  '+$_rewardCoins coins per ad · SSV verified',
+                  style: AppText.caption.copyWith(color: AppColors.gold),
                 ),
               ],
             ),
           ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          'COINS READY TO SPEND',
-          style: AppText.label.copyWith(
-            fontSize: 10,
-            color: AppColors.textDim,
-            letterSpacing: 2.5,
+          const SizedBox(width: AppSpace.md),
+          SizedBox(
+            width: 68,
+            height: 68,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                SizedBox(
+                  width: 68,
+                  height: 68,
+                  child: CircularProgressIndicator(
+                    value: progress,
+                    strokeWidth: 5,
+                    backgroundColor: AppColors.surfaceHigh,
+                    valueColor: const AlwaysStoppedAnimation<Color>(
+                      AppColors.tiktokCoral,
+                    ),
+                  ),
+                ),
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      '+$_rewardCoins',
+                      style: AppText.figure.copyWith(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w900,
+                        color: AppColors.text,
+                      ),
+                    ),
+                    Text(
+                      'COINS',
+                      style: AppText.label.copyWith(
+                        fontSize: 8.5,
+                        letterSpacing: 0.8,
+                        color: AppColors.textDim,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -836,10 +1019,25 @@ class _EarnScreenState extends State<EarnScreen> with WidgetsBindingObserver {
   // ---- actions ----------------------------------------------------------
 
   Widget _primaryAction(bool inCooldown, double cooldownFill, bool atCap) {
-    return NeonButton(
-      expand: true,
-      onPressed: (busy || inCooldown || atCap) ? null : () => _watchAd(),
-      child: busy
+    final disabled = busy || inCooldown || atCap;
+    return SizedBox(
+      width: double.infinity,
+      height: 48,
+      child: FilledButton(
+        onPressed: disabled ? null : () => _watchAd(),
+        style: FilledButton.styleFrom(
+          backgroundColor: AppColors.tiktokCoral,
+          disabledBackgroundColor: AppColors.surfaceHigh,
+          foregroundColor: Colors.white,
+          disabledForegroundColor: AppColors.textDim,
+          padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
+          shape: const StadiumBorder(),
+          textStyle: const TextStyle(
+            fontSize: 14.5,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        child: busy
           ? Row(
               mainAxisAlignment: MainAxisAlignment.center,
               mainAxisSize: MainAxisSize.min,
@@ -894,26 +1092,33 @@ class _EarnScreenState extends State<EarnScreen> with WidgetsBindingObserver {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   const Icon(
-                    Icons.play_circle_fill_rounded,
-                    size: 19,
-                    color: AppColors.bg,
+                    Icons.play_arrow_rounded,
+                    size: 20,
+                    color: Colors.white,
                   ),
-                  const SizedBox(width: AppSpace.sm),
-                  const Text('Watch ad'),
+                  const SizedBox(width: AppSpace.xs),
+                  const Text('Watch Rewarded Ad'),
                   const SizedBox(width: AppSpace.xs + 2),
                   Text(
-                    '· +$_rewardCoins coins',
-                    style: monoStyle(fontWeight: FontWeight.w800),
+                    '(+$_rewardCoins)',
+                    style: monoStyle(
+                      fontWeight: FontWeight.w900,
+                      color: Colors.white,
+                    ),
                   ),
                 ],
               ),
             ),
+      ),
     );
   }
 
   Widget _stepRow(String n, String title, String caption) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpace.lg,
+        vertical: AppSpace.md,
+      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [

@@ -22,6 +22,7 @@ class ChatScreen extends StatefulWidget {
     this.isModerator = false,
     this.onUnreadChanged,
     this.onOpenProfile,
+    this.onOnlineCountChanged,
   });
 
   /// True when shown as a shell tab (the shell supplies the bar).
@@ -43,6 +44,9 @@ class ChatScreen extends StatefulWidget {
   final ValueChanged<int>? onUnreadChanged;
 
   final ValueChanged<String>? onOpenProfile;
+
+  /// Reports the active online count so parent headers can display it.
+  final ValueChanged<int>? onOnlineCountChanged;
 
   @override
   State<ChatScreen> createState() => _ChatScreenState();
@@ -264,6 +268,7 @@ class _ChatScreenState extends State<ChatScreen> {
           _unavailable = false;
           _applyFeedMeta(feed);
         });
+        widget.onOnlineCountChanged?.call(_onlineCount);
       },
       onError: (Object e) {
         debugPrint('[ChatScreen] stream failed: $e');
@@ -461,7 +466,7 @@ class _ChatScreenState extends State<ChatScreen> {
           )
         : Column(
             children: [
-              _connectionBar(),
+              if (!widget.embedded) _connectionBar(),
               Expanded(child: _messageList()),
               _composer(),
             ],
@@ -490,9 +495,9 @@ class _ChatScreenState extends State<ChatScreen> {
     return (label: 'LIVE', icon: Icons.bolt, color: AppColors.green);
   }
 
-  /// Status bar sa taas ng chat: online count sa kaliwa, link state sa kanan.
+  /// Status bar sa taas ng standalone chat: online count lang (walang LIVE pill).
   Widget _connectionBar() {
-    final status = _connectionStatus;
+    if (!_booted) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppSpace.lg,
@@ -502,22 +507,39 @@ class _ChatScreenState extends State<ChatScreen> {
       ),
       child: Row(
         children: [
-          if (_booted)
-            Semantics(
-              label: '$_onlineCount online',
-              child: NeonPill(
-                label: '$_onlineCount ONLINE',
-                icon: Icons.people_alt_outlined,
-                color: AppColors.cyan,
-              ),
-            ),
-          const Spacer(),
           Semantics(
-            label: 'Chat status: ${status.label.toLowerCase()}',
-            child: NeonPill(
-              label: status.label,
-              icon: status.icon,
-              color: status.color,
+            label: '$_onlineCount online',
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: AppColors.green.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(AppRadius.pill),
+                border: Border.all(
+                  color: AppColors.green.withValues(alpha: 0.35),
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 6,
+                    height: 6,
+                    decoration: const BoxDecoration(
+                      color: AppColors.green,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    '$_onlineCount online',
+                    style: const TextStyle(
+                      color: AppColors.green,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ],
@@ -952,12 +974,16 @@ class _ChatScreenState extends State<ChatScreen> {
           if (_muted)
             _mutedBar()
           else
-            Padding(
+            Container(
               padding: const EdgeInsets.fromLTRB(
-                AppSpace.lg,
+                AppSpace.md,
                 AppSpace.sm,
+                AppSpace.md,
                 AppSpace.sm,
-                AppSpace.sm,
+              ),
+              decoration: const BoxDecoration(
+                color: Colors.black,
+                border: Border(top: BorderSide(color: AppColors.border)),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
@@ -969,17 +995,18 @@ class _ChatScreenState extends State<ChatScreen> {
                       maxLines: 4,
                       textInputAction: TextInputAction.send,
                       onSubmitted: (_) => _send(),
-                      style: AppText.body.copyWith(fontSize: 14),
+                      style: AppText.body.copyWith(fontSize: 13.5),
                       decoration: InputDecoration(
-                        hintText: 'Message...',
+                        hintText: 'Message World Chat...',
                         hintStyle: AppText.caption.copyWith(
                           color: AppColors.textDim,
                         ),
                         filled: true,
                         fillColor: AppColors.surface,
+                        isDense: true,
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: AppSpace.md,
-                          vertical: AppSpace.sm + 2,
+                          vertical: 10,
                         ),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(AppRadius.pill),
@@ -998,12 +1025,22 @@ class _ChatScreenState extends State<ChatScreen> {
                       ),
                     ),
                   ),
-                  const SizedBox(width: AppSpace.xs),
-                  IconButton(
-                    onPressed: _sending ? null : _send,
-                    icon: const Icon(Icons.send),
-                    color: AppColors.primary,
-                    tooltip: 'Send',
+                  const SizedBox(width: AppSpace.sm),
+                  SizedBox(
+                    width: 38,
+                    height: 38,
+                    child: IconButton(
+                      onPressed: _sending ? null : _send,
+                      padding: EdgeInsets.zero,
+                      style: IconButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                        disabledBackgroundColor: AppColors.surfaceHigh,
+                        foregroundColor: Colors.white,
+                        shape: const CircleBorder(),
+                      ),
+                      icon: const Icon(Icons.send_rounded, size: 18),
+                      tooltip: 'Send',
+                    ),
                   ),
                 ],
               ),

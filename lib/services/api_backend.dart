@@ -18,6 +18,7 @@ class ApiProduct {
     required this.fileSize,
     required this.durations,
     required this.availableCount,
+    this.claimedCount = 0,
   });
 
   final String id;
@@ -32,6 +33,7 @@ class ApiProduct {
   final String fileSize;
   final List<({String label, int cost})> durations;
   final int availableCount;
+  final int claimedCount;
 
   bool get isKey => type == 'key';
   bool get isDownloadable => type != 'key';
@@ -56,6 +58,13 @@ class ApiProduct {
                 ))
             .toList(),
         availableCount: (json['availableCount'] as num?)?.toInt() ?? 0,
+        claimedCount:
+            ((json['claimedCount'] ??
+                        json['claimed_count'] ??
+                        json['claimsCount'])
+                    as num?)
+                ?.toInt() ??
+            0,
       );
 }
 
