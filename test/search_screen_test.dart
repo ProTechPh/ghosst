@@ -114,7 +114,6 @@ void main() {
   testWidgets('failed reel search keeps user results', (tester) async {
     var users = 0;
     var reels = 0;
-    var failReels = true;
     await tester.pumpWidget(_harness(
       searchUsers: (q) async {
         users++;
@@ -122,8 +121,7 @@ void main() {
       },
       searchReels: (q) async {
         reels++;
-        if (failReels) throw StateError('offline');
-        return [_reel()];
+        throw StateError('offline');
       },
     ));
     await _open(tester);
