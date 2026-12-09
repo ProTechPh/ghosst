@@ -194,9 +194,20 @@ class _SplashScreenState extends State<SplashScreen>
             scale: 1 + 0.10 * out,
             child: Stack(
               children: [
-                // Static orbs — their own layer (see [MeshBackground]), so the
-                // per-frame intro repaints never re-rasterise the gradient.
-                const MeshBackground(),
+                // Pure Lights Out OLED canvas with subtle top radial spotlight.
+                const Positioned.fill(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: Colors.black,
+                      gradient: RadialGradient(
+                        center: Alignment(0, -0.35),
+                        radius: 0.95,
+                        colors: [Color(0x241D9BF0), Colors.black],
+                        stops: [0.0, 0.72],
+                      ),
+                    ),
+                  ),
+                ),
                 Positioned.fill(child: _body()),
               ],
             ),

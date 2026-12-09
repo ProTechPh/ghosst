@@ -201,7 +201,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.bg,
-      appBar: const SocialAppBar(title: 'No Ads Subscription'),
+      appBar: const SocialAppBar(title: 'Ghosst Premium'),
       body: RefreshIndicator(
         color: AppColors.primary,
         backgroundColor: AppColors.surface,
@@ -226,19 +226,16 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
               const SizedBox(height: AppSpace.xxl),
               _paymentSection(),
             ],
-            if (_hasActive)
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(AppSpace.lg),
-                  child: Text(
-                    'You have an active subscription. No need to submit a request.',
-                    style: AppText.caption,
-                  ),
-                ),
-              ),
             if (_requests.isNotEmpty) ...[
               const SizedBox(height: AppSpace.xl),
-              Text('My requests', style: AppText.subtitle),
+              Text(
+                'REQUEST HISTORY',
+                style: AppText.label.copyWith(
+                  fontSize: 11,
+                  letterSpacing: 1.4,
+                  color: AppColors.textDim,
+                ),
+              ),
               const SizedBox(height: AppSpace.sm),
               ..._requests.map(_requestTile),
             ],
@@ -255,41 +252,219 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   Widget _statusCard() {
     final sub = _subscription;
     if (sub == null || !sub.isActive) {
-      return Card(
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpace.lg),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('No active subscription', style: AppText.subtitle),
-              const SizedBox(height: AppSpace.xs),
-              Text(
-                'Subscribe to remove ads and get daily coins automatically.',
-                style: AppText.caption,
-              ),
-            ],
+      return const Column(
+        children: [
+          Text(
+            'Upgrade your Ghosst',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: AppColors.text,
+              fontSize: 22,
+              fontWeight: FontWeight.w900,
+              letterSpacing: -0.4,
+            ),
           ),
-        ),
+          SizedBox(height: 6),
+          Text(
+            'Remove ads, earn daily coins automatically, and unlock priority drops.',
+            textAlign: TextAlign.center,
+            style: AppText.caption,
+          ),
+        ],
       );
     }
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpace.lg),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Active: ${sub.planLabel}', style: AppText.subtitle),
-            const SizedBox(height: AppSpace.xs),
-            Text('${sub.coinsPerDay} coins / day', style: AppText.caption),
-            const SizedBox(height: AppSpace.xs),
-            Text('Ends: ${_formatDate(sub.endsAt)}', style: AppText.caption),
-            const SizedBox(height: AppSpace.xs),
-            Text(
-              'Days remaining: ${sub.daysRemaining}',
-              style: AppText.caption,
-            ),
-          ],
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: AppColors.gold.withValues(alpha: 0.45),
+          width: 1.5,
         ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(AppSpace.lg),
+            child: Row(
+              children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: AppColors.gold.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(
+                    Icons.workspace_premium_rounded,
+                    color: AppColors.gold,
+                    size: 22,
+                  ),
+                ),
+                const SizedBox(width: AppSpace.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              sub.planLabel,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppText.title.copyWith(fontSize: 16),
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          const Icon(
+                            Icons.verified,
+                            size: 16,
+                            color: AppColors.gold,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Ghosst Premium Membership',
+                        style: AppText.caption.copyWith(fontSize: 11.5),
+                      ),
+                    ],
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.green.withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      CircleAvatar(radius: 3, backgroundColor: AppColors.green),
+                      SizedBox(width: 5),
+                      Text(
+                        'ACTIVE',
+                        style: TextStyle(
+                          color: AppColors.green,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.6,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const Divider(height: 1, color: AppColors.border),
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpace.md,
+              vertical: AppSpace.md,
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    children: [
+                      Text(
+                        '+${sub.coinsPerDay}',
+                        style: AppText.figure.copyWith(
+                          color: AppColors.gold,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Coins / day',
+                        style: AppText.caption.copyWith(fontSize: 10.5),
+                      ),
+                    ],
+                  ),
+                ),
+                Container(width: 1, height: 28, color: AppColors.border),
+                Expanded(
+                  child: Column(
+                    children: [
+                      Text(
+                        '${sub.daysRemaining}',
+                        style: AppText.figure.copyWith(
+                          color: AppColors.text,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Days left',
+                        style: AppText.caption.copyWith(fontSize: 10.5),
+                      ),
+                    ],
+                  ),
+                ),
+                Container(width: 1, height: 28, color: AppColors.border),
+                Expanded(
+                  child: Column(
+                    children: [
+                      Text(
+                        _formatDate(sub.endsAt),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppText.figure.copyWith(
+                          color: AppColors.text,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Renews / Ends',
+                        style: AppText.caption.copyWith(fontSize: 10.5),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpace.lg,
+              vertical: 10,
+            ),
+            decoration: const BoxDecoration(
+              color: AppColors.bg,
+              borderRadius: BorderRadius.vertical(bottom: Radius.circular(17)),
+              border: Border(top: BorderSide(color: AppColors.border)),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(
+                  Icons.check_circle_rounded,
+                  size: 14,
+                  color: AppColors.green,
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  'Ad-free experience · Auto daily coins active',
+                  style: AppText.caption.copyWith(
+                    color: AppColors.text,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -340,57 +515,21 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
 
   Widget _planSection() {
     final recommended = _recommendedCode;
-    final cardWidth = (MediaQuery.sizeOf(context).width * 0.74).clamp(
-      240.0,
-      300.0,
-    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _stepHeader(
-          eyebrow: 'STEP 1 OF 2 · CHOOSE A PLAN',
-          title: 'Choose the plan that’s right for you',
-          subtitle: 'No ads + daily coins. Paid in PHP, USD is an estimate.',
-        ),
-        const SizedBox(height: AppSpace.xl),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (var i = 0; i < _plans.length; i++) ...[
-                  if (i > 0) const SizedBox(width: AppSpace.md),
-                  SizedBox(
-                    width: cardWidth,
-                    child: _PlanCard(
-                      plan: _plans[i],
-                      accent: _planAccents[i % _planAccents.length],
-                      selected: _selectedPlanCode == _plans[i].code,
-                      recommended: recommended == _plans[i].code,
-                      savingsPct: _savingsPct(_plans[i]),
-                      enabled: _canSelectPlan,
-                      onTap: () =>
-                          setState(() => _selectedPlanCode = _plans[i].code),
-                    ),
-                  ),
-                ],
-                const SizedBox(width: AppSpace.sm),
-              ],
-            ),
+        for (var i = 0; i < _plans.length; i++) ...[
+          if (i > 0) const SizedBox(height: AppSpace.md),
+          _PlanCard(
+            plan: _plans[i],
+            accent: _planAccents[i % _planAccents.length],
+            selected: _selectedPlanCode == _plans[i].code,
+            recommended: recommended == _plans[i].code,
+            savingsPct: _savingsPct(_plans[i]),
+            enabled: _canSelectPlan,
+            onTap: () => setState(() => _selectedPlanCode = _plans[i].code),
           ),
-        ),
-        const SizedBox(height: AppSpace.sm),
-        Row(
-          children: [
-            const Icon(Icons.swipe, size: AppIcon.xs, color: AppColors.textDim),
-            const SizedBox(width: AppSpace.xs + 2),
-            Text(
-              '${_plans.length} plans · swipe to compare',
-              style: AppText.caption,
-            ),
-          ],
-        ),
+        ],
       ],
     );
   }
@@ -498,8 +637,14 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
             const SizedBox(height: AppSpace.lg),
             SizedBox(
               width: double.infinity,
+              height: 44,
               child: OutlinedButton.icon(
                 onPressed: (_submitting || _hasPending) ? null : _pickReceipt,
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.text,
+                  side: const BorderSide(color: AppColors.border),
+                  shape: const StadiumBorder(),
+                ),
                 icon: Icon(
                   _receiptPath == null
                       ? Icons.upload_file_rounded
@@ -510,6 +655,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                   _receiptPath == null
                       ? 'Upload payment receipt'
                       : 'Receipt attached',
+                  style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
               ),
             ),
@@ -537,10 +683,21 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
             const SizedBox(height: AppSpace.lg),
             SizedBox(
               width: double.infinity,
+              height: 46,
               child: FilledButton(
                 onPressed: (_submitting || _hasPending) ? null : _submitRequest,
+                style: FilledButton.styleFrom(
+                  backgroundColor: const Color(0xFFEFF3F4),
+                  foregroundColor: const Color(0xFF0F1419),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  shape: const StadiumBorder(),
+                ),
                 child: Text(
                   _submitting ? 'Submitting…' : 'Submit for approval',
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
             ),
@@ -608,11 +765,58 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
         ? raw
         : '${_monthName(ph.month)} ${ph.day}, ${ph.year} '
               '${ph.hour.toString().padLeft(2, '0')}:${ph.minute.toString().padLeft(2, '0')} (PH)';
-    return Card(
+    final status = (r['status'] ?? '').toString().toLowerCase();
+    final (badgeColor, badgeLabel) = switch (status) {
+      'approved' => (AppColors.green, 'APPROVED'),
+      'rejected' => (AppColors.red, 'REJECTED'),
+      _ => (AppColors.gold, status.isEmpty ? 'PENDING' : status.toUpperCase()),
+    };
+    return Container(
       margin: const EdgeInsets.only(bottom: AppSpace.sm),
-      child: ListTile(
-        title: Text('${r['planCode']} — ${r['status']}'),
-        subtitle: Text('Submitted: $formatted'),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpace.lg,
+        vertical: AppSpace.md,
+      ),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  (r['planCode'] ?? 'Plan').toString().toUpperCase(),
+                  style: AppText.subtitle.copyWith(fontSize: 14),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  formatted,
+                  style: AppText.caption.copyWith(fontSize: 11.5),
+                ),
+              ],
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: badgeColor.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(AppRadius.pill),
+            ),
+            child: Text(
+              badgeLabel,
+              style: TextStyle(
+                color: badgeColor,
+                fontSize: 10,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 0.6,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -694,7 +898,7 @@ class _PlanCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(AppRadius.card);
+    final radius = BorderRadius.circular(16);
     final totalCoins = plan.coinsPerDay * plan.days;
     return AnimatedContainer(
       duration: kMotionStandard,
@@ -703,19 +907,9 @@ class _PlanCard extends StatelessWidget {
         color: AppColors.surface,
         borderRadius: radius,
         border: Border.all(
-          color: selected ? accent : Colors.white.withValues(alpha: 0.08),
-          width: selected ? 1.6 : 1,
+          color: selected ? AppColors.primary : AppColors.border,
+          width: selected ? 2 : 1,
         ),
-        boxShadow: selected
-            ? [
-                BoxShadow(
-                  color: accent.withValues(alpha: 0.20),
-                  blurRadius: 24,
-                  spreadRadius: -10,
-                  offset: const Offset(0, 10),
-                ),
-              ]
-            : null,
       ),
       child: ClipRRect(
         borderRadius: radius,
@@ -727,10 +921,10 @@ class _PlanCard extends StatelessWidget {
               opacity: enabled ? 1 : 0.55,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   _header(),
                   _body(totalCoins),
-                  const Spacer(),
                   _footer(),
                 ],
               ),
@@ -749,27 +943,35 @@ class _PlanCard extends StatelessWidget {
         AppSpace.lg,
         AppSpace.md,
       ),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            accent.withValues(alpha: 0.34),
-            accent.withValues(alpha: 0.06),
-          ],
-        ),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: AppColors.border)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Fixed slot so every card's title starts on the same line even
-          // though only one card carries the ribbon.
           SizedBox(
-            height: 26,
+            height: 24,
             child: recommended
                 ? Align(
                     alignment: Alignment.centerLeft,
-                    child: Eyebrow(text: 'Most recommended', color: accent),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.primary,
+                        borderRadius: BorderRadius.circular(AppRadius.pill),
+                      ),
+                      child: const Text(
+                        'Popular',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
                   )
                 : null,
           ),

@@ -2,12 +2,16 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../services/worker_backend.dart';
+import '../social_shell.dart';
 import '../theme.dart';
 
 class ReelCommentsScreen extends StatefulWidget {
   const ReelCommentsScreen({
     super.key,
     required this.reelId,
+    this.post,
+    this.userAvatarUrl,
+    this.userDisplayName = '',
     this.load,
     this.submit,
     this.submitReply,
@@ -16,6 +20,9 @@ class ReelCommentsScreen extends StatefulWidget {
   });
 
   final String reelId;
+  final Reel? post;
+  final String? userAvatarUrl;
+  final String userDisplayName;
   final Future<List<ReelComment>> Function(int offset)? load;
   final Future<void> Function(String)? submit;
   final Future<void> Function(String parentId, String text)? submitReply;
@@ -138,6 +145,100 @@ class _ReelCommentsScreenState extends State<ReelCommentsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final post = widget.post;
+    if (post != null) {
+      return Scaffold(
+        key: const ValueKey('reel-comments-sheet'),
+        backgroundColor: AppColors.bg,
+        appBar: const SocialAppBar(title: 'Post'),
+        body: Column(
+          children: [
+            Expanded(
+              child: CustomScrollView(
+                controller: _scroll,
+                slivers: [
+                  SliverToBoxAdapter(child: _expandedPost(post)),
+                  if (_loading && _comments.isEmpty)
+                    const SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: Center(child: CircularProgressIndicator()),
+                    )
+                  else if (_failed && _comments.isEmpty)
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Text('Could not load comments'),
+                            TextButton(
+                              onPressed: _load,
+                              child: const Text('Retry'),
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                  else if (_comments.isEmpty)
+                    const SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: Center(
+                        child: Text(
+                          'No replies yet',
+                          style: AppText.caption,
+                        ),
+                      ),
+                    )
+                  else
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpace.lg,
+                        AppSpace.xs,
+                        AppSpace.lg,
+                        AppSpace.md,
+                      ),
+                      sliver: SliverList.separated(
+                        itemCount: _comments.length + (_hasMore ? 1 : 0),
+                        separatorBuilder: (_, _) =>
+                            const Divider(height: 1, color: AppColors.border),
+                        itemBuilder: (_, i) {
+                          if (i >= _comments.length) {
+                            return Padding(
+                              padding: const EdgeInsets.all(AppSpace.md),
+                              child: Center(
+                                child: TextButton(
+                                  onPressed: _loading ? null : _load,
+                                  child: const Text('Load more replies'),
+                                ),
+                              ),
+                            );
+                          }
+                          return _commentRow(_comments[i]);
+                        },
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            if (_error != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpace.lg,
+                  AppSpace.xs,
+                  AppSpace.lg,
+                  0,
+                ),
+                child: Text(
+                  _error!,
+                  style: AppText.caption.copyWith(color: AppColors.red),
+                ),
+              ),
+            SafeArea(top: false, child: _composer()),
+          ],
+        ),
+      );
+    }
+
     return Material(
       type: MaterialType.transparency,
       child: Padding(
@@ -147,9 +248,12 @@ class _ReelCommentsScreenState extends State<ReelCommentsScreen> {
         child: Container(
           key: const ValueKey('reel-comments-sheet'),
           decoration: const BoxDecoration(
-            color: AppColors.surface,
+            color: AppColors.bg,
             borderRadius: BorderRadius.vertical(
-              top: Radius.circular(AppRadius.hero),
+              top: Radius.circular(24),
+            ),
+            border: Border(
+              top: BorderSide(color: AppColors.border),
             ),
           ),
           clipBehavior: Clip.antiAlias,
@@ -164,7 +268,7 @@ class _ReelCommentsScreenState extends State<ReelCommentsScreen> {
                   height: 4,
                   margin: const EdgeInsets.only(top: AppSpace.sm),
                   decoration: BoxDecoration(
-                    color: AppColors.textDim.withValues(alpha: 0.6),
+                    color: AppColors.border,
                     borderRadius: BorderRadius.circular(AppRadius.pill),
                   ),
                 ),
@@ -172,6 +276,7 @@ class _ReelCommentsScreenState extends State<ReelCommentsScreen> {
                   padding: EdgeInsets.symmetric(vertical: AppSpace.md),
                   child: Text('Comments', style: AppText.subtitle),
                 ),
+                const Divider(height: 1, color: AppColors.border),
                 Expanded(child: _buildList()),
                 if (_error != null)
                   Padding(
@@ -195,6 +300,131 @@ class _ReelCommentsScreenState extends State<ReelCommentsScreen> {
     );
   }
 
+  Widget _expandedPost(Reel post) {
+    final creator = post.creator;
+    return Container(
+      padding: const EdgeInsets.all(AppSpace.lg),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: AppColors.border)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              CircleAvatar(
+                radius: 22,
+                backgroundColor: AppColors.surfaceHigh,
+                backgroundImage:
+                    creator.avatarUrl == null || creator.avatarUrl!.isEmpty
+                    ? null
+                    : CachedNetworkImageProvider(creator.avatarUrl!),
+                child: creator.avatarUrl == null || creator.avatarUrl!.isEmpty
+                    ? Text(creator.initial, style: AppText.caption)
+                    : null,
+              ),
+              const SizedBox(width: AppSpace.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            creator.displayName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppText.subtitle.copyWith(
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                        if (creator.isAdmin ||
+                            creator.isModerator ||
+                            creator.isVerified)
+                          Padding(
+                            padding: const EdgeInsets.only(left: 4),
+                            child: Icon(
+                              Icons.verified,
+                              size: 15,
+                              color: (creator.isAdmin || creator.isModerator)
+                                  ? AppColors.gold
+                                  : AppColors.primary,
+                            ),
+                          ),
+                      ],
+                    ),
+                    Text(
+                      '@${creator.username}',
+                      style: AppText.caption.copyWith(color: AppColors.textDim),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (post.caption.isNotEmpty) ...[
+            const SizedBox(height: AppSpace.md),
+            Text(
+              post.caption,
+              style: AppText.body.copyWith(fontSize: 16, height: 1.45),
+            ),
+          ],
+          if (post.images.isNotEmpty) ...[
+            const SizedBox(height: AppSpace.md),
+            Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(15),
+                child: AspectRatio(
+                  aspectRatio: 16 / 9,
+                  child: CachedNetworkImage(
+                    imageUrl: post.images.first.url,
+                    fit: BoxFit.cover,
+                  ),
+                ),
+              ),
+            ),
+          ],
+          const SizedBox(height: AppSpace.md),
+          if (post.createdAt.isNotEmpty) ...[
+            Text(
+              _formatFullDateTime(post.createdAt),
+              style: AppText.caption.copyWith(
+                color: AppColors.textDim,
+                fontSize: 12.5,
+              ),
+            ),
+            const SizedBox(height: AppSpace.sm),
+          ],
+          const Divider(height: 1, color: AppColors.border),
+          const SizedBox(height: AppSpace.sm),
+          Row(
+            children: [
+              Text(
+                '${_comments.isNotEmpty ? _comments.length : post.commentCount}',
+                style: AppText.figure.copyWith(fontSize: 13),
+              ),
+              const SizedBox(width: 4),
+              Text('Replies', style: AppText.caption),
+              const SizedBox(width: AppSpace.lg),
+              Text(
+                '${post.likeCount}',
+                style: AppText.figure.copyWith(fontSize: 13),
+              ),
+              const SizedBox(width: 4),
+              Text('Likes', style: AppText.caption),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildList() {
     if (_loading && _comments.isEmpty) {
       return const Center(child: CircularProgressIndicator());
@@ -213,7 +443,7 @@ class _ReelCommentsScreenState extends State<ReelCommentsScreen> {
     if (_comments.isEmpty) {
       return const Center(child: Text('No comments yet'));
     }
-    return ListView.builder(
+    return ListView.separated(
       controller: _scroll,
       padding: const EdgeInsets.fromLTRB(
         AppSpace.lg,
@@ -222,6 +452,8 @@ class _ReelCommentsScreenState extends State<ReelCommentsScreen> {
         AppSpace.md,
       ),
       itemCount: _comments.length + (_hasMore ? 1 : 0),
+      separatorBuilder: (_, _) =>
+          const Divider(height: 1, color: AppColors.border),
       itemBuilder: (_, i) {
         if (i >= _comments.length) {
           return Padding(
@@ -465,13 +697,27 @@ class _ReelCommentsScreenState extends State<ReelCommentsScreen> {
           Row(
             children: [
               CircleAvatar(
-                radius: 18,
-                backgroundColor: AppColors.surfaceHigh,
-                child: const Icon(
-                  Icons.person,
-                  size: 18,
-                  color: AppColors.cyan,
-                ),
+                radius: 17,
+                backgroundColor: AppColors.surface,
+                backgroundImage:
+                    widget.userAvatarUrl != null &&
+                        widget.userAvatarUrl!.isNotEmpty
+                    ? CachedNetworkImageProvider(widget.userAvatarUrl!)
+                    : null,
+                child:
+                    widget.userAvatarUrl == null ||
+                        widget.userAvatarUrl!.isEmpty
+                    ? Text(
+                        widget.userDisplayName.isNotEmpty
+                            ? widget.userDisplayName[0].toUpperCase()
+                            : 'G',
+                        style: AppText.caption.copyWith(
+                          color: AppColors.text,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 12,
+                        ),
+                      )
+                    : null,
               ),
               const SizedBox(width: AppSpace.sm),
               Expanded(
@@ -480,33 +726,52 @@ class _ReelCommentsScreenState extends State<ReelCommentsScreen> {
                   maxLength: 500,
                   decoration: InputDecoration(
                     hintText: _replyToId == null
-                        ? 'Add a comment...'
+                        ? 'Post your reply...'
                         : 'Reply to @$_replyToName...',
                     counterText: '',
                     filled: true,
-                    fillColor: AppColors.surfaceHigh,
-                    contentPadding: EdgeInsets.symmetric(
+                    fillColor: AppColors.surface,
+                    isDense: true,
+                    contentPadding: const EdgeInsets.symmetric(
                       horizontal: AppSpace.md,
+                      vertical: 10,
                     ),
                     border: OutlineInputBorder(
-                      borderRadius: BorderRadius.all(
-                        Radius.circular(AppRadius.pill),
+                      borderRadius: BorderRadius.circular(AppRadius.pill),
+                      borderSide: const BorderSide(color: AppColors.border),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(AppRadius.pill),
+                      borderSide: const BorderSide(color: AppColors.border),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(AppRadius.pill),
+                      borderSide: const BorderSide(
+                        color: AppColors.primary,
+                        width: 1.2,
                       ),
-                      borderSide: BorderSide.none,
                     ),
                   ),
                 ),
               ),
-              const SizedBox(width: AppSpace.xs),
-              IconButton(
+              const SizedBox(width: AppSpace.sm),
+              FilledButton(
                 key: const ValueKey('reel-comments-send'),
-                tooltip: 'Send comment',
                 onPressed: _sending ? null : _submit,
-                constraints: const BoxConstraints.tightFor(
-                  width: kTouchMin,
-                  height: kTouchMin,
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpace.lg,
+                    vertical: AppSpace.sm,
+                  ),
+                  minimumSize: const Size(0, 38),
+                  shape: const StadiumBorder(),
                 ),
-                icon: const Icon(Icons.send, color: AppColors.primary),
+                child: const Text(
+                  'Reply',
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
+                ),
               ),
             ],
           ),
@@ -519,6 +784,19 @@ class _ReelCommentsScreenState extends State<ReelCommentsScreen> {
     final text = _input.text;
     _input.text = '$text$emoji';
     _input.selection = TextSelection.collapsed(offset: _input.text.length);
+  }
+
+  String _formatFullDateTime(String iso) {
+    final dt = DateTime.tryParse(iso)?.toLocal();
+    if (dt == null) return iso;
+    const months = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    ];
+    final hour12 = dt.hour % 12 == 0 ? 12 : dt.hour % 12;
+    final min = dt.minute.toString().padLeft(2, '0');
+    final ampm = dt.hour >= 12 ? 'PM' : 'AM';
+    return '$hour12:$min $ampm · ${months[dt.month - 1]} ${dt.day}, ${dt.year}';
   }
 
   String _relativeTime(String iso) {

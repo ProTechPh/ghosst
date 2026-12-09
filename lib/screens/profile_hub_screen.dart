@@ -6,9 +6,11 @@ import 'package:flutter/material.dart';
 
 import '../app_menu.dart';
 import '../premium.dart';
+import '../services/social_local_store.dart';
 import '../services/worker_backend.dart';
 import '../social_shell.dart';
 import '../theme.dart';
+import '../x_icons.dart';
 import 'social_list_screen.dart';
 
 class ProfileHubScreen extends StatefulWidget {
@@ -61,20 +63,96 @@ class _ProfileHubScreenState extends State<ProfileHubScreen> {
   bool _reelsFailed = false;
   int _reelOffset = 0;
   bool _hasMoreReels = true;
+  String _tab = 'posts';
+  List<Claim> _claims = const [];
+  bool _claimsLoading = false;
+  bool _claimsLoaded = false;
+  List<Reel> _apiReposts = const [];
+  bool _repostsLoading = false;
+  bool _repostsLoaded = false;
+  List<Reel> _apiBookmarks = const [];
+  bool _bookmarksLoading = false;
+  bool _bookmarksLoaded = false;
   final _scroll = ScrollController();
 
   @override
   void initState() {
     super.initState();
     _scroll.addListener(_onScroll);
+    SocialLocalStore.revision.addListener(_onLocalStoreChanged);
     unawaited(_loadProfile());
     unawaited(_loadReels());
   }
 
   @override
   void dispose() {
+    SocialLocalStore.revision.removeListener(_onLocalStoreChanged);
     _scroll.dispose();
     super.dispose();
+  }
+
+  void _onLocalStoreChanged() {
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _loadReposts() async {
+    if (_repostsLoading) return;
+    setState(() => _repostsLoading = true);
+    try {
+      final items = await Backend.myReposts();
+      if (!mounted) return;
+      setState(() {
+        _apiReposts = items;
+        _repostsLoading = false;
+        _repostsLoaded = true;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _repostsLoading = false;
+        _repostsLoaded = true;
+      });
+    }
+  }
+
+  Future<void> _loadBookmarks() async {
+    if (_bookmarksLoading) return;
+    setState(() => _bookmarksLoading = true);
+    try {
+      final items = await Backend.myBookmarks();
+      if (!mounted) return;
+      setState(() {
+        _apiBookmarks = items;
+        _bookmarksLoading = false;
+        _bookmarksLoaded = true;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _bookmarksLoading = false;
+        _bookmarksLoaded = true;
+      });
+    }
+  }
+
+  Future<void> _loadClaims() async {
+    if (_claimsLoading) return;
+    setState(() => _claimsLoading = true);
+    try {
+      final items = await Backend.myClaims();
+      if (!mounted) return;
+      setState(() {
+        _claims = items;
+        _claimsLoading = false;
+        _claimsLoaded = true;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _claimsLoading = false;
+        _claimsLoaded = true;
+      });
+    }
   }
 
   void _onScroll() {
@@ -158,68 +236,7 @@ class _ProfileHubScreenState extends State<ProfileHubScreen> {
     final initial = name.trim().isEmpty ? 'G' : name.trim()[0].toUpperCase();
 
     return Scaffold(
-      backgroundColor: AppColors.bg,
-      appBar: SocialAppBar(
-        title: 'Profile',
-        actions: [
-          IconButton(
-            key: const ValueKey('profile-edit'),
-            tooltip: 'Edit profile',
-            onPressed: _openEditSheet,
-            icon: const Icon(Icons.edit_outlined),
-          ),
-          IconButton(
-            tooltip: 'Share app',
-            onPressed: widget.onOpenShare,
-            icon: const Icon(Icons.share_outlined),
-          ),
-          AppMenuButton<String>(
-            key: const ValueKey('profile-menu'),
-            items: [
-              const AppMenuItem(
-                value: 'settings',
-                label: 'Settings',
-                icon: Icons.settings_outlined,
-              ),
-              const AppMenuItem(
-                value: 'keys',
-                label: 'Keys',
-                icon: Icons.key_outlined,
-              ),
-              const AppMenuItem(
-                value: 'wallet',
-                label: 'Wallet',
-                icon: Icons.account_balance_wallet_outlined,
-              ),
-              const AppMenuItem(
-                value: 'feedback',
-                label: 'Feedback',
-                icon: Icons.feedback_outlined,
-              ),
-              if (widget.isAdmin)
-                const AppMenuItem(
-                  value: 'admin',
-                  label: 'Admin',
-                  icon: Icons.admin_panel_settings_outlined,
-                ),
-            ],
-            onSelected: (value) {
-              switch (value) {
-                case 'settings':
-                  widget.onOpenSettings();
-                case 'keys':
-                  widget.onOpenKeys();
-                case 'wallet':
-                  widget.onOpenWallet();
-                case 'feedback':
-                  widget.onOpenFeedback();
-                case 'admin':
-                  widget.onOpenAdmin();
-              }
-            },
-          ),
-        ],
-      ),
+      backgroundColor: Colors.black,
       body: RefreshIndicator(
         color: AppColors.primary,
         backgroundColor: AppColors.surface,
@@ -234,34 +251,109 @@ class _ProfileHubScreenState extends State<ProfileHubScreen> {
           children: [
             _header(avatar, initial, profile?.coverUrl),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
+              padding: const EdgeInsets.fromLTRB(AppSpace.lg, 10, AppSpace.lg, 0),
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const SizedBox(height: 50),
-                  Text(
-                    name.isEmpty ? 'Ghosst member' : name,
-                    style: AppText.title.copyWith(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w700,
-                    ),
-                    textAlign: TextAlign.center,
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      SizedBox(
+                        width: 36,
+                        height: 36,
+                        child: OutlinedButton(
+                          onPressed: widget.onOpenKeys,
+                          style: OutlinedButton.styleFrom(
+                            padding: EdgeInsets.zero,
+                            side: const BorderSide(color: AppColors.border),
+                            shape: const CircleBorder(),
+                          ),
+                          child: const XIcon(
+                            XIconKind.key,
+                            size: 16,
+                            color: AppColors.text,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      SizedBox(
+                        height: 36,
+                        child: OutlinedButton(
+                          key: const ValueKey('profile-edit'),
+                          onPressed: _openEditSheet,
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: AppColors.text,
+                            side: const BorderSide(color: AppColors.border),
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(AppRadius.pill),
+                            ),
+                          ),
+                          child: const Text(
+                            'Edit profile',
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          name.isEmpty ? 'Ghosst member' : name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: AppColors.text,
+                            fontSize: 20,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.3,
+                          ),
+                        ),
+                      ),
+                      if (widget.isAdmin ||
+                          (profile?.isAdmin ?? false) ||
+                          (profile?.isModerator ?? false) ||
+                          (profile?.isVerified ?? false)) ...[
+                        const SizedBox(width: 5),
+                        Icon(
+                          Icons.verified_rounded,
+                          size: 18,
+                          color: (widget.isAdmin || (profile?.isAdmin ?? false))
+                              ? AppColors.gold
+                              : (profile?.isModerator ?? false)
+                              ? AppColors.green
+                              : AppColors.primary,
+                        ),
+                      ],
+                    ],
                   ),
                   if (username.isNotEmpty) ...[
                     const SizedBox(height: 2),
                     Text(
                       '@$username',
-                      style: AppText.caption.copyWith(color: AppColors.textDim),
-                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: AppColors.textDim,
+                        fontSize: 13.5,
+                      ),
                     ),
                   ],
-                  const SizedBox(height: AppSpace.sm),
+                  const SizedBox(height: 10),
                   Text(
                     key: const ValueKey('profile-bio'),
                     (profile?.bio ?? '').trim().isNotEmpty
                         ? (profile?.bio ?? '').trim()
-                        : 'Official drops, updates, and community reels.',
-                    style: AppText.caption,
-                    textAlign: TextAlign.center,
+                        : 'Official drops, updates, and community posts.',
+                    style: const TextStyle(
+                      color: AppColors.text,
+                      fontSize: 14,
+                      height: 1.4,
+                    ),
                   ),
                   if (_profileLoading) ...[
                     const SizedBox(height: AppSpace.sm),
@@ -269,63 +361,147 @@ class _ProfileHubScreenState extends State<ProfileHubScreen> {
                   ],
                   if (_profileFailed) ...[
                     const SizedBox(height: AppSpace.sm),
-                    const Text(
-                      'Could not load profile',
-                      style: AppText.caption,
-                      textAlign: TextAlign.center,
-                    ),
-                    TextButton(
-                      onPressed: _loadProfile,
-                      child: const Text('Retry'),
+                    Row(
+                      children: [
+                        const Text(
+                          'Could not load profile',
+                          style: AppText.caption,
+                        ),
+                        const SizedBox(width: 8),
+                        TextButton(
+                          onPressed: _loadProfile,
+                          child: const Text('Retry'),
+                        ),
+                      ],
                     ),
                   ],
-                  const SizedBox(height: AppSpace.lg),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  const SizedBox(height: 14),
+                  Wrap(
+                    spacing: 16,
+                    runSpacing: 6,
                     children: [
-                      Expanded(
-                        child: _stat(
-                          'Following',
-                          profile?.followingCount ?? 0,
-                          onTap: () => _openSocialList(SocialListDirection.following),
-                        ),
+                      _stat(
+                        'Following',
+                        profile?.followingCount ?? 0,
+                        onTap: () =>
+                            _openSocialList(SocialListDirection.following),
                       ),
-                      Expanded(
-                        child: _stat(
-                          'Followers',
-                          profile?.followerCount ?? 0,
-                          onTap: () => _openSocialList(SocialListDirection.followers),
-                        ),
+                      _stat(
+                        'Followers',
+                        profile?.followerCount ?? 0,
+                        onTap: () =>
+                            _openSocialList(SocialListDirection.followers),
                       ),
-                      Expanded(
-                        child: _stat('Reels', profile?.reelCount ?? _reels.length),
-                      ),
-                      Expanded(
-                        child: _stat('Likes', profile?.likeCount ?? 0),
-                      ),
+                      _stat('Posts', profile?.reelCount ?? _reels.length),
+                      _stat('Likes', profile?.likeCount ?? 0),
                     ],
                   ),
-                  const SizedBox(height: AppSpace.md),
-                  const Text(
-                    'Posts',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Container(
-                    key: const ValueKey('profile-posts-indicator'),
-                    width: 24,
-                    height: 2,
-                    color: AppColors.tiktokCoral,
-                  ),
-                  const SizedBox(height: AppSpace.sm),
+                  const SizedBox(height: 14),
                 ],
               ),
             ),
-            if (_reelsLoading && _reels.isEmpty)
+            Container(
+              decoration: const BoxDecoration(
+                border: Border(
+                  top: BorderSide(color: AppColors.border),
+                  bottom: BorderSide(color: AppColors.border),
+                ),
+              ),
+              child: Row(
+                children: [
+                  for (final (id, label) in const [
+                    ('posts', 'Posts'),
+                    ('reposts', 'Reposts'),
+                    ('bookmarks', 'Bookmarks'),
+                    ('claimed', 'Claimed'),
+                  ])
+                    Expanded(
+                      child: InkWell(
+                        onTap: () {
+                          setState(() => _tab = id);
+                          if (id == 'reposts' && !_repostsLoaded) {
+                            unawaited(_loadReposts());
+                          }
+                          if (id == 'bookmarks' && !_bookmarksLoaded) {
+                            unawaited(_loadBookmarks());
+                          }
+                          if (id == 'claimed' && !_claimsLoaded) {
+                            unawaited(_loadClaims());
+                          }
+                        },
+                        child: SizedBox(
+                          height: 44,
+                          child: Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              Text(
+                                label,
+                                style: TextStyle(
+                                  color: _tab == id
+                                      ? AppColors.text
+                                      : AppColors.textDim,
+                                  fontSize: 13,
+                                  fontWeight: _tab == id
+                                      ? FontWeight.w800
+                                      : FontWeight.w600,
+                                ),
+                              ),
+                              if (_tab == id)
+                                Positioned(
+                                  bottom: 0,
+                                  child: Container(
+                                    key: id == 'posts'
+                                        ? const ValueKey(
+                                            'profile-posts-indicator',
+                                          )
+                                        : null,
+                                    width: 48,
+                                    height: 3,
+                                    decoration: BoxDecoration(
+                                      color: AppColors.primary,
+                                      borderRadius: BorderRadius.circular(
+                                        AppRadius.pill,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            if (_tab == 'reposts')
+              _repostsLoading && _apiReposts.isEmpty
+                  ? const Padding(
+                      padding: EdgeInsets.all(AppSpace.xl),
+                      child: Center(child: CircularProgressIndicator()),
+                    )
+                  : _localReelsSection(
+                      _apiReposts.isNotEmpty
+                          ? _apiReposts
+                          : SocialLocalStore.reposts,
+                      emptyTitle: 'No reposts yet',
+                      emptyMessage: 'Posts you repost will appear here.',
+                    )
+            else if (_tab == 'bookmarks')
+              _bookmarksLoading && _apiBookmarks.isEmpty
+                  ? const Padding(
+                      padding: EdgeInsets.all(AppSpace.xl),
+                      child: Center(child: CircularProgressIndicator()),
+                    )
+                  : _localReelsSection(
+                      _apiBookmarks.isNotEmpty
+                          ? _apiBookmarks
+                          : SocialLocalStore.bookmarks,
+                      emptyTitle: 'No bookmarks yet',
+                      emptyMessage: 'Save posts to find them easily here.',
+                    )
+            else if (_tab == 'claimed')
+              _claimedSection()
+            else if (_reelsLoading && _reels.isEmpty)
               const LinearProgressIndicator()
             else if (_reelsFailed && _reels.isEmpty)
               EmptyState(
@@ -437,32 +613,98 @@ class _ProfileHubScreenState extends State<ProfileHubScreen> {
     }
   }
 
+  Widget _headerIconBtn({
+    required IconData icon,
+    required String tooltip,
+    required VoidCallback onTap,
+    Key? key,
+  }) => Material(
+    key: key,
+    color: Colors.black.withValues(alpha: 0.55),
+    shape: const CircleBorder(),
+    child: InkWell(
+      customBorder: const CircleBorder(),
+      onTap: onTap,
+      child: Tooltip(
+        message: tooltip,
+        child: SizedBox(
+          width: 34,
+          height: 34,
+          child: Icon(icon, size: 18, color: Colors.white),
+        ),
+      ),
+    ),
+  );
+
   Widget _header(String? avatar, String initial, String? coverUrl) => Stack(
     clipBehavior: Clip.none,
     children: [
       Container(
         key: const ValueKey('profile-tiktok-header'),
         width: double.infinity,
-        height: 120,
-        color: Colors.black,
-        child: Container(
-          key: const ValueKey('profile-cover-band'),
-          child: coverUrl == null || coverUrl.isEmpty
-              ? null
-              : CachedNetworkImage(
-                  imageUrl: coverUrl,
-                  fit: BoxFit.cover,
-                  errorWidget: (_, _, _) => const SizedBox.shrink(),
+        height: 148,
+        color: AppColors.surface,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Container(
+              key: const ValueKey('profile-cover-band'),
+              child: coverUrl == null || coverUrl.isEmpty
+                  ? null
+                  : CachedNetworkImage(
+                      imageUrl: coverUrl,
+                      fit: BoxFit.cover,
+                      errorWidget: (_, _, _) => const SizedBox.shrink(),
+                    ),
+            ),
+            SafeArea(
+              bottom: false,
+              child: Align(
+                alignment: Alignment.topRight,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 8, right: AppSpace.lg),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (widget.isAdmin) ...[
+                        _headerIconBtn(
+                          icon: Icons.admin_panel_settings_outlined,
+                          tooltip: 'Admin',
+                          onTap: widget.onOpenAdmin,
+                        ),
+                        const SizedBox(width: 8),
+                      ],
+                      _headerIconBtn(
+                        icon: Icons.share_outlined,
+                        tooltip: 'Share app',
+                        onTap: widget.onOpenShare,
+                      ),
+                      const SizedBox(width: 8),
+                      _headerIconBtn(
+                        key: const ValueKey('profile-menu'),
+                        icon: Icons.settings_outlined,
+                        tooltip: 'Settings',
+                        onTap: widget.onOpenSettings,
+                      ),
+                    ],
+                  ),
                 ),
+              ),
+            ),
+          ],
         ),
       ),
       Positioned(
-        left: 0,
-        right: 0,
+        left: AppSpace.lg,
         bottom: -38,
-        child: Center(
+        child: Container(
+          padding: const EdgeInsets.all(4),
+          decoration: const BoxDecoration(
+            color: Colors.black,
+            shape: BoxShape.circle,
+          ),
           child: CircleAvatar(
-            radius: 42,
+            radius: 36,
             backgroundColor: AppColors.surfaceHigh,
             backgroundImage: avatar == null || avatar.isEmpty
                 ? null
@@ -490,21 +732,175 @@ class _ProfileHubScreenState extends State<ProfileHubScreen> {
     );
   }
 
+  Widget _localReelsSection(
+    List<Reel> items, {
+    required String emptyTitle,
+    required String emptyMessage,
+  }) {
+    if (items.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 40),
+        child: EmptyState(
+          icon: Icons.bookmark_border_rounded,
+          title: emptyTitle,
+          message: emptyMessage,
+        ),
+      );
+    }
+    return GridView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 3,
+        mainAxisSpacing: 2,
+        crossAxisSpacing: 2,
+        childAspectRatio: 0.75,
+      ),
+      itemCount: items.length,
+      itemBuilder: (context, index) {
+        final reel = items[index];
+        final imageUrl =
+            reel.posterUrl ??
+            (reel.images.isEmpty ? '' : reel.images.first.url);
+        return InkWell(
+          onTap: widget.onOpenReel == null
+              ? null
+              : () => widget.onOpenReel!(reel),
+          child: imageUrl.isEmpty
+              ? Container(
+                  color: AppColors.surface,
+                  padding: const EdgeInsets.all(8),
+                  child: Center(
+                    child: Text(
+                      reel.caption,
+                      maxLines: 4,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: AppColors.text,
+                        fontSize: 11.5,
+                      ),
+                    ),
+                  ),
+                )
+              : CachedNetworkImage(imageUrl: imageUrl, fit: BoxFit.cover),
+        );
+      },
+    );
+  }
+
+  Widget _claimedSection() {
+    if (_claimsLoading && _claims.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.all(AppSpace.xl),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+    if (_claims.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 40),
+        child: EmptyState(
+          icon: Icons.vpn_key_outlined,
+          title: 'No claimed items yet',
+          message: 'Keys and APKs you claim from the Shop appear here.',
+        ),
+      );
+    }
+    return Column(
+      children: [
+        for (final claim in _claims)
+          Material(
+            color: Colors.black,
+            child: InkWell(
+              onTap: widget.onOpenKeys,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpace.lg,
+                  vertical: 12,
+                ),
+                decoration: const BoxDecoration(
+                  border: Border(bottom: BorderSide(color: AppColors.border)),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        color: AppColors.surface,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: AppColors.border),
+                      ),
+                      child: const Center(
+                        child: XIcon(
+                          XIconKind.key,
+                          size: 18,
+                          color: AppColors.primary,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            claim.productName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: AppColors.text,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            claim.downloadUrl.isEmpty
+                                ? 'License Key'
+                                : 'APK / File',
+                            style: const TextStyle(
+                              color: AppColors.textDim,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Icon(
+                      Icons.chevron_right_rounded,
+                      color: AppColors.textDim,
+                      size: 20,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
   Widget _stat(String label, int value, {VoidCallback? onTap}) {
-    final child = Column(
+    final child = Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
         Text(
           groupDigits(value),
-          style: AppText.title.copyWith(
-            color: Colors.white,
-            fontWeight: FontWeight.w700,
+          style: const TextStyle(
+            color: AppColors.text,
+            fontSize: 14,
+            fontWeight: FontWeight.w800,
           ),
         ),
-        Text(label, style: AppText.caption.copyWith(color: AppColors.textDim)),
+        const SizedBox(width: 4),
+        Text(
+          label,
+          style: const TextStyle(color: AppColors.textDim, fontSize: 13.5),
+        ),
       ],
     );
     if (onTap == null) return child;
-    return InkWell(onTap: onTap, child: child);
+    return GestureDetector(onTap: onTap, child: child);
   }
 }
 

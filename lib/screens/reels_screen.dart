@@ -5,11 +5,14 @@ import 'package:flutter/material.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../app_dialogs.dart';
 import '../api/api_exception.dart';
 import '../services/ad_service.dart';
+import '../services/social_local_store.dart';
 import '../services/worker_backend.dart';
 import '../services/youtube.dart';
 import '../theme.dart';
+import '../x_icons.dart';
 import 'direct_chat_screen.dart' show ReportContent;
 import 'reel_comments_screen.dart';
 import 'tutorials_screen.dart' show TutorialDetailScreen, TutorialThumb;
@@ -118,6 +121,9 @@ class ReelsScreen extends StatefulWidget {
     this.refreshToken = 0,
     this.coins = 0,
     this.onOpenWallet,
+    this.userAvatarUrl,
+    this.userDisplayName = '',
+    this.onOpenMyProfile,
     this.onOpenTutorials,
     this.onOpenFeedback,
     this.loadTutorials,
@@ -147,6 +153,9 @@ class ReelsScreen extends StatefulWidget {
   final int refreshToken;
   final int coins;
   final VoidCallback? onOpenWallet;
+  final String? userAvatarUrl;
+  final String userDisplayName;
+  final VoidCallback? onOpenMyProfile;
   final VoidCallback? onOpenTutorials;
   final VoidCallback? onOpenFeedback;
   final Future<List<Tutorial>> Function()? loadTutorials;
@@ -176,6 +185,8 @@ class _ReelsScreenState extends State<ReelsScreen> {
   final Map<String, bool> _liked = {};
   final Map<String, int> _likeCounts = {};
   final Set<String> _liking = {};
+  final Set<String> _reposted = {};
+  final Set<String> _bookmarked = {};
   final Map<String, bool> _following = {};
   final Set<String> _followingBusy = {};
   final ScrollController _feedScroll = ScrollController();
@@ -223,6 +234,9 @@ class _ReelsScreenState extends State<ReelsScreen> {
   @override
   void didUpdateWidget(covariant ReelsScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.noAds != widget.noAds || oldWidget.active != widget.active) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _rebuildEntries());
+    }
     if (!oldWidget.active && widget.active && _reels.isEmpty && !_loading) {
       unawaited(_load(reset: true));
     }
@@ -455,25 +469,24 @@ class _ReelsScreenState extends State<ReelsScreen> {
     }
   }
 
-  Future<void> _openComments(Reel reel) => showModalBottomSheet<void>(
-    context: context,
-    backgroundColor: Colors.transparent,
-    isScrollControlled: true,
-    constraints: BoxConstraints(
-      maxHeight: MediaQuery.sizeOf(context).height * 0.82,
-    ),
-    builder: (_) => ReelCommentsScreen(
-      reelId: reel.id,
-      load: (offset) => (widget.loadComments ?? Backend.reelComments)(
-        reel.id,
-        offset: offset,
+  Future<void> _openComments(Reel reel) => Navigator.of(context).push<void>(
+    MaterialPageRoute<void>(
+      builder: (_) => ReelCommentsScreen(
+        reelId: reel.id,
+        post: reel,
+        userAvatarUrl: widget.userAvatarUrl,
+        userDisplayName: widget.userDisplayName,
+        load: (offset) => (widget.loadComments ?? Backend.reelComments)(
+          reel.id,
+          offset: offset,
+        ),
+        submit: (text) =>
+            (widget.submitComment ?? Backend.postReelComment)(reel.id, text),
+        submitReply: (parentId, text) => widget.submitComment != null
+            ? widget.submitComment!(reel.id, text)
+            : Backend.postReelComment(reel.id, text, parentId: parentId),
+        onOpenProfile: widget.onOpenProfile,
       ),
-      submit: (text) =>
-          (widget.submitComment ?? Backend.postReelComment)(reel.id, text),
-      submitReply: (parentId, text) => widget.submitComment != null
-          ? widget.submitComment!(reel.id, text)
-          : Backend.postReelComment(reel.id, text, parentId: parentId),
-      onOpenProfile: widget.onOpenProfile,
     ),
   );
 
@@ -538,7 +551,7 @@ class _ReelsScreenState extends State<ReelsScreen> {
               left: 0,
               right: 0,
               child: SizedBox(
-                height: kTouchMin + AppSpace.xl,
+                height: kTouchMin + AppSpace.xl + 40,
                 child: Stack(
                   children: [
                     const Positioned.fill(
@@ -546,15 +559,9 @@ class _ReelsScreenState extends State<ReelsScreen> {
                         child: DecoratedBox(
                           key: ValueKey('reels-top-scrim'),
                           decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: [
-                                Colors.black54,
-                                Colors.black26,
-                                Colors.transparent,
-                              ],
-                              stops: [0, 0.55, 1],
+                            color: Colors.black,
+                            border: Border(
+                              bottom: BorderSide(color: AppColors.border),
                             ),
                           ),
                         ),
@@ -562,97 +569,108 @@ class _ReelsScreenState extends State<ReelsScreen> {
                     ),
                     SafeArea(
                       bottom: false,
-                      child: SizedBox(
-                        height: kTouchMin + AppSpace.md,
-                        child: Stack(
-                          children: [
-                            Positioned(
-                              left: AppSpace.sm,
-                              right: widget.onOpenSearch != null
-                                  ? kTouchMin + AppSpace.sm
-                                  : AppSpace.sm,
-                              top: 0,
-                              bottom: 0,
-                              child: Align(
-                                alignment: Alignment.centerLeft,
-                                child: SizedBox(
-                                  height: kTouchMin,
-                                  child: SingleChildScrollView(
-                                    key: const ValueKey('reels-tabs-scroll'),
-                                    scrollDirection: Axis.horizontal,
-                                    physics:
-                                        const AlwaysScrollableScrollPhysics(),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        _FeedTab(
-                                          feedKey: 'for-you',
-                                          label: 'For You',
-                                          showChevron: true,
-                                          selected: _section == 'for-you',
-                                          onTap: () {
-                                            if (_section == 'for-you') return;
-                                            setState(() {
-                                              _section = 'for-you';
-                                              _feed = 'for-you';
-                                            });
-                                            unawaited(_load(reset: true));
-                                          },
-                                        ),
-                                        _FeedTab(
-                                          feedKey: 'following',
-                                          label: 'Following',
-                                          selected: _section == 'following',
-                                          onTap: () {
-                                            if (_section == 'following') {
-                                              return;
-                                            }
-                                            setState(() {
-                                              _section = 'following';
-                                              _feed = 'following';
-                                            });
-                                            unawaited(_load(reset: true));
-                                          },
-                                        ),
-                                        _FeedTab(
-                                          feedKey: 'tutorials',
-                                          label: 'Tutorials',
-                                          selected: _section == 'tutorials',
-                                          onTap: () =>
-                                              _switchSection('tutorials'),
-                                        ),
-                                        _FeedTab(
-                                          feedKey: 'feedback',
-                                          label: 'Feedback',
-                                          selected: _section == 'feedback',
-                                          onTap: () =>
-                                              _switchSection('feedback'),
-                                        ),
-                                      ],
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          SizedBox(
+                            height: 40,
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: AppSpace.md,
+                              ),
+                              child: Row(
+                                children: [
+                                  GestureDetector(
+                                    onTap: widget.onOpenMyProfile,
+                                    child: CircleAvatar(
+                                      radius: 14,
+                                      backgroundColor: AppColors.surface,
+                                      backgroundImage:
+                                          widget.userAvatarUrl != null &&
+                                              widget.userAvatarUrl!.isNotEmpty
+                                          ? CachedNetworkImageProvider(
+                                              widget.userAvatarUrl!,
+                                            )
+                                          : null,
+                                      child:
+                                          widget.userAvatarUrl == null ||
+                                              widget.userAvatarUrl!.isEmpty
+                                          ? Text(
+                                              widget.userDisplayName.isNotEmpty
+                                                  ? widget.userDisplayName[0]
+                                                        .toUpperCase()
+                                                  : 'G',
+                                              style: AppText.caption.copyWith(
+                                                color: AppColors.text,
+                                                fontWeight: FontWeight.w800,
+                                                fontSize: 12,
+                                              ),
+                                            )
+                                          : null,
                                     ),
                                   ),
-                                ),
+                                  const Expanded(
+                                    child: Text(
+                                      'GHOSST',
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(
+                                        color: AppColors.text,
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w900,
+                                        letterSpacing: 1.2,
+                                      ),
+                                    ),
+                                  ),
+                                  CoinPill(
+                                    coins: widget.coins,
+                                    compact: true,
+                                    onTap: widget.onOpenWallet,
+                                  ),
+                                ],
                               ),
                             ),
-                            if (widget.onOpenSearch != null)
-                              Positioned(
-                                right: AppSpace.sm,
-                                top: 0,
-                                child: SizedBox(
-                                  height: kTouchMin,
-                                  child: IconButton(
-                                    key: const ValueKey('reels-search'),
-                                    tooltip: 'Search',
-                                    icon: const Icon(
-                                      Icons.search,
-                                      color: Colors.white,
-                                    ),
-                                    onPressed: widget.onOpenSearch,
+                          ),
+                          SizedBox(
+                            height: kTouchMin,
+                            child: Row(
+                              key: const ValueKey('reels-tabs-scroll'),
+                              children: [
+                                Expanded(
+                                  child: _FeedTab(
+                                    feedKey: 'for-you',
+                                    label: 'For You',
+                                    selected: _section == 'for-you',
+                                    onTap: () {
+                                      if (_section == 'for-you') return;
+                                      setState(() {
+                                        _section = 'for-you';
+                                        _feed = 'for-you';
+                                      });
+                                      unawaited(_load(reset: true));
+                                    },
                                   ),
                                 ),
-                              ),
-                          ],
-                        ),
+                                Expanded(
+                                  child: _FeedTab(
+                                    feedKey: 'following',
+                                    label: 'Following',
+                                    selected: _section == 'following',
+                                    onTap: () {
+                                      if (_section == 'following') {
+                                        return;
+                                      }
+                                      setState(() {
+                                        _section = 'following';
+                                        _feed = 'following';
+                                      });
+                                      unawaited(_load(reset: true));
+                                    },
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
@@ -712,7 +730,7 @@ class _ReelsScreenState extends State<ReelsScreen> {
       return ListView.separated(
         padding: const EdgeInsets.fromLTRB(
           AppSpace.lg,
-          72,
+          116,
           AppSpace.lg,
           AppSpace.lg,
         ),
@@ -783,7 +801,7 @@ class _ReelsScreenState extends State<ReelsScreen> {
     return ListView.separated(
       padding: const EdgeInsets.fromLTRB(
         AppSpace.lg,
-        76,
+        116,
         AppSpace.lg,
         AppSpace.xxl,
       ),
@@ -830,7 +848,7 @@ class _ReelsScreenState extends State<ReelsScreen> {
       controller: _feedScroll,
       padding: const EdgeInsets.fromLTRB(
         AppSpace.lg,
-        76,
+        116,
         AppSpace.lg,
         AppSpace.xxl,
       ),
@@ -851,6 +869,45 @@ class _ReelsScreenState extends State<ReelsScreen> {
           liked: _liked[reel.id] ?? reel.isLiked,
           likeCount: _likeCounts[reel.id] ?? reel.likeCount,
           following: _following[reel.id] ?? reel.isFollowing,
+          reposted: SocialLocalStore.isReposted(reel.id),
+          bookmarked: SocialLocalStore.isBookmarked(reel.id),
+          onRepost: () {
+            final added = SocialLocalStore.toggleRepost(reel);
+            setState(() {
+              if (added) {
+                _reposted.add(reel.id);
+              } else {
+                _reposted.remove(reel.id);
+              }
+            });
+            unawaited(
+              Backend.toggleRepost(reel.id).catchError((Object _) => (
+                reposted: added,
+                repostCount: added ? 1 : 0,
+              )),
+            );
+          },
+          onBookmark: () {
+            final added = SocialLocalStore.toggleBookmark(reel);
+            setState(() {
+              if (added) {
+                _bookmarked.add(reel.id);
+              } else {
+                _bookmarked.remove(reel.id);
+              }
+            });
+            unawaited(
+              Backend.toggleBookmark(reel.id).catchError((Object _) => added),
+            );
+            showAppToast(
+              context,
+              added ? 'Added to Bookmarks' : 'Removed from Bookmarks',
+              kind: AppDialogKind.confirm,
+              icon: XIconKind.bookmark,
+              actionLabel: added ? 'View' : null,
+              onAction: added ? widget.onOpenMyProfile : null,
+            );
+          },
           onLike: () => unawaited(_toggleLike(reel)),
           onFollow: () => unawaited(_toggleFollow(reel)),
           onComments: () => unawaited(_openComments(reel)),
@@ -966,8 +1023,13 @@ class _PostCarouselState extends State<_PostCarousel> {
   Widget build(BuildContext context) {
     final reel = widget.reel;
     final images = reel.images;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(AppRadius.card),
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(15),
       child: Semantics(
         key: ValueKey('reel-image-open-${reel.id}'),
         button: true,
@@ -1031,6 +1093,7 @@ class _PostCarouselState extends State<_PostCarousel> {
           ),
         ),
       ),
+    ),
     );
   }
 }
@@ -1112,6 +1175,10 @@ class _PostCard extends StatelessWidget {
     required this.liked,
     required this.likeCount,
     required this.following,
+    this.reposted = false,
+    this.bookmarked = false,
+    this.onRepost,
+    this.onBookmark,
     required this.onLike,
     required this.onFollow,
     required this.onComments,
@@ -1124,6 +1191,10 @@ class _PostCard extends StatelessWidget {
   final bool liked;
   final int likeCount;
   final bool following;
+  final bool reposted;
+  final bool bookmarked;
+  final VoidCallback? onRepost;
+  final VoidCallback? onBookmark;
   final VoidCallback onLike;
   final VoidCallback onFollow;
   final VoidCallback onComments;
@@ -1135,9 +1206,12 @@ class _PostCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final creator = reel.creator;
     final images = reel.images;
-    return Padding(
+    return Container(
       key: ValueKey('reel-post-${reel.id}'),
-      padding: const EdgeInsets.symmetric(vertical: AppSpace.sm),
+      padding: const EdgeInsets.symmetric(vertical: AppSpace.md),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: AppColors.border)),
+      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1173,14 +1247,15 @@ class _PostCard extends StatelessWidget {
                           key: ValueKey('reel-follow-badge-${reel.id}'),
                           width: 18,
                           height: 18,
-                          decoration: const BoxDecoration(
+                          decoration: BoxDecoration(
                             color: AppColors.primary,
                             shape: BoxShape.circle,
+                            border: Border.all(color: Colors.black, width: 1.5),
                           ),
                           child: const Icon(
-                            Icons.add,
-                            size: 12,
-                            color: Colors.black,
+                            Icons.add_rounded,
+                            size: 11,
+                            color: Colors.white,
                           ),
                         ),
                       ),
@@ -1196,7 +1271,7 @@ class _PostCard extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Expanded(
+                    Flexible(
                       child: Text(
                         creator.displayName,
                         maxLines: 1,
@@ -1209,18 +1284,23 @@ class _PostCard extends StatelessWidget {
                     ),
                     if (creator.isAdmin || creator.isModerator || creator.isVerified)
                       Padding(
-                        padding: const EdgeInsets.only(right: AppSpace.xs),
+                        padding: const EdgeInsets.only(left: 4),
                         child: Icon(
                           Icons.verified,
-                          size: 14,
-                          color: creator.isVerified
-                              ? AppColors.green
-                              : AppColors.cyan,
+                          size: 15,
+                          color: (creator.isAdmin || creator.isModerator)
+                              ? AppColors.gold
+                              : AppColors.primary,
                         ),
                       ),
-                    Text(
-                      '@${creator.username}',
-                      style: AppText.caption.copyWith(color: AppColors.textDim),
+                    const SizedBox(width: 5),
+                    Flexible(
+                      child: Text(
+                        '@${creator.username}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppText.caption.copyWith(color: AppColors.textDim),
+                      ),
                     ),
                   ],
                 ),
@@ -1237,37 +1317,52 @@ class _PostCard extends StatelessWidget {
                 ],
                 const SizedBox(height: AppSpace.xs),
                 Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    _action(
+                    _xAction(
                       key: ValueKey('reel-comments-${reel.id}'),
-                      icon: Icons.chat_bubble_outline,
+                      kind: XIconKind.reply,
                       label: _compactCount(reel.commentCount),
                       onTap: onComments,
                     ),
-                    const SizedBox(width: AppSpace.lg),
-                    _action(
+                    _xAction(
+                      key: ValueKey('reel-repost-${reel.id}'),
+                      kind: XIconKind.repost,
+                      label: reposted ? '1' : '',
+                      color: reposted ? AppColors.green : AppColors.textDim,
+                      onTap: onRepost ?? () {},
+                    ),
+                    _xAction(
                       key: ValueKey('reel-like-${reel.id}'),
-                      icon: liked ? Icons.favorite : Icons.favorite_border,
+                      kind: XIconKind.heart,
+                      filled: liked,
                       label: _compactCount(likeCount),
-                      color: liked ? AppColors.red : AppColors.textDim,
+                      color: liked
+                          ? const Color(0xFFF91880)
+                          : AppColors.textDim,
                       onTap: onLike,
                     ),
-                    const SizedBox(width: AppSpace.lg),
+                    _xAction(
+                      key: ValueKey('reel-bookmark-${reel.id}'),
+                      kind: XIconKind.bookmark,
+                      filled: bookmarked,
+                      label: '',
+                      color: bookmarked ? AppColors.primary : AppColors.textDim,
+                      onTap: onBookmark ?? () {},
+                    ),
                     _action(
                       key: ValueKey('reel-report-${reel.id}'),
                       icon: Icons.flag_outlined,
                       label: '',
                       onTap: onReport,
                     ),
-                    if (reel.isMine) ...[
-                      const SizedBox(width: AppSpace.lg),
+                    if (reel.isMine)
                       _action(
                         key: ValueKey('reel-delete-${reel.id}'),
                         icon: Icons.delete_outline,
                         label: '',
                         onTap: onDelete,
                       ),
-                    ],
                   ],
                 ),
               ],
@@ -1277,6 +1372,34 @@ class _PostCard extends StatelessWidget {
       ),
     );
   }
+
+  Widget _xAction({
+    required Key key,
+    required XIconKind kind,
+    required String label,
+    required VoidCallback onTap,
+    Color color = AppColors.textDim,
+    bool filled = false,
+  }) => Semantics(
+    key: key,
+    button: true,
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: SizedBox(
+        height: 48,
+        child: Row(
+          children: [
+            XIcon(kind, size: 17, color: color, filled: filled),
+            if (label.isNotEmpty) ...[
+              const SizedBox(width: AppSpace.xs),
+              Text(label, style: AppText.caption.copyWith(color: color)),
+            ],
+          ],
+        ),
+      ),
+    ),
+  );
 
   Widget _action({
     required Key key,
@@ -1336,52 +1459,35 @@ class _FeedTab extends StatelessWidget {
     child: GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: AppSpace.md),
-        child: SizedBox(
-          height: kTouchMin,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppText.subtitle.copyWith(
-                      fontSize: 15,
-                      fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-                      color: selected ? Colors.white : AppColors.textDim,
-                    ),
-                  ),
-                  if (showChevron) ...[
-                    const SizedBox(width: 2),
-                    Icon(
-                      Icons.keyboard_arrow_down,
-                      size: 16,
-                      color: selected ? Colors.white : AppColors.textDim,
-                    ),
-                  ],
-                ],
+      child: SizedBox(
+        height: kTouchMin,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppText.subtitle.copyWith(
+                fontSize: 14,
+                fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                color: selected ? Colors.white : AppColors.textDim,
               ),
-              const SizedBox(height: AppSpace.xs),
-              if (selected)
-                Container(
+            ),
+            if (selected)
+              Positioned(
+                bottom: 0,
+                child: Container(
                   key: ValueKey('reel-feed-underline-$feedKey'),
-                  width: 36,
+                  width: 56,
                   height: 3,
                   decoration: BoxDecoration(
                     color: AppColors.primary,
-                    borderRadius: BorderRadius.circular(2),
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
                   ),
-                )
-              else
-                const SizedBox(width: 36, height: 3),
-            ],
-          ),
+                ),
+              ),
+          ],
         ),
       ),
     ),

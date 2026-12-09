@@ -76,14 +76,18 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Ghosst',
-      debugShowCheckedModeBanner: false,
-      // Dark-only by brand intent (dark-neon OLED); darkTheme pins the same
-      // theme so system light mode never flashes a light UI.
-      theme: AppTheme.dark,
-      darkTheme: AppTheme.dark,
-      themeMode: ThemeMode.dark,
+    return ValueListenableBuilder<AppAppearance>(
+      valueListenable: AppThemeController.current,
+      builder: (context, appearance, _) {
+        final theme = AppTheme.forAppearance(appearance);
+        return MaterialApp(
+          title: 'Ghosst',
+          debugShowCheckedModeBanner: false,
+          theme: theme,
+          darkTheme: theme,
+          themeMode: appearance == AppAppearance.light
+              ? ThemeMode.light
+              : ThemeMode.dark,
       // Fixed, pointer-events-none film grain over the whole app.
       // Clamp text scaling so fixed chrome (nav bar, app bar) can't be
       // pushed past its layout at extreme system text sizes.
@@ -104,7 +108,9 @@ class MyApp extends StatelessWidget {
           ),
         );
       },
-      home: Scaffold(backgroundColor: AppColors.bg, body: const _AppEntry()),
+          home: const Scaffold(body: _AppEntry()),
+        );
+      },
     );
   }
 }
@@ -595,7 +601,7 @@ class _HomeShellState extends State<HomeShell> {
       request: const AdRequest(),
       listener: BannerAdListener(
         onAdLoaded: (_) {
-          if (mounted) {
+          if (mounted && !_noAds) {
             _bannerRetryAttempts = 0;
             setState(() => _banner = ad);
           } else {
@@ -720,107 +726,167 @@ class _HomeShellState extends State<HomeShell> {
         if (!mounted) return;
         showDialog<void>(
           context: context,
-          builder: (ctx) => AlertDialog(
-            title: const Text('Frustrated with ads?'),
-            content: const Text(
-              'Try the No Ads subscription — remove all ads and get daily '
-              'coins automatically. Plans start at ₱199.',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx),
-                child: const Text('Maybe later'),
-              ),
-              FilledButton(
-                onPressed: () {
-                  Navigator.pop(ctx);
-                  _openSubscription();
-                },
-                child: const Text('Try No Ads'),
-              ),
-            ],
-          ),
-        );
-      });
-    }
-    if (!_communityPromoShown && mounted) {
-      _communityPromoShown = true;
-      Future.delayed(const Duration(seconds: 4), () {
-        if (!mounted) return;
-        showDialog<void>(
-          context: context,
-          barrierDismissible: true,
           builder: (ctx) => Dialog(
             backgroundColor: AppColors.surface,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
-              child: Padding(
-                padding: const EdgeInsets.all(AppSpace.lg),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    // Header
-                    Row(
+            surfaceTintColor: Colors.transparent,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(22),
+              side: const BorderSide(color: AppColors.border),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(22, 24, 22, 18),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 52,
+                    height: 52,
+                    decoration: BoxDecoration(
+                      color: AppColors.gold.withValues(alpha: 0.14),
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: AppColors.gold.withValues(alpha: 0.35),
+                      ),
+                    ),
+                    child: const Icon(
+                      Icons.workspace_premium_rounded,
+                      color: AppColors.gold,
+                      size: 28,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.gold.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(AppRadius.pill),
+                    ),
+                    child: const Text(
+                      'GHOSST PREMIUM',
+                      style: TextStyle(
+                        color: AppColors.gold,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.8,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  const Text(
+                    'Frustrated with ads?',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: AppColors.text,
+                      fontSize: 19,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Remove all ads across the app and get automatic daily coins. Plans start at ₱199.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: AppColors.textDim,
+                      fontSize: 13.5,
+                      height: 1.45,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Colors.black,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: AppColors.border),
+                    ),
+                    child: const Column(
                       children: [
-                        Container(
-                          width: 40,
-                          height: 40,
-                          decoration: BoxDecoration(
-                            color: AppColors.primary.withValues(alpha: 0.15),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: const Icon(Icons.campaign, color: AppColors.cyan),
-                        ),
-                        const SizedBox(width: AppSpace.sm),
-                        const Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text('Stay Connected', style: AppText.subtitle),
-                              Text(
-                                'Join our official channels & socials',
-                                style: AppText.caption,
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.check_circle_rounded,
+                              size: 16,
+                              color: AppColors.green,
+                            ),
+                            SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'Zero banner & interstitial ads',
+                                style: TextStyle(
+                                  color: AppColors.text,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
-                        IconButton(
-                          icon: const Icon(Icons.close),
-                          onPressed: () => Navigator.pop(ctx),
+                        SizedBox(height: 8),
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.check_circle_rounded,
+                              size: 16,
+                              color: AppColors.green,
+                            ),
+                            SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'Automatic daily coin drops',
+                                style: TextStyle(
+                                  color: AppColors.text,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
-                    const SizedBox(height: AppSpace.md),
-                    // Telegram channels
-                    Text('Telegram Channels', style: AppText.label),
-                    const SizedBox(height: AppSpace.xs),
-                    _socialTile(ctx, Icons.star, 'Main Channel', 'Announcements & updates', 'https://t.me/GHOSTSPREMIUM', highlight: true),
-                    _socialTile(ctx, Icons.sports_esports, 'Bloodstrike Channel', 'Bloodstrike updates & mods', 'https://t.me/GHOSSTBSCHANNEL'),
-                    _socialTile(ctx, Icons.people, 'Community Channel', 'Join the community', 'https://t.me/GHOSTSPREMIUMm'),
-                    _socialTile(ctx, Icons.person, 'Account for Sale', 'Premium game accounts', 'https://t.me/@Ghosststoreacc'),
-                    const SizedBox(height: AppSpace.md),
-                    // Social media
-                    Text('Social Media', style: AppText.label),
-                    const SizedBox(height: AppSpace.xs),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                      children: [
-                        _socialCircle(ctx, Icons.music_note, 'TikTok', 'https://www.tiktok.com/@sylvieofficial097?_r=1&_t=ZS-92KyNl1pziS'),
-                        _socialCircle(ctx, Icons.facebook, 'Facebook', 'https://www.facebook.com/61585277219775/posts/122130205995175907/?app=fbl'),
-                        _socialCircle(ctx, Icons.play_circle, 'YouTube', 'https://www.youtube.com/@SylvieOfficial'),
-                        _socialCircle(ctx, Icons.camera_alt, 'Instagram', 'https://www.instagram.com/sylvieofficeal12'),
-                        _socialCircle(ctx, Icons.link, 'All Links', 'https://ghossthub.com/link.php'),
-                      ],
+                  ),
+                  const SizedBox(height: 18),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 46,
+                    child: FilledButton(
+                      onPressed: () {
+                        Navigator.pop(ctx);
+                        _openSubscription();
+                      },
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                        foregroundColor: Colors.white,
+                        padding: EdgeInsets.zero,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(AppRadius.pill),
+                        ),
+                      ),
+                      child: const Text(
+                        'Try No Ads',
+                        style: TextStyle(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
                     ),
-                    const SizedBox(height: AppSpace.md),
-                    FilledButton(
-                      onPressed: () => Navigator.pop(ctx),
-                      child: const Text('Got it'),
+                  ),
+                  const SizedBox(height: 6),
+                  TextButton(
+                    onPressed: () => Navigator.pop(ctx),
+                    child: const Text(
+                      'Maybe later',
+                      style: TextStyle(
+                        color: AppColors.textDim,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -845,18 +911,7 @@ class _HomeShellState extends State<HomeShell> {
     if (id.isNotEmpty) await AnnouncementStore.dismiss(id);
   }
 
-  void _openWallet() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => WalletScreen(
-          onGoToEarn: () {
-            Navigator.of(context).pop();
-            _openEarn();
-          },
-        ),
-      ),
-    );
-  }
+  void _openWallet() => _openEarn();
 
   void _openStore() {
     Navigator.of(context).push(
@@ -1272,27 +1327,34 @@ class _HomeShellState extends State<HomeShell> {
   @override
   Widget build(BuildContext context) {
     if (loading) {
-      return Stack(
-        children: [
-          const ArcadeBackdrop(),
-          Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const CoinMedallion(size: 64),
-                const SizedBox(height: AppSpace.lg),
-                Text(
-                  'SETTING THE TABLE',
-                  style: AppText.label.copyWith(
-                    fontSize: 10,
-                    letterSpacing: 2.6,
-                    color: AppColors.textDim,
-                  ),
+      return const ColoredBox(
+        color: Colors.black,
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              LogoBadge(size: 56),
+              SizedBox(height: 18),
+              SizedBox(
+                width: 22,
+                height: 22,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.2,
+                  color: AppColors.primary,
                 ),
-              ],
-            ),
+              ),
+              SizedBox(height: 14),
+              Text(
+                'Loading Ghosst…',
+                style: TextStyle(
+                  color: AppColors.textDim,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       );
     }
 
@@ -1300,6 +1362,9 @@ class _HomeShellState extends State<HomeShell> {
       ReelsScreen(
         active: tab == SocialTab.home,
         noAds: _noAds,
+        userAvatarUrl: photoUrl,
+        userDisplayName: display,
+        onOpenMyProfile: () => setState(() => tab = SocialTab.profile),
         onFollow: Backend.followUser,
         onOpenTutorials: _openTutorials,
         onOpenFeedback: _openWebsiteFeedback,
@@ -1370,7 +1435,7 @@ class _HomeShellState extends State<HomeShell> {
                 onDismiss: _dismissAnnouncement,
               ),
             ),
-          if (showShellBanners && _banner != null)
+          if (showShellBanners && !_noAds && _banner != null)
             SizedBox(
               width: _banner!.size.width.toDouble(),
               height: _banner!.size.height.toDouble(),
@@ -1384,6 +1449,16 @@ class _HomeShellState extends State<HomeShell> {
           ),
         ],
       ),
+      floatingActionButton: tab == SocialTab.home
+          ? FloatingActionButton(
+              onPressed: _openReelUpload,
+              backgroundColor: AppColors.primary,
+              foregroundColor: Colors.white,
+              elevation: 4,
+              shape: const CircleBorder(),
+              child: const Icon(Icons.add_rounded, size: 28),
+            )
+          : null,
       bottomNavigationBar: FiveTabBar(
         selected: tab,
         onSelected: (next) {
@@ -1391,7 +1466,7 @@ class _HomeShellState extends State<HomeShell> {
           setState(() => tab = next);
           _maybeShowInterstitial();
         },
-        onCreate: _openReelUpload,
+        onCreate: _openSearch,
         unread: {if (_chatUnread > 0) SocialTab.inbox: _chatUnread},
       ),
     );

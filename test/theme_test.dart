@@ -32,11 +32,11 @@ void main() {
     expect(t.brightness, Brightness.dark);
     expect(t.scaffoldBackgroundColor, AppColors.bg);
     expect(t.colorScheme.primary, AppColors.primary);
-    expect(AppColors.bg, const Color(0xFF0B0F12));
-    expect(AppColors.surface, const Color(0xFF171D23));
-    expect(AppColors.surfaceHigh, const Color(0xFF26323B));
-    expect(AppColors.primary, const Color(0xFF22D3EE));
-    expect(AppColors.gold, const Color(0xFFFBBF24));
+    expect(AppColors.bg, const Color(0xFF000000));
+    expect(AppColors.surface, const Color(0xFF16181C));
+    expect(AppColors.surfaceHigh, const Color(0xFF202327));
+    expect(AppColors.primary, const Color(0xFF1D9BF0));
+    expect(AppColors.gold, const Color(0xFFF59E0B));
     expect(AppColors.red, const Color(0xFFF43F5E));
     expect(t.navigationBarTheme.backgroundColor, Colors.black);
     expect(t.navigationBarTheme.height, 64);

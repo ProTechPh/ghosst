@@ -524,9 +524,11 @@ class Backend {
   }
 
   /// Top coin holders leaderboard (`GET /v1/leaderboard`).
-  static Future<List<LeaderboardEntry>> leaderboard() async {
+  static Future<List<LeaderboardEntry>> leaderboard({
+    String period = 'monthly',
+  }) async {
     try {
-      final res = await _api.get('/leaderboard');
+      final res = await _api.get('/leaderboard', query: {'period': period});
       final list = res['leaderboard'];
       if (list is! List) return const [];
       return [
@@ -704,6 +706,48 @@ class Backend {
       isLiked: res['isLiked'] == true,
       likeCount: (res['likeCount'] as num?)?.toInt() ?? 0,
     );
+  }
+
+  static Future<({bool reposted, int repostCount})> toggleRepost(
+    String id,
+  ) async {
+    final res = await _api.post('/reels/$id/repost');
+    return (
+      reposted: res['reposted'] == true,
+      repostCount: (res['repostCount'] as num?)?.toInt() ?? 0,
+    );
+  }
+
+  static Future<bool> toggleBookmark(String id) async {
+    final res = await _api.post('/reels/$id/bookmark');
+    return res['bookmarked'] == true;
+  }
+
+  static Future<List<Reel>> myReposts({int limit = 20, int offset = 0}) async {
+    final res = await _api.get(
+      '/me/reposts',
+      query: {'limit': limit, 'offset': offset},
+    );
+    final rows = res['reels'] as List? ?? const [];
+    return rows
+        .whereType<Map<String, dynamic>>()
+        .map(Reel.fromJson)
+        .toList(growable: false);
+  }
+
+  static Future<List<Reel>> myBookmarks({
+    int limit = 20,
+    int offset = 0,
+  }) async {
+    final res = await _api.get(
+      '/me/bookmarks',
+      query: {'limit': limit, 'offset': offset},
+    );
+    final rows = res['reels'] as List? ?? const [];
+    return rows
+        .whereType<Map<String, dynamic>>()
+        .map(Reel.fromJson)
+        .toList(growable: false);
   }
 
   static Future<List<ReelComment>> reelComments(
@@ -1290,6 +1334,7 @@ class Backend {
     durations: p.durations
         .map((d) => ProductDuration(label: d.label, cost: d.cost))
         .toList(),
+    claimedCount: p.claimedCount,
   );
 
   static Claim _claim(ApiClaim c, String downloadUrl, {String? sha}) => Claim(

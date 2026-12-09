@@ -28,12 +28,16 @@ class ChatUserSummary {
     required this.name,
     this.avatarUrl,
     this.isVerified = false,
+    this.isAdmin = false,
+    this.isModerator = false,
   });
 
   final String id;
   final String name;
   final String? avatarUrl;
   final bool isVerified;
+  final bool isAdmin;
+  final bool isModerator;
 
   String get initial {
     final value = name.trim();
@@ -52,6 +56,8 @@ class ChatUserSummary {
           : (username.isNotEmpty ? username : 'Member #$id'),
       avatarUrl: avatar.isEmpty ? null : avatar,
       isVerified: json['isVerified'] == true,
+      isAdmin: json['isAdmin'] == true,
+      isModerator: json['isModerator'] == true,
     );
   }
 }
@@ -492,6 +498,7 @@ class Product {
     this.version = '',
     this.fileSize = '',
     this.durations = const [],
+    this.claimedCount = 0,
   });
 
   final String id;
@@ -512,6 +519,9 @@ class Product {
   /// Selectable duration options (key products only). Empty ⇒ the product
   /// claims at its flat [cost].
   final List<ProductDuration> durations;
+
+  /// Total claims for this product when returned by the API.
+  final int claimedCount;
 
   ProductType get productType => productTypeOf(type);
   bool get isKey => productType == ProductType.key;
@@ -1026,18 +1036,23 @@ class LeaderboardEntry {
     required this.id,
     required this.name,
     required this.coins,
+    this.avatarUrl,
   });
 
   final int rank;
   final String id;
   final String name;
   final int coins;
+  final String? avatarUrl;
 
-  factory LeaderboardEntry.fromJson(Map<String, dynamic> json) =>
-      LeaderboardEntry(
-        rank: (json['rank'] as num?)?.toInt() ?? 0,
-        id: (json['id'] ?? '').toString(),
-        name: json['name'] as String? ?? 'Ghosst member',
-        coins: (json['coins'] as num?)?.toInt() ?? 0,
-      );
+  factory LeaderboardEntry.fromJson(Map<String, dynamic> json) {
+    final avatar = (json['avatarUrl'] as String? ?? '').trim();
+    return LeaderboardEntry(
+      rank: (json['rank'] as num?)?.toInt() ?? 0,
+      id: (json['id'] ?? '').toString(),
+      name: json['name'] as String? ?? 'Ghosst member',
+      coins: (json['coins'] as num?)?.toInt() ?? 0,
+      avatarUrl: avatar.isEmpty ? null : avatar,
+    );
+  }
 }

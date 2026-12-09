@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
@@ -33,16 +35,17 @@ class AuthScaffold extends StatelessWidget {
     // Material ancestor: without it every Text merges into the engine's debug
     // fallback style (yellow underline) and inherits no sensible defaults.
     return Material(
-      type: MaterialType.transparency,
-      child: Stack(
-        children: [
-          const ArcadeBackdrop(),
-          const Positioned(
-            top: 40,
-            right: -120,
-            child: KeyMark(size: 300, angle: -0.72, opacity: 0.05),
+      color: Colors.black,
+      child: Container(
+        decoration: const BoxDecoration(
+          gradient: RadialGradient(
+            center: Alignment(0, -1.0),
+            radius: 1.15,
+            colors: [Color(0x241D9BF0), Colors.black],
+            stops: [0.0, 0.55],
           ),
-          SafeArea(
+        ),
+        child: SafeArea(
           child: Column(
             children: [
               Padding(
@@ -105,7 +108,6 @@ class AuthScaffold extends StatelessWidget {
             ],
           ),
         ),
-      ],
       ),
     );
   }
@@ -374,28 +376,15 @@ class _AuthGoogleButtonState extends State<AuthGoogleButton> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       // Monochrome "G" â€” walang brand asset, tugma sa palette.
-                      Container(
-                        width: 22,
-                        height: 22,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: markBg,
-                          border: Border.all(color: markBorder),
-                        ),
-                        child: Text(
-                          'G',
-                          style: TextStyle(
-                            fontFamily: 'SpaceGrotesk',
-                            fontSize: 13,
-                            fontWeight: FontWeight.w800,
-                            height: 1,
-                            color: filled ? const Color(0xFF04212A) : AppColors.text,
-                          ),
+                      const _GoogleLogoMark(size: 20),
+                      const SizedBox(width: AppSpace.sm + 2),
+                      Text(
+                        'Continue with Google',
+                        style: TextStyle(
+                          color: ink,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
-                      const SizedBox(width: AppSpace.sm + 2),
-                      Text('Continue with Google', style: TextStyle(color: ink)),
                     ],
                   ),
                 ),
@@ -411,6 +400,54 @@ class _AuthGoogleButtonState extends State<AuthGoogleButton> {
       ],
     );
   }
+}
+
+class _GoogleLogoMark extends StatelessWidget {
+  const _GoogleLogoMark({this.size = 20});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      size: Size.square(size),
+      painter: _GoogleLogoPainter(),
+    );
+  }
+}
+
+class _GoogleLogoPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final s = size.width;
+    final stroke = s * 0.21;
+    final rect = Rect.fromCircle(
+      center: Offset(s / 2, s / 2),
+      radius: (s - stroke) / 2,
+    );
+
+    Paint arcPaint(Color c) => Paint()
+      ..color = c
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = stroke
+      ..strokeCap = StrokeCap.butt;
+
+    canvas.drawArc(rect, -math.pi * 0.85, math.pi * 0.62, false, arcPaint(const Color(0xFFEA4335)));
+    canvas.drawArc(rect, math.pi * 0.68, math.pi * 0.48, false, arcPaint(const Color(0xFFFBBC05)));
+    canvas.drawArc(rect, math.pi * 0.14, math.pi * 0.56, false, arcPaint(const Color(0xFF34A853)));
+    canvas.drawArc(rect, -math.pi * 0.04, math.pi * 0.22, false, arcPaint(const Color(0xFF4285F4)));
+
+    final bar = Paint()
+      ..color = const Color(0xFF4285F4)
+      ..style = PaintingStyle.fill;
+    canvas.drawRect(
+      Rect.fromLTWH(s * 0.50, s * 0.41, s * 0.46, stroke * 0.92),
+      bar,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 class _BackButton extends StatelessWidget {

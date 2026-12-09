@@ -33,11 +33,12 @@ void main() {
       ),
     );
 
-    const labels = ['Home', 'Shop', 'Create', 'Inbox', 'Profile'];
+    const tabs = ['home', 'shop', 'create', 'inbox', 'profile'];
     double? previousX;
-    for (final label in labels) {
-      expect(find.text(label), findsOneWidget);
-      final x = tester.getCenter(find.text(label)).dx;
+    for (final name in tabs) {
+      final finder = find.byKey(ValueKey('social-tab-$name'));
+      expect(finder, findsOneWidget);
+      final x = tester.getCenter(finder).dx;
       if (previousX != null) expect(x, greaterThan(previousX));
       previousX = x;
     }
@@ -50,10 +51,10 @@ void main() {
     );
     expect(home.properties.selected, isTrue);
     expect(shop.properties.selected, isFalse);
-    expect(find.byIcon(Icons.home), findsOneWidget);
-    expect(find.byIcon(Icons.people_outline), findsOneWidget);
-    expect(find.byIcon(Icons.chat_bubble_outline), findsOneWidget);
-    expect(find.byIcon(Icons.person_outline), findsOneWidget);
+    expect(find.byIcon(Icons.home_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.shopping_bag_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.mail_outline_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.person_outline_rounded), findsOneWidget);
   });
 
   testWidgets('FiveTabBar uses 48dp targets and shows Inbox unread', (

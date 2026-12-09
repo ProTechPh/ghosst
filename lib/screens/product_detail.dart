@@ -248,115 +248,219 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         : 'Not enough coins';
 
     return Scaffold(
-      backgroundColor: AppColors.bg,
-      appBar: const SocialAppBar(title: 'Product details'),
+      backgroundColor: Colors.black,
       body: ListView(
-        padding: const EdgeInsets.only(top: AppSpace.md, bottom: AppSpace.lg),
+        padding: const EdgeInsets.only(bottom: AppSpace.xl),
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(AppSpace.xl, 0, AppSpace.xl, 0),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(AppRadius.card),
-                  child: SizedBox(
-                    width: 132,
-                    height: 132,
-                    child: (p.imageIds.isEmpty)
-                        ? Container(
-                            color: AppColors.surfaceHigh,
-                            child: Center(
-                              child: Icon(
-                                p.isKey
-                                    ? Icons.key_rounded
-                                    : p.isApk
-                                    ? Icons.android_rounded
-                                    : Icons.insert_drive_file_rounded,
-                                color: AppColors.cyan.withValues(alpha: 0.55),
-                                size: 48,
-                              ),
-                            ),
-                          )
-                        : Semantics(
-                            label: p.name,
-                            image: true,
-                            child: CachedNetworkImage(
-                              imageUrl: Backend.imageUrl(
-                                p.imageIds.first,
-                                width: 300,
-                              ),
-                              fit: BoxFit.cover,
-                              // 132px slot at 2x.
-                              memCacheWidth: 264,
-                              memCacheHeight: 264,
+          // 1. TikTok Shop Full-Bleed Hero Image + Floating Back Button
+          Stack(
+            children: [
+              SizedBox(
+                width: double.infinity,
+                height: 320,
+                child: p.imageIds.isEmpty
+                    ? Container(
+                        color: AppColors.surface,
+                        child: Center(
+                          child: Icon(
+                            p.isKey
+                                ? Icons.key_rounded
+                                : p.isApk
+                                ? Icons.android_rounded
+                                : Icons.insert_drive_file_rounded,
+                            color: AppColors.textDim.withValues(alpha: 0.45),
+                            size: 64,
+                          ),
+                        ),
+                      )
+                    : PageView.builder(
+                        itemCount: p.imageIds.length,
+                        itemBuilder: (_, i) => CachedNetworkImage(
+                          imageUrl: Backend.imageUrl(p.imageIds[i], width: 720),
+                          fit: BoxFit.cover,
+                          placeholder: (_, _) =>
+                              const ColoredBox(color: AppColors.surface),
+                        ),
+                      ),
+              ),
+              SafeArea(
+                bottom: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Material(
+                        color: Colors.black.withValues(alpha: 0.55),
+                        shape: const CircleBorder(),
+                        child: InkWell(
+                          customBorder: const CircleBorder(),
+                          onTap: () => Navigator.of(context).pop(),
+                          child: const SizedBox(
+                            width: 38,
+                            height: 38,
+                            child: Icon(
+                              Icons.arrow_back_rounded,
+                              color: Colors.white,
+                              size: 20,
                             ),
                           ),
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.55),
+                          borderRadius: BorderRadius.circular(AppRadius.pill),
+                        ),
+                        child: Text(
+                          p.isApk
+                              ? 'APK'
+                              : p.isFile
+                              ? 'FILE'
+                              : 'LICENSE KEY',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.5,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(width: AppSpace.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+              ),
+              if (p.imageIds.length > 1)
+                Positioned(
+                  right: 14,
+                  bottom: 14,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.65),
+                      borderRadius: BorderRadius.circular(AppRadius.pill),
+                    ),
+                    child: Text(
+                      '${p.imageIds.length} photos',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+
+          // 2. TikTok Shop Price & Title Block
+          Container(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+            decoration: const BoxDecoration(
+              color: Colors.black,
+              border: Border(bottom: BorderSide(color: AppColors.border)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    Text(
+                      groupDigits(cost),
+                      style: const TextStyle(
+                        color: AppColors.tiktokCoral,
+                        fontSize: 26,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: -0.5,
+                      ),
+                    ),
+                    const SizedBox(width: 5),
+                    const Text(
+                      'coins',
+                      style: TextStyle(
+                        color: AppColors.tiktokCoral,
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const Spacer(),
+                    if (p.claimedCount > 0)
+                      Text(
+                        '${groupDigits(p.claimedCount)} claimed',
+                        style: const TextStyle(
+                          color: AppColors.textDim,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    if (p.isKey && widget.stock >= 0) ...[
+                      if (p.claimedCount > 0)
+                        const Text(
+                          '  ·  ',
+                          style: TextStyle(color: AppColors.textDim),
+                        ),
+                      Text(
+                        outOfStock ? 'Sold out' : '${widget.stock} left',
+                        style: TextStyle(
+                          color: outOfStock ? AppColors.red : AppColors.green,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  p.name,
+                  style: const TextStyle(
+                    color: AppColors.text,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                    height: 1.25,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                // TikTok Shop Trust / Delivery Strip
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 9,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: AppColors.border),
+                  ),
+                  child: Row(
                     children: [
-                      Text(
-                        p.isApk
-                            ? 'ANDROID APP'
-                            : p.isFile
-                            ? 'DIGITAL FILE'
-                            : 'LICENSE KEY',
-                        style: AppText.label.copyWith(
-                          fontSize: 9,
-                          letterSpacing: 1.8,
-                          color: AppColors.cyan,
-                        ),
+                      const Icon(
+                        Icons.verified_rounded,
+                        size: 15,
+                        color: AppColors.green,
                       ),
-                      const SizedBox(height: AppSpace.xs),
-                      Text(
-                        p.name,
-                        style: AppText.headline.copyWith(fontSize: 18),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: AppSpace.xs),
-                      Text(
-                        isApp
-                            ? (p.isApk
-                                  ? 'Downloaded with your coins'
-                                  : 'Digital file · your coins')
-                            : 'Delivered instantly',
-                        style: AppText.caption,
-                      ),
-                      const SizedBox(height: AppSpace.sm),
-                      Row(
-                        children: [
-                          const Icon(
-                            Icons.monetization_on_rounded,
-                            size: 15,
-                            color: AppColors.gold,
-                          ),
-                          const SizedBox(width: AppSpace.xs),
-                          Text(
-                            groupDigits(cost),
-                            style: AppText.figure.copyWith(
-                              fontSize: 17,
-                              color: AppColors.gold,
-                            ),
-                          ),
-                          const SizedBox(width: AppSpace.xs),
-                          Text('coins', style: AppText.caption),
-                        ],
-                      ),
-                      if (p.isKey && widget.stock >= 0) ...[
-                        const SizedBox(height: AppSpace.xs),
-                        Text(
-                          outOfStock ? 'Sold out' : '${widget.stock} left',
-                          style: AppText.caption.copyWith(
-                            color: outOfStock ? AppColors.red : AppColors.green,
-                            fontWeight: FontWeight.w700,
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          isApp
+                              ? 'Instant MediaFire link · Re-download anytime'
+                              : 'Instant Vault delivery · Verified license key',
+                          style: const TextStyle(
+                            color: AppColors.textDim,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
-                      ],
+                      ),
                     ],
                   ),
                 ),
@@ -725,34 +829,50 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                       ),
                       const SizedBox(width: AppSpace.lg),
                       Expanded(
-                        child: NeonButton(
-                          expand: true,
-                          onPressed: canClaim || isOwned
-                              ? () {
-                                  if (isOwned) {
-                                    _openDownload();
-                                  } else {
-                                    _claim();
+                        child: SizedBox(
+                          height: 46,
+                          child: FilledButton(
+                            onPressed: canClaim || isOwned
+                                ? () {
+                                    if (isOwned) {
+                                      _openDownload();
+                                    } else {
+                                      _claim();
+                                    }
                                   }
-                                }
-                              : null,
-                          child: claiming
-                              ? const SizedBox(
-                                  width: 22,
-                                  height: 22,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2.4,
-                                    color: Colors.white,
-                                  ),
-                                )
-                              : Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    if (isOwned) ...[
-                                      const Icon(
-                                        Icons.download_rounded,
-                                        size: 17,
-                                      ),
+                                : null,
+                            style: FilledButton.styleFrom(
+                              backgroundColor: isOwned
+                                  ? AppColors.primary
+                                  : AppColors.tiktokCoral,
+                              disabledBackgroundColor: AppColors.surfaceHigh,
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(
+                                  AppRadius.pill,
+                                ),
+                              ),
+                            ),
+                            child: claiming
+                                ? const SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2.2,
+                                      color: Colors.white,
+                                    ),
+                                  )
+                                : Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      if (isOwned) ...[
+                                        const Icon(
+                                          Icons.download_rounded,
+                                          size: 17,
+                                        ),
                                       const SizedBox(width: AppSpace.sm - 1),
                                     ],
                                     Flexible(
@@ -764,6 +884,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                                     ),
                                   ],
                                 ),
+                          ),
                         ),
                       ),
                     ],
@@ -790,44 +911,49 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       child: AnimatedContainer(
         duration: kMotionStandard,
         curve: kPremiumCurve,
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpace.md + 2,
-          vertical: AppSpace.sm + 1,
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
           color: selected
-              ? AppColors.primary.withValues(alpha: 0.14)
+              ? AppColors.tiktokCoral.withValues(alpha: 0.12)
               : AppColors.surface,
-          borderRadius: BorderRadius.circular(AppRadius.input),
+          borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: selected ? AppColors.primary : AppColors.border,
-            width: selected ? 1.4 : 1,
+            color: selected ? AppColors.tiktokCoral : AppColors.border,
+            width: selected ? 1.5 : 1,
           ),
         ),
-        child: Row(
+        child: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w800,
+                    color: selected ? Colors.white : AppColors.text,
+                  ),
+                ),
+                if (selected) ...[
+                  const SizedBox(width: 6),
+                  const Icon(
+                    Icons.check_circle_rounded,
+                    size: 14,
+                    color: AppColors.tiktokCoral,
+                  ),
+                ],
+              ],
+            ),
+            const SizedBox(height: 3),
             Text(
-              label,
-              style: AppText.caption.copyWith(
-                fontSize: 13,
+              '${groupDigits(cost)} coins',
+              style: TextStyle(
+                fontSize: 11.5,
                 fontWeight: FontWeight.w700,
-                letterSpacing: 0,
-                color: selected ? AppColors.text : AppColors.textDim,
-              ),
-            ),
-            const SizedBox(width: AppSpace.sm),
-            Icon(
-              Icons.monetization_on_rounded,
-              size: 12,
-              color: AppColors.gold.withValues(alpha: selected ? 1 : 0.7),
-            ),
-            const SizedBox(width: AppSpace.xs - 1),
-            Text(
-              groupDigits(cost),
-              style: AppText.figure.copyWith(
-                fontSize: 13,
-                color: AppColors.gold.withValues(alpha: selected ? 1 : 0.7),
+                color: selected ? AppColors.tiktokCoral : AppColors.textDim,
               ),
             ),
           ],

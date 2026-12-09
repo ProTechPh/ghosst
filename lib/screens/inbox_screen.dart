@@ -7,6 +7,8 @@ import '../announcement_banner.dart';
 import '../services/direct_chat_service.dart';
 import '../services/worker_backend.dart';
 import '../theme.dart';
+import '../x_icons.dart';
+import 'chat_screen.dart';
 import 'direct_chat_screen.dart';
 
 class InboxScreen extends StatefulWidget {
@@ -405,17 +407,9 @@ class _InboxScreenState extends State<InboxScreen> {
           ),
           children: [
             _circle(
-              label: 'Create',
+              label: 'New',
               icon: Icons.add,
               onTap: _newMessage,
-              itemWidth: itemWidth,
-            ),
-            _circle(
-              key: const ValueKey('inbox-world'),
-              label: 'World chat',
-              icon: Icons.public,
-              ring: AppColors.tiktokCoral,
-              onTap: widget.onOpenWorldChat ?? () {},
               itemWidth: itemWidth,
             ),
             for (final thread in _threads.take(12)) ...[
@@ -428,7 +422,7 @@ class _InboxScreenState extends State<InboxScreen> {
                       ? 'M'
                       : name.substring(0, 1).toUpperCase();
                 }(),
-                ring: AppColors.tiktokCoral,
+                ring: AppColors.border,
                 itemWidth: itemWidth,
                 onTap: () => _openThread(
                   thread,
@@ -446,13 +440,86 @@ class _InboxScreenState extends State<InboxScreen> {
     },
   );
 
+  int _worldOnlineCount = 0;
+
+  Widget _onlinePill() {
+    if (_page != 'world' || _worldOnlineCount <= 0) {
+      return const SizedBox.shrink();
+    }
+    return Padding(
+      padding: const EdgeInsets.only(right: AppSpace.lg),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 7,
+            height: 7,
+            decoration: const BoxDecoration(
+              color: AppColors.green,
+              shape: BoxShape.circle,
+            ),
+          ),
+          const SizedBox(width: 6),
+          Text(
+            '$_worldOnlineCount online',
+            style: const TextStyle(
+              color: AppColors.green,
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _embeddedHeader() {
+    return Container(
+      color: Colors.black,
+      child: SafeArea(
+        bottom: false,
+        child: SizedBox(
+          height: 52,
+          child: Row(
+            children: [
+              const SizedBox(width: AppSpace.lg),
+              const Text(
+                'Messages',
+                style: TextStyle(
+                  color: AppColors.text,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const Spacer(),
+              _onlinePill(),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final body = Column(
       children: [
+        if (widget.embedded) _embeddedHeader(),
         _pageTabs(),
         Expanded(
-          child: _page == 'activity' ? _activityContent() : _messagesContent(),
+          child: _page == 'world'
+              ? ChatScreen(
+                  embedded: true,
+                  active: true,
+                  onOnlineCountChanged: (count) {
+                    if (mounted && count != _worldOnlineCount) {
+                      setState(() => _worldOnlineCount = count);
+                    }
+                  },
+                )
+              : _page == 'activity'
+              ? _activityContent()
+              : _messagesContent(),
         ),
       ],
     );
@@ -460,29 +527,36 @@ class _InboxScreenState extends State<InboxScreen> {
     return Scaffold(
       backgroundColor: AppColors.bg,
       appBar: AppBar(
-        backgroundColor: AppColors.bg,
+        backgroundColor: Colors.black,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
         leading: IconButton(
           key: const ValueKey('inbox-add'),
           tooltip: 'New message',
           onPressed: _newMessage,
-          icon: const Icon(Icons.person_add_alt_1_outlined),
+          icon: const Icon(Icons.edit_square, size: 20, color: AppColors.text),
         ),
-        title: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text('Inbox'),
-            const SizedBox(width: 6),
-            Icon(Icons.arrow_drop_down, size: 18, color: AppColors.textDim),
-          ],
+        title: const Text(
+          'Messages',
+          style: TextStyle(
+            color: AppColors.text,
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
+          ),
         ),
         actions: [
+          Center(child: _onlinePill()),
           IconButton(
             key: const ValueKey('inbox-search'),
             tooltip: 'Search people',
             onPressed: _newMessage,
-            icon: const Icon(Icons.search),
+            icon: const XIcon(XIconKind.search, size: 20, color: AppColors.text),
           ),
         ],
+        bottom: const PreferredSize(
+          preferredSize: Size.fromHeight(1),
+          child: Divider(height: 1, thickness: 1, color: AppColors.border),
+        ),
       ),
       body: body,
     );
@@ -491,88 +565,143 @@ class _InboxScreenState extends State<InboxScreen> {
   Widget _messagesContent() {
     return Column(
       children: [
+        _messagesSearchBar(),
         _circleShelf(),
+        const Divider(height: 1, color: AppColors.border),
         Expanded(child: _threadContent()),
       ],
     );
   }
 
-  Widget _announcementSection() => Padding(
-    key: const ValueKey('inbox-notifications'),
+  Widget _messagesSearchBar() => Padding(
     padding: const EdgeInsets.fromLTRB(
       AppSpace.lg,
-      AppSpace.md,
+      AppSpace.sm,
       AppSpace.lg,
-      AppSpace.xs,
+      AppSpace.sm,
     ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'ANNOUNCEMENTS',
-          style: AppText.caption.copyWith(color: AppColors.primary),
+    child: GestureDetector(
+      onTap: _newMessage,
+      child: Container(
+        height: 38,
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(AppRadius.pill),
+          border: Border.all(color: AppColors.border),
         ),
-        const SizedBox(height: AppSpace.xs),
-        for (final item in _notifications) _announcementCard(item),
-      ],
-    ),
-  );
-
-  Widget _announcementCard(Announcement item) => Padding(
-    padding: const EdgeInsets.only(bottom: AppSpace.xs),
-    child: GlowCard(
-      key: ValueKey('inbox-notification-${item.id}'),
-      onTap: () => unawaited(_openNotification(item)),
-      child: Row(
-        children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: AppColors.primary.withValues(alpha: 0.14),
-              borderRadius: BorderRadius.circular(AppRadius.input),
+        child: const Row(
+          children: [
+            XIcon(XIconKind.search, size: 15, color: AppColors.textDim),
+            SizedBox(width: 8),
+            Text(
+              'Search Direct Messages',
+              style: TextStyle(color: AppColors.textDim, fontSize: 13),
             ),
-            child: const Icon(
-              Icons.campaign_outlined,
-              color: AppColors.primary,
-              size: 20,
-            ),
-          ),
-          const SizedBox(width: AppSpace.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  item.title,
-                  style: AppText.subtitle.copyWith(fontSize: 14),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                Text(
-                  item.body,
-                  style: AppText.caption,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
-          ),
-          if (_announcementUnread(item, _notificationsSeenAt))
-            Container(
-              width: 8,
-              height: 8,
-              margin: const EdgeInsets.only(right: AppSpace.sm),
-              decoration: const BoxDecoration(
-                color: AppColors.primary,
-                shape: BoxShape.circle,
-              ),
-            ),
-          const Icon(Icons.chevron_right, color: AppColors.textDim),
-        ],
+          ],
+        ),
       ),
     ),
   );
+
+  Widget _announcementSection() => Column(
+    key: const ValueKey('inbox-notifications'),
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      const Padding(
+        padding: EdgeInsets.fromLTRB(AppSpace.lg, 14, AppSpace.lg, 8),
+        child: Text(
+          'Announcements',
+          style: TextStyle(
+            color: AppColors.textDim,
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0.4,
+          ),
+        ),
+      ),
+      for (final item in _notifications) _announcementCard(item),
+    ],
+  );
+
+  Widget _announcementCard(Announcement item) {
+    final unread = _announcementUnread(item, _notificationsSeenAt);
+    return Material(
+      key: ValueKey('inbox-notification-${item.id}'),
+      color: unread
+          ? AppColors.primary.withValues(alpha: 0.06)
+          : Colors.black,
+      child: InkWell(
+        onTap: () => unawaited(_openNotification(item)),
+        child: Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpace.lg,
+            vertical: 12,
+          ),
+          decoration: const BoxDecoration(
+            border: Border(bottom: BorderSide(color: AppColors.border)),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withValues(alpha: 0.14),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.campaign_rounded,
+                  color: AppColors.primary,
+                  size: 18,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      item.title,
+                      style: const TextStyle(
+                        color: AppColors.text,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      item.body,
+                      style: const TextStyle(
+                        color: AppColors.textDim,
+                        fontSize: 13,
+                        height: 1.35,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+              if (unread)
+                Container(
+                  width: 8,
+                  height: 8,
+                  margin: const EdgeInsets.only(left: 8, top: 6),
+                  decoration: const BoxDecoration(
+                    color: AppColors.primary,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   Widget _pageTabs() {
     return Container(
@@ -583,7 +712,11 @@ class _InboxScreenState extends State<InboxScreen> {
       ),
       child: Row(
         children: [
-          for (final page in ['messages', 'activity'])
+          for (final page in [
+            if (widget.onOpenWorldChat != null) 'world',
+            'messages',
+            'activity',
+          ])
             Expanded(
               child: Semantics(
                 key: ValueKey('inbox-tab-$page'),
@@ -597,41 +730,65 @@ class _InboxScreenState extends State<InboxScreen> {
                   },
                   child: SizedBox(
                     height: kTouchMin,
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
+                    child: Stack(
+                      alignment: Alignment.center,
                       children: [
-                        Text(
-                          page == 'messages' ? 'Messages' : 'Activity',
-                          style: AppText.subtitle.copyWith(
-                            fontSize: 14,
-                            fontWeight: _page == page
-                                ? FontWeight.w800
-                                : FontWeight.w600,
-                            color: _page == page
-                                ? Colors.white
-                                : AppColors.textDim,
-                          ),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              page == 'world'
+                                  ? 'World Chat'
+                                  : page == 'messages'
+                                  ? 'Messages'
+                                  : 'Alerts',
+                              style: AppText.subtitle.copyWith(
+                                fontSize: 13.5,
+                                fontWeight: _page == page
+                                    ? FontWeight.w800
+                                    : FontWeight.w600,
+                                color: _page == page
+                                    ? Colors.white
+                                    : AppColors.textDim,
+                              ),
+                            ),
+                            if (page == 'activity' && _activityUnread > 0) ...[
+                              const SizedBox(width: AppSpace.xs),
+                              Container(
+                                key: const ValueKey('inbox-activity-badge'),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 1,
+                                ),
+                                decoration: const BoxDecoration(
+                                  color: AppColors.primary,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Text(
+                                  '$_activityUnread',
+                                  style: AppText.caption.copyWith(
+                                    color: Colors.white,
+                                    fontSize: 10,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
                         ),
-                        if (page == 'activity' && _activityUnread > 0) ...[
-                          const SizedBox(width: AppSpace.xs),
-                          Container(
-                            key: const ValueKey('inbox-activity-badge'),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 1,
-                            ),
-                            decoration: const BoxDecoration(
-                              color: AppColors.tiktokCoral,
-                              shape: BoxShape.circle,
-                            ),
-                            child: Text(
-                              '$_activityUnread',
-                              style: AppText.caption.copyWith(
-                                color: Colors.white,
+                        if (_page == page)
+                          Positioned(
+                            bottom: 0,
+                            child: Container(
+                              width: 48,
+                              height: 3,
+                              decoration: BoxDecoration(
+                                color: AppColors.primary,
+                                borderRadius: BorderRadius.circular(
+                                  AppRadius.pill,
+                                ),
                               ),
                             ),
                           ),
-                        ],
                       ],
                     ),
                   ),
@@ -657,61 +814,65 @@ class _InboxScreenState extends State<InboxScreen> {
     }
     return Column(
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpace.lg,
-            AppSpace.md,
-            AppSpace.lg,
-            AppSpace.xs,
+        Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpace.lg,
+            vertical: 6,
+          ),
+          decoration: const BoxDecoration(
+            color: Colors.black,
+            border: Border(bottom: BorderSide(color: AppColors.border)),
           ),
           child: Row(
             children: [
-              Text(
-                'ACTIVITY',
-                style: AppText.caption.copyWith(color: AppColors.primary),
+              const Text(
+                'All Notifications',
+                style: TextStyle(
+                  color: AppColors.text,
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
               const Spacer(),
               TextButton(
                 key: const ValueKey('inbox-notifications-read-all'),
                 onPressed: () => unawaited(_markActivityRead()),
-                child: const Text('Mark all read'),
+                style: TextButton.styleFrom(
+                  foregroundColor: AppColors.primary,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                child: const Text(
+                  'Mark all read',
+                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+                ),
               ),
             ],
           ),
         ),
         Expanded(
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpace.lg,
-              AppSpace.xs,
-              AppSpace.lg,
-              AppSpace.xxl,
-            ),
+            padding: const EdgeInsets.only(bottom: AppSpace.xxl),
             children: [
               if (_notifications.isNotEmpty) _announcementSection(),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  0,
-                  AppSpace.md,
-                  0,
-                  AppSpace.xs,
-                ),
-                child: Text(
-                  'REEL ACTIVITY',
-                  style: AppText.caption.copyWith(color: AppColors.primary),
-                ),
-              ),
               if (_activityLoading && _activity.isEmpty)
                 const Padding(
-                  padding: EdgeInsets.all(AppSpace.md),
+                  padding: EdgeInsets.all(AppSpace.xl),
                   child: Center(child: CircularProgressIndicator()),
                 )
               else if (_activityFailed)
                 Padding(
-                  padding: const EdgeInsets.all(AppSpace.md),
+                  padding: const EdgeInsets.all(AppSpace.xl),
                   child: Column(
                     children: [
-                      const Text('Could not load activity'),
+                      const Text(
+                        'Could not load activity',
+                        style: TextStyle(color: AppColors.textDim),
+                      ),
                       TextButton(
                         key: const ValueKey('inbox-notifications-retry'),
                         onPressed: () => unawaited(_loadActivity()),
@@ -720,10 +881,13 @@ class _InboxScreenState extends State<InboxScreen> {
                     ],
                   ),
                 )
-              else if (_activity.isEmpty)
+              else if (_activity.isEmpty && _notifications.isEmpty)
                 const Padding(
-                  padding: EdgeInsets.all(AppSpace.md),
-                  child: Text('No reel activity yet.'),
+                  padding: EdgeInsets.all(AppSpace.xl),
+                  child: Text(
+                    'No activity yet.',
+                    style: TextStyle(color: AppColors.textDim),
+                  ),
                 )
               else
                 for (final item in _activity) _activityRow(item),
@@ -750,67 +914,130 @@ class _InboxScreenState extends State<InboxScreen> {
         ? 'Member'
         : item.actor.displayName;
     final action = switch (item.type) {
-      'like' => 'liked your reel',
-      'comment' => 'commented on your reel',
+      'like' => 'liked your post',
+      'comment' => 'commented on your post',
       'reply' => 'replied to your comment',
-      _ => 'posted on your reel',
+      _ => 'interacted with your post',
     };
-    return GlowCard(
+    final isLike = item.type == 'like';
+    return Material(
       key: ValueKey('inbox-notification-${item.id}'),
-      onTap: () => _openActivityNotification(item),
-      child: Row(
-        children: [
-          CircleAvatar(
-            radius: 20,
-            backgroundColor: AppColors.surfaceHigh,
-            backgroundImage:
-                item.actor.avatarUrl == null || item.actor.avatarUrl!.isEmpty
-                ? null
-                : CachedNetworkImageProvider(item.actor.avatarUrl!),
-            child: Text(
-              name.substring(0, 1).toUpperCase(),
-              style: AppText.caption,
-            ),
+      color: item.isRead
+          ? Colors.black
+          : AppColors.primary.withValues(alpha: 0.06),
+      child: InkWell(
+        onTap: () => _openActivityNotification(item),
+        child: Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpace.lg,
+            vertical: 12,
           ),
-          const SizedBox(width: AppSpace.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(name, style: AppText.subtitle.copyWith(fontSize: 14)),
-                Text(action, style: AppText.caption),
-                if (item.text.isNotEmpty && item.type != 'like')
-                  Text(
-                    item.text,
-                    style: AppText.caption,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+          decoration: const BoxDecoration(
+            border: Border(bottom: BorderSide(color: AppColors.border)),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                width: 24,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: XIcon(
+                    isLike ? XIconKind.heart : XIconKind.reply,
+                    size: 18,
+                    filled: isLike,
+                    color: isLike
+                        ? const Color(0xFFF91880)
+                        : AppColors.primary,
                   ),
-              ],
-            ),
-          ),
-          const SizedBox(width: AppSpace.xs),
-          Text(
-            _activityTime(item.createdAt),
-            style: AppText.caption.copyWith(
-              fontSize: 11,
-              color: AppColors.textDim,
-            ),
-          ),
-          if (!item.isRead)
-            Semantics(
-              label: 'Unread activity',
-              child: Container(
-                key: ValueKey('inbox-notification-unread-${item.id}'),
-                width: 8,
-                height: 8,
-                decoration: const BoxDecoration(
-                  color: AppColors.tiktokCoral,
-                  shape: BoxShape.circle,
                 ),
               ),
-            ),
-        ],
+              const SizedBox(width: 8),
+              CircleAvatar(
+                radius: 18,
+                backgroundColor: AppColors.surfaceHigh,
+                backgroundImage:
+                    item.actor.avatarUrl == null ||
+                        item.actor.avatarUrl!.isEmpty
+                    ? null
+                    : CachedNetworkImageProvider(item.actor.avatarUrl!),
+                child:
+                    item.actor.avatarUrl == null ||
+                        item.actor.avatarUrl!.isEmpty
+                    ? Text(
+                        name.substring(0, 1).toUpperCase(),
+                        style: const TextStyle(
+                          color: AppColors.text,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      )
+                    : null,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    RichText(
+                      text: TextSpan(
+                        style: const TextStyle(
+                          color: AppColors.text,
+                          fontSize: 13.5,
+                          height: 1.35,
+                        ),
+                        children: [
+                          TextSpan(
+                            text: name,
+                            style: const TextStyle(fontWeight: FontWeight.w800),
+                          ),
+                          TextSpan(
+                            text: ' $action',
+                            style: const TextStyle(color: AppColors.textDim),
+                          ),
+                          TextSpan(
+                            text: ' · ${_activityTime(item.createdAt)}',
+                            style: const TextStyle(
+                              color: AppColors.textDim,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (item.text.isNotEmpty && !isLike) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        item.text,
+                        style: const TextStyle(
+                          color: AppColors.textDim,
+                          fontSize: 13,
+                          height: 1.35,
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              if (!item.isRead)
+                Semantics(
+                  label: 'Unread activity',
+                  child: Container(
+                    key: ValueKey('inbox-notification-unread-${item.id}'),
+                    width: 8,
+                    height: 8,
+                    margin: const EdgeInsets.only(left: 8, top: 6),
+                    decoration: const BoxDecoration(
+                      color: AppColors.primary,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -843,14 +1070,10 @@ class _InboxScreenState extends State<InboxScreen> {
             ),
           )
         : ListView.separated(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpace.lg,
-              AppSpace.md,
-              AppSpace.lg,
-              AppSpace.xxl,
-            ),
+            padding: const EdgeInsets.only(bottom: AppSpace.xxl),
             itemCount: _threads.length,
-            separatorBuilder: (_, _) => const SizedBox(height: AppSpace.sm),
+            separatorBuilder: (_, _) =>
+                const Divider(height: 1, thickness: 1, color: AppColors.border),
             itemBuilder: (_, i) => _row(_threads[i]),
           );
   }
@@ -861,59 +1084,98 @@ class _InboxScreenState extends State<InboxScreen> {
     final peer =
         _users[peerId] ?? ChatUserSummary(id: peerId, name: 'Member #$peerId');
     final unread = thread.isUnread(myId);
-    return GlowCard(
+    return Material(
       key: ValueKey('thread-${thread.id}'),
-      padding: const EdgeInsets.all(AppSpace.md),
-      onTap: () => _openThread(thread, peer),
-      child: Row(
-        children: [
-          _avatar(peer),
-          const SizedBox(width: AppSpace.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  peer.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppText.subtitle.copyWith(fontSize: 15),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  thread.lastMessage.isEmpty
-                      ? 'Start a conversation'
-                      : thread.lastMessage,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppText.caption,
-                ),
-              ],
-            ),
+      color: Colors.black,
+      child: InkWell(
+        onTap: () => _openThread(thread, peer),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpace.lg,
+            vertical: 12,
           ),
-          const SizedBox(width: AppSpace.sm),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
+          child: Row(
             children: [
-              Text(_timeLabel(thread.updatedAt), style: AppText.caption),
+              _avatar(peer),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            peer.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: AppColors.text,
+                              fontSize: 14.5,
+                              fontWeight: unread
+                                  ? FontWeight.w800
+                                  : FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        if (peer.isAdmin || peer.isModerator || peer.isVerified) ...[
+                          const SizedBox(width: 4),
+                          Icon(
+                            Icons.verified_rounded,
+                            size: 14,
+                            color: peer.isAdmin
+                                ? AppColors.gold
+                                : peer.isModerator
+                                ? AppColors.green
+                                : AppColors.primary,
+                          ),
+                        ],
+                        const SizedBox(width: 6),
+                        Text(
+                          '· ${_timeLabel(thread.updatedAt)}',
+                          style: const TextStyle(
+                            color: AppColors.textDim,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      thread.lastMessage.isEmpty
+                          ? 'Start a conversation'
+                          : thread.lastMessage,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: unread ? AppColors.text : AppColors.textDim,
+                        fontSize: 13.5,
+                        fontWeight: unread
+                            ? FontWeight.w600
+                            : FontWeight.normal,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
               if (unread) ...[
-                const SizedBox(height: AppSpace.xs),
+                const SizedBox(width: AppSpace.sm),
                 Semantics(
                   label: 'Unread messages',
                   child: Container(
                     key: ValueKey('unread-${thread.id}'),
-                    width: 16,
-                    height: 16,
+                    width: 8,
+                    height: 8,
                     decoration: const BoxDecoration(
                       shape: BoxShape.circle,
-                      color: AppColors.tiktokCoral,
+                      color: AppColors.primary,
                     ),
                   ),
                 ),
               ],
             ],
           ),
-        ],
+        ),
       ),
     );
   }

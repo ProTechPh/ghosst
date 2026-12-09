@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
@@ -169,49 +171,256 @@ class _ReelUploadScreenState extends State<ReelUploadScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final canPost = _images.isNotEmpty && !_uploading;
     return Scaffold(
-      backgroundColor: AppColors.bg,
-      appBar: AppBar(title: const Text('Upload reel')),
-      body: ListView(
-        padding: const EdgeInsets.all(AppSpace.lg),
+      backgroundColor: Colors.black,
+      appBar: AppBar(
+        backgroundColor: Colors.black,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        leadingWidth: 78,
+        leading: TextButton(
+          onPressed: _uploading ? null : () => Navigator.of(context).pop(),
+          child: const Text(
+            'Cancel',
+            style: TextStyle(
+              color: AppColors.text,
+              fontSize: 14.5,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: AppSpace.md),
+            child: Center(
+              child: SizedBox(
+                height: 34,
+                child: FilledButton(
+                  onPressed: canPost ? _submit : null,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    disabledBackgroundColor: AppColors.primary.withValues(
+                      alpha: 0.35,
+                    ),
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(horizontal: 18),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(AppRadius.pill),
+                    ),
+                  ),
+                  child: Text(
+                    _uploading ? 'Posting…' : 'Post',
+                    style: const TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+        bottom: const PreferredSize(
+          preferredSize: Size.fromHeight(1),
+          child: Divider(height: 1, thickness: 1, color: AppColors.border),
+        ),
+      ),
+      body: Column(
         children: [
-          TextField(
-            controller: _caption,
-            maxLength: 300,
-            enabled: !_uploading,
-            decoration: const InputDecoration(
-              labelText: 'Caption',
-              hintText: 'Tell viewers about this post',
+          if (_picking || _uploading)
+            const LinearProgressIndicator(
+              minHeight: 2,
+              color: AppColors.primary,
+              backgroundColor: AppColors.surface,
+            ),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpace.lg,
+                AppSpace.md,
+                AppSpace.lg,
+                AppSpace.lg,
+              ),
+              children: [
+                TextField(
+                  controller: _caption,
+                  maxLength: 300,
+                  maxLines: null,
+                  minLines: 4,
+                  enabled: !_uploading,
+                  onChanged: (_) => setState(() {}),
+                  style: const TextStyle(
+                    color: AppColors.text,
+                    fontSize: 17,
+                    height: 1.4,
+                  ),
+                  decoration: const InputDecoration(
+                    hintText: "What's happening on Ghosst?",
+                    hintStyle: TextStyle(
+                      color: AppColors.textDim,
+                      fontSize: 17,
+                    ),
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    filled: false,
+                    counterText: '',
+                    contentPadding: EdgeInsets.zero,
+                  ),
+                ),
+                if (_images.isNotEmpty) ...[
+                  const SizedBox(height: AppSpace.md),
+                  SizedBox(
+                    height: 180,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: _images.length,
+                      separatorBuilder: (_, _) => const SizedBox(width: 10),
+                      itemBuilder: (context, index) {
+                        final img = _images[index];
+                        return Stack(
+                          children: [
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(14),
+                              child: Container(
+                                width: 150,
+                                height: 180,
+                                decoration: BoxDecoration(
+                                  color: AppColors.surface,
+                                  border: Border.all(color: AppColors.border),
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                                child: Image.file(
+                                  File(img.path),
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, _, _) => const Center(
+                                    child: Icon(
+                                      Icons.image_outlined,
+                                      color: AppColors.textDim,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            if (!_uploading)
+                              Positioned(
+                                top: 6,
+                                right: 6,
+                                child: GestureDetector(
+                                  onTap: () {
+                                    setState(() {
+                                      _images = [
+                                        for (var i = 0; i < _images.length; i++)
+                                          if (i != index) _images[i],
+                                      ];
+                                    });
+                                  },
+                                  child: Container(
+                                    width: 26,
+                                    height: 26,
+                                    decoration: BoxDecoration(
+                                      color: Colors.black.withValues(
+                                        alpha: 0.72,
+                                      ),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: const Icon(
+                                      Icons.close_rounded,
+                                      color: Colors.white,
+                                      size: 16,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        );
+                      },
+                    ),
+                  ),
+                ],
+                if (_uploading) ...[
+                  const SizedBox(height: AppSpace.md),
+                  Text(
+                    'Uploading $_done/${_images.length} photos…',
+                    style: const TextStyle(
+                      color: AppColors.primary,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+                if (_error != null) ...[
+                  const SizedBox(height: AppSpace.md),
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: AppColors.red.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: AppColors.red.withValues(alpha: 0.35),
+                      ),
+                    ),
+                    child: Text(
+                      _error!,
+                      style: const TextStyle(
+                        color: AppColors.red,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
             ),
           ),
-          const SizedBox(height: AppSpace.md),
-          const SizedBox(height: AppSpace.md),
-          OutlinedButton.icon(
-            onPressed: _picking || _uploading ? null : _pick,
-            icon: const Icon(Icons.photo_library_outlined),
-            label: Text(
-              _images.isEmpty
-                  ? 'Choose 1-5 images'
-                  : '${_images.length} image(s) selected',
+          SafeArea(
+            top: false,
+            child: Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpace.md,
+                vertical: 8,
+              ),
+              decoration: const BoxDecoration(
+                color: Colors.black,
+                border: Border(top: BorderSide(color: AppColors.border)),
+              ),
+              child: Row(
+                children: [
+                  TextButton.icon(
+                    onPressed: _picking || _uploading ? null : _pick,
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppColors.primary,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
+                    ),
+                    icon: const Icon(Icons.photo_library_outlined, size: 20),
+                    label: Text(
+                      _images.isEmpty
+                          ? 'Add photos (1–5)'
+                          : '${_images.length}/5 photos',
+                      style: const TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  const Spacer(),
+                  Text(
+                    '${_caption.text.length}/300',
+                    style: TextStyle(
+                      color: _caption.text.length > 280
+                          ? AppColors.gold
+                          : AppColors.textDim,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                ],
+              ),
             ),
-          ),
-          if (_picking) const LinearProgressIndicator(),
-          if (_uploading)
-            Padding(
-              padding: const EdgeInsets.only(top: AppSpace.md),
-              child: Text('Uploading $_done/${_images.length}...'),
-            ),
-          if (_error != null) ...[
-            const SizedBox(height: AppSpace.md),
-            Text(
-              _error!,
-              style: AppText.caption.copyWith(color: AppColors.red),
-            ),
-          ],
-          const SizedBox(height: AppSpace.lg),
-          FilledButton(
-            onPressed: _images.isEmpty || _uploading ? null : _submit,
-            child: Text(_uploading ? 'Uploading…' : 'Post reel'),
           ),
         ],
       ),

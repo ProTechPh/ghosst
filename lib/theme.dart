@@ -10,45 +10,44 @@ const kMotionPress = Duration(milliseconds: 120);
 /// Standard state transition (expands, fades, swaps).
 const kMotionStandard = Duration(milliseconds: 220);
 
-/// Dark-neon ("gamer") design system for Ghosst.
+/// X (Lights Out) + TikTok Shop design system for Ghosst.
 class AppColors {
   AppColors._();
 
-  // Palette derived from the Ghosst emblem: teal-black canvas, glowing cyan,
-  // brushed steel — no purple anywhere.
-  static const Color bg = Color(0xFF0B0F12);
-  static const Color bgSoft = Color(0xFF111820);
-  static const Color surface = Color(0xFF171D23);
-  static const Color surfaceHigh = Color(0xFF26323B);
-  static const Color border = Color(0xFF26323B);
-  static const Color primary = Color(0xFF22D3EE);
-  static const Color primaryDeep = Color(0xFF0E7490);
-  static const Color cyan = Color(0xFF67E8F9);
-  static const Color gold = Color(0xFFFBBF24);
-  static const Color green = Color(0xFF34D399);
+  // X Lights Out canvas, tonal surfaces, and 1px hairline dividers.
+  static const Color bg = Color(0xFF000000);
+  static const Color bgSoft = Color(0xFF0D0F12);
+  static const Color surface = Color(0xFF16181C);
+  static const Color surfaceHigh = Color(0xFF202327);
+  static const Color border = Color(0xFF2F3336);
+  static const Color primary = Color(0xFF1D9BF0);
+  static const Color primaryDeep = Color(0xFF1A8CD8);
+  static const Color cyan = Color(0xFF1D9BF0);
+  static const Color gold = Color(0xFFF59E0B);
+  static const Color green = Color(0xFF00BA7C);
   static const Color red = Color(0xFFF43F5E);
-  static const Color text = Color(0xFFF8FAFC);
+  static const Color text = Color(0xFFE7E9EA);
   static const Color textDim = Color(0xFF8B98A5);
 
-  // TikTok signature accents from DESIGN.md — highlights, never page fills.
+  // TikTok Shop / Rewards accents — primary CTAs on Store & Earn.
   static const Color tiktokCoral = Color(0xFFFE2C55);
   static const Color tiktokCyan = Color(0xFF25F4EE);
 }
 
 const Gradient kNeonGradient = LinearGradient(
-  colors: [Color(0xFF67E8F9), Color(0xFF22D3EE)],
+  colors: [Color(0xFF1D9BF0), Color(0xFF1A8CD8)],
   begin: Alignment.topLeft,
   end: Alignment.bottomRight,
 );
 
 const Gradient kTealGradient = LinearGradient(
-  colors: [Color(0xFF0E7490), Color(0xFF164E63)],
+  colors: [Color(0xFF16181C), Color(0xFF202327)],
   begin: Alignment.topLeft,
   end: Alignment.bottomRight,
 );
 
 const Gradient kGoldGradient = LinearGradient(
-  colors: [Color(0xFFFDE68A), Color(0xFFF59E0B)],
+  colors: [Color(0xFFFBBF24), Color(0xFFF59E0B)],
   begin: Alignment.topLeft,
   end: Alignment.bottomRight,
 );
@@ -176,8 +175,74 @@ class AppText {
   );
 }
 
+enum AppAppearance { lightsOut, dim, light }
+
+class AppThemeController {
+  AppThemeController._();
+
+  static final ValueNotifier<AppAppearance> current =
+      ValueNotifier<AppAppearance>(AppAppearance.lightsOut);
+
+  static void set(AppAppearance mode) {
+    if (current.value != mode) current.value = mode;
+  }
+}
+
 class AppTheme {
   AppTheme._();
+
+  static ThemeData forAppearance(AppAppearance mode) {
+    switch (mode) {
+      case AppAppearance.lightsOut:
+        return dark;
+      case AppAppearance.dim:
+        return dark.copyWith(
+          scaffoldBackgroundColor: const Color(0xFF15202B),
+          canvasColor: const Color(0xFF15202B),
+          cardColor: const Color(0xFF1E2732),
+          dividerColor: const Color(0xFF38444D),
+          colorScheme: dark.colorScheme.copyWith(
+            surface: const Color(0xFF1E2732),
+            surfaceContainerHighest: const Color(0xFF273340),
+            outline: const Color(0xFF38444D),
+          ),
+          appBarTheme: dark.appBarTheme.copyWith(
+            backgroundColor: const Color(0xFF15202B),
+          ),
+        );
+      case AppAppearance.light:
+        final base = ThemeData(
+          brightness: Brightness.light,
+          useMaterial3: true,
+          fontFamily: 'SpaceGrotesk',
+        );
+        return base.copyWith(
+          pageTransitionsTheme: const PageTransitionsTheme(
+            builders: {TargetPlatform.android: ZoomPageTransitionsBuilder()},
+          ),
+          scaffoldBackgroundColor: Colors.white,
+          canvasColor: Colors.white,
+          cardColor: const Color(0xFFF7F9F9),
+          dividerColor: const Color(0xFFEFF3F4),
+          colorScheme: const ColorScheme.light(
+            primary: AppColors.primary,
+            onPrimary: Colors.white,
+            secondary: AppColors.tiktokCoral,
+            onSecondary: Colors.white,
+            surface: Color(0xFFF7F9F9),
+            onSurface: Color(0xFF0F1419),
+            outline: Color(0xFFEFF3F4),
+            error: AppColors.red,
+          ),
+          appBarTheme: const AppBarTheme(
+            backgroundColor: Colors.white,
+            foregroundColor: Color(0xFF0F1419),
+            surfaceTintColor: Colors.transparent,
+            elevation: 0,
+          ),
+        );
+    }
+  }
 
   static ThemeData get dark {
     final base = ThemeData(
@@ -330,13 +395,17 @@ class AppTheme {
         ),
       ),
       snackBarTheme: SnackBarThemeData(
-        backgroundColor: AppColors.surfaceHigh,
-        contentTextStyle: AppText.caption.copyWith(color: AppColors.text),
-        actionTextColor: AppColors.cyan,
+        backgroundColor: AppColors.surface,
+        contentTextStyle: AppText.caption.copyWith(
+          color: AppColors.text,
+          fontWeight: FontWeight.w600,
+        ),
+        actionTextColor: AppColors.primary,
         elevation: 0,
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.input),
+          borderRadius: BorderRadius.circular(16),
+          side: const BorderSide(color: AppColors.border),
         ),
       ),
       dividerTheme: const DividerThemeData(
@@ -548,10 +617,10 @@ class _NeonButtonState extends State<NeonButton> {
             style: AppText.subtitle.copyWith(
               fontSize: widget.dense ? 13.5 : 15,
               fontWeight: FontWeight.w800,
-              letterSpacing: 0.2,
+              letterSpacing: 0.1,
               color: outline
-                  ? (enabled ? AppColors.cyan : AppColors.textDim)
-                  : (enabled ? const Color(0xFF04212A) : AppColors.textDim),
+                  ? (enabled ? AppColors.text : AppColors.textDim)
+                  : (enabled ? Colors.white : AppColors.textDim),
             ),
             textAlign: TextAlign.center,
             child: widget.child,
@@ -605,20 +674,6 @@ class GlowCard extends StatelessWidget {
         gradient: gradient,
         borderRadius: radius,
         border: Border.all(color: AppColors.border),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primary.withValues(alpha: glow ? 0.08 : 0.03),
-            blurRadius: glow ? 14 : 8,
-            spreadRadius: -6,
-            offset: const Offset(0, 4),
-          ),
-          BoxShadow(
-            color: Colors.white.withValues(alpha: 0.04),
-            offset: const Offset(0, 1),
-            blurRadius: 1,
-            blurStyle: BlurStyle.inner,
-          ),
-        ],
       ),
       child: content,
     );
@@ -699,56 +754,27 @@ class CoinPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final pill = Container(
-      constraints: compact ? const BoxConstraints(maxWidth: 64) : null,
+      constraints: compact ? const BoxConstraints(maxWidth: 84) : null,
       padding: EdgeInsets.symmetric(
-        horizontal: compact ? AppSpace.sm : AppSpace.md,
-        vertical: AppSpace.sm - 1,
+        horizontal: compact ? 10 : AppSpace.md,
+        vertical: compact ? 5 : 6,
       ),
       decoration: BoxDecoration(
-        color: compact
-            ? Colors.black.withValues(alpha: 0.42)
-            : AppColors.surfaceHigh,
-        border: Border.all(
-          color: AppColors.gold.withValues(alpha: compact ? 0.24 : 0.35),
-        ),
+        color: AppColors.surface,
+        border: Border.all(color: AppColors.border),
         borderRadius: BorderRadius.circular(AppRadius.pill),
-        boxShadow: compact
-            ? null
-            : [
-                BoxShadow(
-                  color: AppColors.gold.withValues(alpha: 0.08),
-                  blurRadius: 10,
-                  spreadRadius: -4,
-                  offset: const Offset(0, 2),
-                ),
-              ],
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ExcludeSemantics(
-            child: Icon(
-              Icons.monetization_on_rounded,
-              size: compact ? 14 : AppIcon.sm,
-              color: compact ? AppColors.gold : const Color(0xFF422006),
-            ),
-          ),
-          const SizedBox(width: AppSpace.xs),
-          Flexible(
-            child: Text(
-              _label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              // Tabular mono digits — the balance never wiggles as it counts.
-              style: AppText.figure.copyWith(
-                color: AppColors.gold,
-                fontSize: compact ? 12 : 14,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -0.3,
-              ),
-            ),
-          ),
-        ],
+      child: Text(
+        _label,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        // Tabular mono digits — the balance never wiggles as it counts.
+        style: AppText.figure.copyWith(
+          color: AppColors.gold,
+          fontSize: compact ? 12 : 13.5,
+          fontWeight: FontWeight.w800,
+          letterSpacing: -0.2,
+        ),
       ),
     );
     if (onTap == null) return pill;
