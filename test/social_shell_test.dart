@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ghosst/social_shell.dart';
 import 'package:ghosst/theme.dart';
+import 'package:ghosst/x_icons.dart';
 
 Future<void> _pumpBar(WidgetTester tester, {required FiveTabBar bar}) async {
   await tester.pumpWidget(
@@ -51,10 +52,14 @@ void main() {
     );
     expect(home.properties.selected, isTrue);
     expect(shop.properties.selected, isFalse);
-    expect(find.byIcon(Icons.home_rounded), findsOneWidget);
-    expect(find.byIcon(Icons.shopping_bag_outlined), findsOneWidget);
-    expect(find.byIcon(Icons.mail_outline_rounded), findsOneWidget);
-    expect(find.byIcon(Icons.person_outline_rounded), findsOneWidget);
+    final icons = tester.widgetList<XIcon>(find.byType(XIcon)).toList();
+    expect(icons.map((i) => i.kind), [
+      XIconKind.home,
+      XIconKind.shop,
+      XIconKind.search,
+      XIconKind.mail,
+      XIconKind.profile,
+    ]);
   });
 
   testWidgets('FiveTabBar uses 48dp targets and shows Inbox unread', (

@@ -1176,15 +1176,6 @@ class _AdminScreenState extends State<AdminScreen> {
     }
   }
 
-  Future<void> _toggleActive(Product p) async {
-    try {
-      await Backend.setProductActive(p.id, !p.active);
-      await _load();
-    } catch (e) {
-      setState(() => message = 'Update failed: $e');
-    }
-  }
-
   /// Short uid for the claimed-by line: `69a74b6d…`
   String _shortId(String id) {
     if (id.isEmpty) return '—';
@@ -1494,6 +1485,7 @@ class _AdminScreenState extends State<AdminScreen> {
           p.id,
           usedOnly: usedOnly,
           onProgress: (done, total) {
+          // ignore: dead_code
             if (!open) return;
             if (done != total && done % 25 != 0) return;
             refresh?.call(

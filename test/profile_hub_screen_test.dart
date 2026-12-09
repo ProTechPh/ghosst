@@ -104,7 +104,7 @@ void main() {
     expect(find.text('Jeric'), findsOneWidget);
     expect(find.text('@jeric'), findsOneWidget);
     expect(
-      find.text('Official drops, updates, and community reels.'),
+      find.text('Official drops, updates, and community posts.'),
       findsOneWidget,
     );
     expect(find.text('12'), findsOneWidget);
@@ -115,7 +115,7 @@ void main() {
     await _scrollTo(tester, find.byKey(const ValueKey('profile-reel-r1')));
     expect(find.byKey(const ValueKey('profile-reel-r1')), findsOneWidget);
     expect(find.byKey(const ValueKey('profile-reel-r2')), findsOneWidget);
-    expect(find.text('Edit profile'), findsNothing);
+    expect(find.text('Edit profile'), findsOneWidget);
   });
 
   testWidgets('dashboard actions and reel selection invoke callbacks', (
@@ -139,18 +139,14 @@ void main() {
       ),
     );
 
-    for (final label in ['Keys', 'Wallet', 'Feedback', 'Admin', 'Settings']) {
-      await tester.tap(find.byKey(const ValueKey('profile-menu')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(label));
-      await tester.pumpAndSettle();
-    }
+    await tester.tap(find.byTooltip('Admin'));
+    await tester.tap(find.byKey(const ValueKey('profile-menu')));
     await tester.tap(find.byTooltip('Share app'));
     await _scrollTo(tester, find.byKey(const ValueKey('profile-reel-r1')));
     await tester.tap(find.byKey(const ValueKey('profile-reel-r1')));
     await tester.pump();
 
-    expect(calls, ['keys', 'wallet', 'feedback', 'admin', 'settings', 'share']);
+    expect(calls, ['admin', 'settings', 'share']);
     expect(opened?.id, 'r1');
   });
 
@@ -234,43 +230,22 @@ void main() {
     );
 
     expect(find.byKey(const ValueKey('profile-tiktok-header')), findsOneWidget);
-    expect(find.text('Posts'), findsOneWidget);
+    expect(find.text('Posts'), findsWidgets);
     expect(
       find.byKey(const ValueKey('profile-posts-indicator')),
       findsOneWidget,
     );
-    for (final label in ['Keys', 'Wallet', 'Feedback', 'Admin']) {
-      expect(find.text(label), findsNothing);
-    }
-    expect(find.byIcon(Icons.settings_outlined), findsNothing);
+    expect(find.byIcon(Icons.settings_outlined), findsOneWidget);
+    expect(find.byTooltip('Admin'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('profile-menu')));
-    await tester.pumpAndSettle();
-    for (final label in ['Settings', 'Keys', 'Wallet', 'Feedback', 'Admin']) {
-      expect(find.text(label), findsOneWidget);
-    }
-    var menuOpen = true;
-    for (final entry in {
-      'Settings': 'settings',
-      'Keys': 'keys',
-      'Wallet': 'wallet',
-      'Feedback': 'feedback',
-      'Admin': 'admin',
-    }.entries) {
-      if (!menuOpen) {
-        await tester.tap(find.byKey(const ValueKey('profile-menu')));
-        await tester.pumpAndSettle();
-      }
-      await tester.tap(find.text(entry.key));
-      await tester.pumpAndSettle();
-      menuOpen = false;
-    }
+    await tester.tap(find.byTooltip('Admin'));
     await tester.tap(find.byTooltip('Share app'));
     await tester.pump();
-    expect(calls, ['settings', 'keys', 'wallet', 'feedback', 'admin', 'share']);
+    expect(calls, ['settings', 'admin', 'share']);
   });
 
-  testWidgets('non-admin profile menu hides Admin', (tester) async {
+  testWidgets('non-admin profile header hides Admin', (tester) async {
     await _pump(
       tester,
       screen: _screen(
@@ -285,10 +260,8 @@ void main() {
         loadReels: (_, _) async => const [],
       ),
     );
-    await tester.tap(find.byKey(const ValueKey('profile-menu')));
-    await tester.pumpAndSettle();
-    expect(find.text('Admin'), findsNothing);
-    expect(find.text('Keys'), findsOneWidget);
+    expect(find.byTooltip('Admin'), findsNothing);
+    expect(find.byKey(const ValueKey('profile-menu')), findsOneWidget);
   });
 
   testWidgets('own reels render as an edge-to-edge TikTok grid', (tester) async {

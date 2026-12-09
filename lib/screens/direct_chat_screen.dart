@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
-import '../app_menu.dart';
 import '../services/direct_chat_service.dart';
 import '../services/worker_backend.dart';
 import '../social_shell.dart';

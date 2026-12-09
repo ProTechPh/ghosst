@@ -167,7 +167,7 @@ void main() {
           ),
         ),
       );
-      await tester.tap(find.textContaining('Choose'));
+      await tester.tap(find.textContaining('Add photos'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
       expect(called, isFalse);
@@ -222,7 +222,7 @@ void main() {
           ),
         ),
       );
-      await tester.tap(find.textContaining('Choose'));
+      await tester.tap(find.textContaining('Add photos'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
       var selected = false;
@@ -231,10 +231,10 @@ void main() {
           () => Future<void>.delayed(const Duration(milliseconds: 100)),
         );
         await tester.pump();
-        selected = find.text('2 image(s) selected').evaluate().isNotEmpty;
+        selected = find.text('2/5 photos').evaluate().isNotEmpty;
       }
       expect(selected, isTrue);
-      await tester.tap(find.text('Post reel'));
+      await tester.tap(find.text('Post'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
       await tester.pumpAndSettle();

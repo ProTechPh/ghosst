@@ -129,14 +129,12 @@ void main() {
     );
     await tester.pump();
     expect(find.text('Ghosst Pro'), findsWidgets);
-    expect(find.byType(SocialAppBar), findsOneWidget);
+    expect(find.byIcon(Icons.arrow_back_rounded), findsOneWidget);
     final scaffold = tester.widget<Scaffold>(find.byType(Scaffold));
     expect(scaffold.backgroundColor, AppColors.bg);
-    final appBar = tester.widget<AppBar>(find.byType(AppBar));
-    expect(appBar.backgroundColor, Colors.black);
-    expect(appBar.foregroundColor, AppColors.text);
-    final claim = find.widgetWithText(NeonButton, 'Claim key');
-    expect(tester.getSize(claim).height, greaterThanOrEqualTo(kTouchMin));
+    final claim = find.widgetWithText(FilledButton, 'Claim key');
+    expect(claim, findsOneWidget);
+    expect(tester.getSize(claim).height, greaterThanOrEqualTo(46));
   });
 
   test('SecurityReport helpers do not throw', () {

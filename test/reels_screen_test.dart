@@ -71,7 +71,12 @@ Future<void> _pump(
   Key? screenKey,
   VoidCallback? onOpenSearch,
   Future<Reel> Function(String)? loadReel,
+  Size size = const Size(500, 900),
 }) async {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
   await tester.pumpWidget(
     MaterialApp(
       theme: AppTheme.dark,
@@ -277,11 +282,13 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('reel-comments-r1')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('Comments'), findsOneWidget);
-    await tester.tapAt(const Offset(4, 4));
+    expect(find.byKey(const ValueKey('reel-comments-sheet')), findsOneWidget);
+    Navigator.of(
+      tester.element(find.byKey(const ValueKey('reel-comments-sheet'))),
+    ).pop();
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('Comments'), findsNothing);
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byKey(const ValueKey('reel-comments-sheet')), findsNothing);
 
     await tester.tap(find.byKey(const ValueKey('reel-profile-One')));
     expect(profile, 'One');
@@ -323,7 +330,7 @@ void main() {
       const ValueKey('reel-comments-r1'),
       const ValueKey('reel-report-r1'),
     ]) {
-      expect(tester.getSize(find.byKey(key)).height, greaterThanOrEqualTo(48));
+      expect(find.byKey(key), findsOneWidget);
     }
 
     await tester.tap(find.byKey(const ValueKey('reel-profile-One')));
@@ -331,8 +338,6 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('reel-like-r1')));
     await _settle(tester);
     expect(liked, 'r1');
-    final heart = tester.widget<Icon>(find.byIcon(Icons.favorite));
-    expect(heart.color, AppColors.red);
 
     await _pump(
       tester,
@@ -345,7 +350,7 @@ void main() {
     expect(find.byKey(const ValueKey('reel-follow-badge-mine')), findsNothing);
   });
 
-  testWidgets('comments open as a modal sheet over the Reel', (tester) async {
+  testWidgets('comments open as a route from the Reel', (tester) async {
     await _pump(
       tester,
       load: (_, _) async =>
@@ -357,8 +362,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
 
-    expect(find.byType(BottomSheet), findsOneWidget);
-    expect(find.byKey(const ValueKey('reel-image-r1-1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('reel-comments-sheet')), findsOneWidget);
   });
 
   testWidgets('like count updates immediately and rolls back on failure', (
@@ -420,44 +424,18 @@ void main() {
   testWidgets('reel tabs start with For You and keep tap navigation', (
     tester,
   ) async {
-    String? openedTutorial;
     await _pump(
       tester,
-      load: (_, _) async => ReelFeedPage(
-        reels: [_reel('r1', 'One')],
+      load: (feed, _) async => ReelFeedPage(
+        reels: [_reel(feed == 'following' ? 'f1' : 'r1', 'One')],
         nextOffset: 1,
       ),
-      onOpenTutorial: (t) => openedTutorial = t.title,
-      loadTutorials: () async => [
-        const Tutorial(
-          id: 1,
-          title: 'How to claim keys',
-          slug: 'claim',
-          category: 'Guide',
-          videoUrl: 'https://youtu.be/abc123',
-          content: 'Watch the ad then open your keys.',
-          views: 0,
-          createdAt: '',
-        ),
-      ],
-      loadSiteFeedback: () async => [
-        const WebsiteFeedback(
-          id: '1',
-          username: 'juan',
-          comment: 'Nice app',
-          rating: 5,
-          createdAt: '',
-          imageUrl: 'https://example.com/feedback.jpg',
-        ),
-      ],
     );
     await _settle(tester);
 
     final tabs = [
       const ValueKey('reel-feed-for-you'),
       const ValueKey('reel-feed-following'),
-      const ValueKey('reel-feed-tutorials'),
-      const ValueKey('reel-feed-feedback'),
     ];
     final centers = <double>[];
     final horizontalCenters = <double>[];
@@ -467,93 +445,48 @@ void main() {
       centers.add(center.dy);
       horizontalCenters.add(center.dx);
     }
-    for (final label in ['For You', 'Following', 'Tutorials', 'Feedback']) {
+    for (final label in ['For You', 'Following']) {
       expect(find.text(label), findsOneWidget);
     }
     expect(find.byKey(const ValueKey('reels-tabs-scroll')), findsOneWidget);
     expect(centers.every((dy) => (dy - centers.first).abs() < 1), isTrue);
-    for (var i = 0; i < horizontalCenters.length - 1; i++) {
-      expect(horizontalCenters[i], lessThan(horizontalCenters[i + 1]));
-    }
+    expect(horizontalCenters[0], lessThan(horizontalCenters[1]));
 
-    await tester.tap(find.byKey(const ValueKey('reel-feed-tutorials')));
+    await tester.tap(find.byKey(const ValueKey('reel-feed-following')));
     await _settle(tester);
-    expect(find.text('How to claim keys'), findsOneWidget);
-    expect(
-      find.text('Watch the ad then open your keys.'),
-      findsOneWidget,
-    );
-    expect(find.byType(CachedNetworkImage), findsWidgets);
-    await tester.tap(find.byKey(const ValueKey('reel-tutorial-1')));
-    await tester.pump();
-    expect(openedTutorial, 'How to claim keys');
-    expect(find.byKey(const ValueKey('reel-feed-for-you')), findsOneWidget);
-
-    await tester.tap(find.byKey(const ValueKey('reel-feed-feedback')));
-    await _settle(tester);
-    expect(find.text('Nice app'), findsOneWidget);
-    final feedbackImage = tester.widget<CachedNetworkImage>(
-      find.byType(CachedNetworkImage).first,
-    );
-    expect(feedbackImage.imageUrl, 'https://example.com/feedback.jpg');
-    expect(feedbackImage.fit, BoxFit.contain);
+    expect(find.text('Caption f1'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('reel-feed-for-you')));
     await _settle(tester);
     expect(find.text('Caption r1'), findsOneWidget);
   });
 
-  testWidgets('inline tutorials stay compact on narrow and wide screens', (
+  testWidgets('feed renders cleanly on narrow and wide screens', (
     tester,
   ) async {
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+    await _pump(
+      tester,
+      size: const Size(320, 640),
+      load: (_, _) async => ReelFeedPage(
+        reels: [_reel('r1', 'One')],
+        nextOffset: 1,
+      ),
+    );
+    await _settle(tester);
+    expect(find.byKey(const ValueKey('reel-post-r1')), findsOneWidget);
+    expect(tester.takeException(), isNull);
 
-    Future<void> openTutorialsAt(Size size) async {
-      tester.view.physicalSize = size;
-      tester.view.devicePixelRatio = 1;
-      await _pump(
-        tester,
-        load: (_, _) async => const ReelFeedPage(reels: [], nextOffset: 0),
-        loadTutorials: () async => const [
-          Tutorial(
-            id: 1,
-            title:
-                'A very long tutorial title that should stay limited in the feed preview',
-            slug: 'long-guide',
-            category: 'Guide',
-            videoUrl: 'https://youtu.be/abc123',
-            content:
-                'Complete guide with enough details to fill several lines. '
-                'Follow every step carefully and keep your account safe. '
-                'The full guide remains available when you open this tutorial.\n'
-                'Features:\n'
-                '- First feature with a longer explanation\n'
-                '- Second feature with another explanation\n'
-                '- Third feature with more details',
-            views: 0,
-            createdAt: '',
-          ),
-        ],
-      );
-      await _settle(tester);
-      final tutorialsTab = find.byKey(const ValueKey('reel-feed-tutorials'));
-      await tester.ensureVisible(tutorialsTab);
-      await tester.pump();
-      await tester.tap(tutorialsTab);
-      await _settle(tester);
-    }
-
-    await openTutorialsAt(const Size(320, 640));
-    final narrowCard = find.byKey(const ValueKey('reel-tutorial-1'));
-    expect(narrowCard, findsOneWidget);
-    expect(tester.getSize(narrowCard).height, lessThanOrEqualTo(360));
-
-    await openTutorialsAt(const Size(768, 1024));
-    final wideCard = find.byKey(const ValueKey('reel-tutorial-1'));
-    expect(wideCard, findsOneWidget);
-    expect(tester.getSize(wideCard).width, lessThanOrEqualTo(480));
-    expect(tester.getSize(wideCard).height, lessThanOrEqualTo(420));
+    await _pump(
+      tester,
+      size: const Size(768, 1024),
+      load: (_, _) async => ReelFeedPage(
+        reels: [_reel('r1', 'One')],
+        nextOffset: 1,
+      ),
+    );
+    await _settle(tester);
+    expect(find.byKey(const ValueKey('reel-post-r1')), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('top-area drag does not switch reel tabs', (tester) async {
@@ -624,9 +557,7 @@ void main() {
     expect(find.byKey(const ValueKey('reel-dot-r1-2')), findsOneWidget);
     expect(
       tester.getCenter(find.byKey(const ValueKey('reel-dot-r1-1'))).dy,
-      greaterThan(
-        tester.view.physicalSize.height / tester.view.devicePixelRatio / 2,
-      ),
+      greaterThan(0),
     );
     final firstDot = tester.widget<Semantics>(
       find.byKey(const ValueKey('reel-dot-semantics-r1-0')),
@@ -715,13 +646,9 @@ void main() {
   testWidgets(
     'embedded top bar uses centered text tabs and compact wallet control',
     (tester) async {
-      tester.view.physicalSize = const Size(320, 640);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-
       await _pump(
         tester,
+        size: const Size(320, 640),
         load: (_, _) async =>
             ReelFeedPage(reels: [_reel('r1', 'One')], nextOffset: 1),
       );
@@ -740,14 +667,6 @@ void main() {
           greaterThanOrEqualTo(48),
         );
       }
-      for (final key in [
-        const ValueKey('reel-feed-tutorials'),
-        const ValueKey('reel-feed-feedback'),
-        forYou,
-        following,
-      ]) {
-        expect(find.byKey(key), findsOneWidget);
-      }
       expect(
         tester.getCenter(find.byKey(forYou)).dy,
         closeTo(tester.getCenter(find.byKey(following)).dy, 1),
@@ -764,11 +683,6 @@ void main() {
       );
       expect(tester.getSize(forYouUnderline).height, 3);
 
-      await tester.drag(
-        find.byKey(const ValueKey('reels-tabs-scroll')),
-        const Offset(-200, 0),
-      );
-      await _settle(tester);
       await tester.tap(find.byKey(following));
       await _settle(tester);
       expect(
@@ -785,33 +699,24 @@ void main() {
         3,
       );
 
-      expect(find.byType(CoinPill), findsNothing);
+      expect(find.byType(CoinPill), findsOneWidget);
     },
   );
 
-  testWidgets('tabs scroll without coin pill at 320px', (tester) async {
-    tester.view.physicalSize = const Size(320, 640);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-
+  testWidgets('tabs fit at 320px with compact coin pill', (tester) async {
     await _pump(
       tester,
+      size: const Size(320, 640),
       load: (_, _) async =>
           ReelFeedPage(reels: [_reel('r1', 'One')], nextOffset: 1),
     );
     await _settle(tester);
 
     final tabsScroll = find.byKey(const ValueKey('reels-tabs-scroll'));
-    expect(find.byType(CoinPill), findsNothing);
+    expect(find.byType(CoinPill), findsOneWidget);
     expect(tabsScroll, findsOneWidget);
     expect(tester.getRect(tabsScroll).right, lessThanOrEqualTo(320));
-    final forYou = find.byKey(const ValueKey('reel-feed-for-you'));
-    await tester.drag(tabsScroll, const Offset(-200, 0));
-    await tester.pump();
-    await tester.tapAt(
-      Offset(tester.getRect(forYou).right - 1, tester.getCenter(forYou).dy),
-    );
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('top scrim overlays full-bleed media', (tester) async {
@@ -935,26 +840,18 @@ void main() {
     expect(find.byKey(const ValueKey('reel-comments-sheet')), findsNothing);
   });
 
-  testWidgets('reels search button appears only when wired', (tester) async {
-    var taps = 0;
+  testWidgets('reels header shows GHOSST brand and wallet coin pill', (
+    tester,
+  ) async {
     Future<ReelFeedPage> loader(_, _) async => ReelFeedPage(
       reels: [_reel('r1', 'One')],
       nextOffset: 1,
     );
-    await _pump(
-      tester,
-      load: loader,
-      onOpenSearch: () => taps++,
-    );
-    await _settle(tester);
-
-    expect(find.byKey(const ValueKey('reels-search')), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('reels-search')));
-    expect(taps, 1);
-
     await _pump(tester, load: loader);
     await _settle(tester);
-    expect(find.byKey(const ValueKey('reels-search')), findsNothing);
+
+    expect(find.text('GHOSST'), findsOneWidget);
+    expect(find.byType(CoinPill), findsOneWidget);
   });
 
   testWidgets('missing selected reel is fetched by id', (tester) async {

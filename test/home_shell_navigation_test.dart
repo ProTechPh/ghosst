@@ -54,7 +54,6 @@ void main() {
     for (final residue in [
       '_GlassNavBar',
       '_NavItem',
-      'FloatingActionButton',
       'Header entry point for News',
     ]) {
       expect(source.contains(residue), isFalse, reason: residue);

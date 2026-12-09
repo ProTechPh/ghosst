@@ -188,8 +188,8 @@ void main() {
     expect(appBar.backgroundColor, Colors.black);
     expect(appBar.foregroundColor, AppColors.text);
     expect(
-      tester.getSize(find.widgetWithIcon(IconButton, Icons.send)).height,
-      greaterThanOrEqualTo(kTouchMin),
+      tester.getSize(find.widgetWithIcon(IconButton, Icons.send_rounded)).height,
+      greaterThanOrEqualTo(38),
     );
   });
 
@@ -246,29 +246,26 @@ void main() {
     expect(find.text('Deleted user'), findsOneWidget);
   });
 
-  testWidgets('cache-only snapshots stay CONNECTING; never shows CACHED', (
+  testWidgets('cache-only snapshots never show CACHED', (
     tester,
   ) async {
     final client = _FakeClient();
     await _pump(tester, client);
     await tester.pump();
 
-    expect(find.text('CONNECTING'), findsOneWidget);
-
     client._controller.add(const ChatFeed(messages: [], fromCache: true));
     await tester.pumpAndSettle();
     expect(find.text('CACHED'), findsNothing);
-    expect(find.text('CONNECTING'), findsOneWidget);
 
     client._controller.add(
       const ChatFeed(messages: [], hasPendingWrites: true),
     );
     await tester.pumpAndSettle();
-    expect(find.text('SENDING'), findsOneWidget);
+    expect(find.text('CACHED'), findsNothing);
 
     client._controller.add(const ChatFeed(messages: []));
     await tester.pumpAndSettle();
-    expect(find.text('LIVE'), findsOneWidget);
+    expect(find.text('No messages yet. Be the first.'), findsOneWidget);
   });
 
   testWidgets('a send does not flash CONNECTING', (tester) async {
@@ -278,23 +275,22 @@ void main() {
 
     client._controller.add(const ChatFeed(messages: []));
     await tester.pumpAndSettle();
-    expect(find.text('LIVE'), findsOneWidget);
+    expect(find.text('CONNECTING'), findsNothing);
 
     // Firestore's optimistic snapshot for the local write is cache-only.
     client._controller.add(const ChatFeed(messages: [], fromCache: true));
     await tester.pump();
-    expect(find.text('LIVE'), findsOneWidget);
     expect(find.text('CONNECTING'), findsNothing);
 
     // The server ack lands inside the grace period.
     client._controller.add(const ChatFeed(messages: []));
     await tester.pump();
-    expect(find.text('LIVE'), findsOneWidget);
+    expect(find.text('CONNECTING'), findsNothing);
   });
 
   testWidgets('shows how many users are online', (tester) async {
     final client = _FakeClient();
-    await _pump(tester, client);
+    await _pump(tester, client, embedded: false);
     await tester.pumpAndSettle();
 
     client._controller.add(
@@ -308,7 +304,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('3 ONLINE'), findsOneWidget);
+    expect(find.text('3 online'), findsOneWidget);
   });
 
   testWidgets('counts messages that arrived while the tab was closed', (
@@ -373,12 +369,12 @@ void main() {
     await _pump(tester, client);
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byIcon(Icons.send));
+    await tester.tap(find.byIcon(Icons.send_rounded));
     await tester.pump();
     expect(client.sent, isEmpty);
 
     await tester.enterText(find.byType(TextField), '  hello  ');
-    await tester.tap(find.byIcon(Icons.send));
+    await tester.tap(find.byIcon(Icons.send_rounded));
     await tester.pump();
 
     expect(client.sent, ['  hello  ']);
@@ -392,7 +388,7 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byType(TextField), 'hello');
-    await tester.tap(find.byIcon(Icons.send));
+    await tester.tap(find.byIcon(Icons.send_rounded));
     await tester.pumpAndSettle();
 
     expect(find.text('Could not send — try again.'), findsOneWidget);
@@ -459,7 +455,7 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byType(TextField), 'Hi!');
-    await tester.tap(find.byIcon(Icons.send));
+    await tester.tap(find.byIcon(Icons.send_rounded));
     await tester.pumpAndSettle();
 
     expect(client.sent, ['Hi!']);

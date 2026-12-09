@@ -23,7 +23,7 @@ void main() {
     await tester.tap(find.text('Maintenance'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Close'), findsOneWidget);
+    expect(find.text('Got it'), findsOneWidget);
     expect(find.text('Maya-maya lang babalik.'), findsWidgets);
   });
 

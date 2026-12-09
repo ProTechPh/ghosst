@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../arcade.dart';
 import '../premium.dart';
 import '../services/ad_service.dart';
 import '../services/worker_backend.dart';
@@ -236,6 +235,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
+  // ignore: unused_element
   void _openWallet() {
     Navigator.of(
       context,
@@ -676,6 +676,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
+  // ignore: unused_element
   Widget _header() {
     return Row(
       children: [
@@ -751,6 +752,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
+  // ignore: unused_element
   Widget _stats() {
     return Container(
       padding: const EdgeInsets.symmetric(
@@ -806,6 +808,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   /// Grouped settings: one surface, hairline separators between rows.
+  // ignore: unused_element
   Widget _group(List<Widget> rows) {
     final children = <Widget>[];
     for (var i = 0; i < rows.length; i++) {
@@ -827,6 +830,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
+  // ignore: unused_element
   Widget _row({
     required IconData icon,
     required String label,
@@ -869,6 +873,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
+  // ignore: unused_element
   Widget _deleteBlock() {
     return Container(
       decoration: BoxDecoration(

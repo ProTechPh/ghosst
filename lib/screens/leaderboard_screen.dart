@@ -421,7 +421,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
           ),
           const SizedBox(height: 3),
           Text(
-            '${groupDigits(entry.coins)}',
+            groupDigits(entry.coins),
             style: TextStyle(
               color: accent,
               fontSize: 13,

@@ -193,11 +193,11 @@ class _TutorialsScreenState extends State<TutorialsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final categories = <String>[
+    final categories = <String>{
       'All',
       for (final t in items)
         if (t.category.trim().isNotEmpty) t.category.trim(),
-    ].toSet().toList(growable: false);
+    }.toList(growable: false);
 
     final filtered = _category == 'All'
         ? items

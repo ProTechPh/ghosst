@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 import 'api/api_exception.dart';
-import 'arcade.dart';
 import 'premium.dart';
 import 'services/google_auth.dart';
 import 'services/worker_backend.dart';
@@ -350,8 +349,6 @@ class _AuthGoogleButtonState extends State<AuthGoogleButton> {
     final filled = widget.primary && !busy;
     // Filled: dark ink on the neon gradient. Ghost: white on the plate.
     final ink = filled ? const Color(0xFF04212A) : AppColors.text;
-    final markBg = filled ? Colors.white.withValues(alpha: 0.92) : AppColors.surfaceHigh;
-    final markBorder = filled ? Colors.transparent : AppColors.border;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

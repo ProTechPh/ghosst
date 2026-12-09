@@ -4,11 +4,9 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
-import '../app_menu.dart';
 import '../premium.dart';
 import '../services/social_local_store.dart';
 import '../services/worker_backend.dart';
-import '../social_shell.dart';
 import '../theme.dart';
 import '../x_icons.dart';
 import 'social_list_screen.dart';

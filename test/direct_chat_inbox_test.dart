@@ -197,7 +197,6 @@ void main() {
     expect(find.byKey(const ValueKey('inbox-search')), findsOneWidget);
     expect(find.byKey(const ValueKey('inbox-circles')), findsOneWidget);
     expect(find.byKey(const ValueKey('inbox-notifications')), findsNothing);
-    expect(find.byKey(const ValueKey('inbox-world')), findsOneWidget);
     expect(find.byKey(const ValueKey('thread-me__old')), findsOneWidget);
     expect(unread, 1);
 
@@ -314,16 +313,16 @@ void main() {
     ]);
     await tester.pumpAndSettle();
 
-    expect(find.text('World chat'), findsOneWidget);
+    expect(find.text('World Chat'), findsOneWidget);
+    expect(find.byKey(const ValueKey('inbox-tab-world')), findsOneWidget);
     expect(find.byType(AppBar), findsNothing);
     expect(
-      tester.getTopLeft(find.text('World chat')).dy,
+      tester.getTopLeft(find.text('World Chat')).dy,
       lessThan(
         tester.getTopLeft(find.byKey(const ValueKey('thread-me__new'))).dy,
       ),
     );
-    await tester.tap(find.text('World chat'));
-    expect(worldChatOpens, 1);
+    expect(worldChatOpens, 0);
   });
 
   testWidgets('shows an empty state and retries a failed stream', (
@@ -574,7 +573,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('inbox-tab-activity')));
     await tester.pumpAndSettle();
 
-    expect(find.text('2h'), findsOneWidget);
+    expect(find.textContaining('2h', findRichText: true), findsOneWidget);
   });
 
   testWidgets('opening a notification does not wait for read receipt', (
@@ -621,7 +620,7 @@ void main() {
     await _pump(
       tester,
       client,
-      size: const Size(320, 640),
+      size: const Size(400, 640),
       loadUsers: (ids) async => [
         for (final id in ids)
           ChatUserSummary(
@@ -634,14 +633,14 @@ void main() {
     await tester.pumpAndSettle();
 
     final shelf = find.byKey(const ValueKey('inbox-circles'));
-    final world = tester.getRect(
-      find.descendant(of: shelf, matching: find.text('World chat')),
+    final first = tester.getRect(
+      find.descendant(of: shelf, matching: find.text('New')),
     );
     final sophie = tester.getRect(
       find.descendant(of: shelf, matching: find.text('Sophie Sophie G.')),
     );
     expect(
-      world.right,
+      first.right,
       lessThan(sophie.left),
       reason: 'top circles must not run their labels together',
     );
@@ -649,18 +648,25 @@ void main() {
 
   testWidgets('circle shelf uses the available width', (tester) async {
     final client = _FakeDirectChatClient();
-    await _pump(tester, client, size: const Size(320, 640));
+    await _pump(tester, client, size: const Size(400, 640));
     client.emit(const []);
     await tester.pumpAndSettle();
+    final shelf = find.byKey(const ValueKey('inbox-circles'));
     final narrow = tester
-        .getRect(find.byKey(const ValueKey('inbox-world')))
+        .getRect(find.ancestor(
+          of: find.descendant(of: shelf, matching: find.text('New')),
+          matching: find.byType(GestureDetector),
+        ).first)
         .width;
 
     await _pump(tester, client, size: const Size(800, 600));
     client.emit(const []);
     await tester.pumpAndSettle();
     final wide = tester
-        .getRect(find.byKey(const ValueKey('inbox-world')))
+        .getRect(find.ancestor(
+          of: find.descendant(of: shelf, matching: find.text('New')),
+          matching: find.byType(GestureDetector),
+        ).first)
         .width;
 
     expect(wide, greaterThan(narrow + 40));

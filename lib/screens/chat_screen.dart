@@ -77,8 +77,10 @@ class _ChatScreenState extends State<ChatScreen> {
   /// Chat link state: CONNECTING hanggang may server snapshot, tapos LIVE.
   /// Cache-only snapshots ay CONNECTING pa rin — hindi natin ipinapakita ang
   /// "cached". SENDING kapag may pending write.
+  // ignore: unused_field
   bool _connecting = true;
   bool _fromCache = false;
+  // ignore: unused_field
   bool _pendingWrites = false;
 
   /// Ang ids ng mga naka-mute user (admin lang) — pangtanggal ng hula sa
@@ -479,20 +481,6 @@ class _ChatScreenState extends State<ChatScreen> {
       appBar: const SocialAppBar(title: 'World chat'),
       body: body,
     );
-  }
-
-  ({String label, IconData icon, Color color}) get _connectionStatus {
-    if (!_connecting && _pendingWrites) {
-      return (
-        label: 'SENDING',
-        icon: Icons.cloud_upload_outlined,
-        color: AppColors.gold,
-      );
-    }
-    if (_connecting) {
-      return (label: 'CONNECTING', icon: Icons.sync, color: AppColors.textDim);
-    }
-    return (label: 'LIVE', icon: Icons.bolt, color: AppColors.green);
   }
 
   /// Status bar sa taas ng standalone chat: online count lang (walang LIVE pill).

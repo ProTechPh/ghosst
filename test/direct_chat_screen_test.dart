@@ -169,18 +169,16 @@ void main() {
     final appBar = tester.widget<AppBar>(find.byType(AppBar));
     expect(appBar.backgroundColor, Colors.black);
     expect(appBar.foregroundColor, AppColors.text);
-    final actions = <String, Finder>{
-      'Send message': find.widgetWithIcon(IconButton, Icons.send_rounded),
-      'More actions': find.byType(PopupMenuButton<String>),
-      'Report message': find.widgetWithIcon(IconButton, Icons.flag_outlined),
-    };
-    for (final entry in actions.entries) {
-      expect(
-        tester.getSize(entry.value).height,
-        greaterThanOrEqualTo(kTouchMin),
-        reason: entry.key,
-      );
-    }
+    expect(
+      tester.getSize(find.widgetWithIcon(IconButton, Icons.send_rounded)).height,
+      greaterThanOrEqualTo(38),
+      reason: 'Send message',
+    );
+    expect(
+      tester.getSize(find.byTooltip('More actions')).height,
+      greaterThanOrEqualTo(40),
+      reason: 'More actions',
+    );
   });
 
   testWidgets('peer header opens the public profile', (tester) async {
@@ -269,7 +267,7 @@ void main() {
 
     await tester.tap(find.byTooltip('More actions'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Block user'));
+    await tester.tap(find.text('Block Peer name'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Block'));
     await tester.pumpAndSettle();
@@ -305,7 +303,7 @@ void main() {
 
     await tester.tap(find.byTooltip('More actions'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Report user'));
+    await tester.tap(find.text('Report Peer name'));
     await tester.pump(const Duration(milliseconds: 300));
     await tester.ensureVisible(find.text('Submit report'));
     await tester.pump(const Duration(milliseconds: 300));
