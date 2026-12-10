@@ -1059,3 +1059,68 @@ class LeaderboardEntry {
     );
   }
 }
+
+/// A paid website order from `GET /v1/me/orders` (mirrors `ghosst-web/orders.php`).
+class WebsiteOrder {
+  const WebsiteOrder({
+    required this.id,
+    required this.productName,
+    this.imageUrl = '',
+    this.keyCode = '',
+    this.duration = '',
+    this.amount = 0,
+    this.status = 'pending',
+    this.createdAt = '',
+  });
+
+  final String id;
+  final String productName;
+  final String imageUrl;
+  final String keyCode;
+  final String duration;
+  final double amount;
+  final String status;
+  final String createdAt;
+
+  bool get isCompleted => status.toLowerCase() == 'success';
+
+  factory WebsiteOrder.fromJson(Map<String, dynamic> j) => WebsiteOrder(
+    id: (j['id'] ?? '').toString(),
+    productName: (j['productName'] ?? 'Ghosst Key').toString(),
+    imageUrl: (j['imageUrl'] ?? '').toString(),
+    keyCode: (j['keyCode'] ?? '').toString(),
+    duration: (j['duration'] ?? '').toString(),
+    amount: (j['amount'] as num?)?.toDouble() ?? 0,
+    status: (j['status'] ?? 'pending').toString(),
+    createdAt: (j['createdAt'] ?? '').toString(),
+  );
+}
+
+/// A website notification (top-up approved/rejected or active promo code)
+/// from `GET /v1/me/web-alerts`.
+class WebAlert {
+  const WebAlert({
+    required this.id,
+    required this.kind,
+    required this.title,
+    required this.body,
+    this.code = '',
+    this.createdAt = '',
+  });
+
+  final String id;
+  final String kind; // 'topup_approved' | 'topup_rejected' | 'promo_code'
+  final String title;
+  final String body;
+  final String code;
+  final String createdAt;
+
+  factory WebAlert.fromJson(Map<String, dynamic> j) => WebAlert(
+    id: (j['id'] ?? '').toString(),
+    kind: (j['kind'] ?? '').toString(),
+    title: (j['title'] ?? '').toString(),
+    body: (j['body'] ?? '').toString(),
+    code: (j['code'] ?? '').toString(),
+    createdAt: (j['createdAt'] ?? '').toString(),
+  );
+}

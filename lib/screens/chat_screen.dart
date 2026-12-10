@@ -752,19 +752,39 @@ class _ChatScreenState extends State<ChatScreen> {
     final hour12 = at.hour % 12 == 0 ? 12 : at.hour % 12;
     final period = at.hour >= 12 ? 'PM' : 'AM';
     final clock = '$hour12:${at.minute.toString().padLeft(2, '0')} $period';
-    // Own messages use solid cyan; peer messages stay on the dark surface.
-    final ink = mine ? const Color(0xFF04212A) : AppColors.text;
-    final dim = mine ? const Color(0xB304212A) : AppColors.textDim;
+    final ink = Colors.white;
+    final dim = mine
+        ? Colors.white.withValues(alpha: 0.72)
+        : AppColors.textDim;
 
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpace.md,
-        vertical: AppSpace.sm,
-      ),
+      padding: const EdgeInsets.fromLTRB(14, 9, 14, 8),
       decoration: BoxDecoration(
-        color: mine ? AppColors.primary : AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.button),
-        border: mine ? null : Border.all(color: AppColors.border),
+        gradient: mine
+            ? const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xFF1D9BF0), Color(0xFF147BC7)],
+              )
+            : LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Colors.white.withValues(alpha: 0.10),
+                  Colors.white.withValues(alpha: 0.035),
+                ],
+              ),
+        borderRadius: BorderRadius.only(
+          topLeft: const Radius.circular(20),
+          topRight: const Radius.circular(20),
+          bottomLeft: Radius.circular(mine ? 20 : 5),
+          bottomRight: Radius.circular(mine ? 5 : 20),
+        ),
+        border: Border.all(
+          color: mine
+              ? Colors.white.withValues(alpha: 0.22)
+              : Colors.white.withValues(alpha: 0.14),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -778,39 +798,48 @@ class _ChatScreenState extends State<ChatScreen> {
                 child: _quote(m, mine),
               ),
             ),
-          if (!mine)
+          if (!mine) ...[
             Row(
+              mainAxisSize: MainAxisSize.min,
               children: [
                 Flexible(
                   child: Text(
                     m.name.isEmpty ? 'Deleted user' : m.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: AppText.caption.copyWith(
-                      color: m.admin ? AppColors.gold : AppColors.cyan,
-                      fontWeight: FontWeight.w700,
+                    style: TextStyle(
+                      color: m.admin ? AppColors.gold : AppColors.primary,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
                 ),
                 if (m.admin) ...[
-                  const SizedBox(width: AppSpace.sm),
-                  const NeonPill(
-                    label: 'ADMIN',
-                    icon: Icons.verified,
+                  const SizedBox(width: 4),
+                  const Icon(
+                    Icons.verified_rounded,
+                    size: 13,
                     color: AppColors.gold,
                   ),
                 ],
               ],
             ),
+            const SizedBox(height: 2),
+          ],
           Text(
             m.text,
-            style: AppText.body.copyWith(fontSize: 14, height: 1.4, color: ink),
+            style: AppText.body.copyWith(fontSize: 14, height: 1.38, color: ink),
           ),
+          const SizedBox(height: 3),
           Align(
             alignment: Alignment.centerRight,
             child: Text(
               clock,
-              style: AppText.caption.copyWith(fontSize: 11, color: dim),
+              style: TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.w600,
+                color: dim,
+              ),
             ),
           ),
         ],
@@ -818,25 +847,22 @@ class _ChatScreenState extends State<ChatScreen> {
     );
   }
 
-  /// Quote block sa loob ng bubble (Telegram style): bar + pangalan + text.
+  /// Quote block sa loob ng bubble: sleek translucent glass reply strip.
   Widget _quote(ChatMessage m, bool mine) {
-    final bar = mine ? const Color(0xFF04212A) : AppColors.primary;
-    final nameColor = mine ? const Color(0xFF04212A) : AppColors.cyan;
-    final textColor = mine ? const Color(0xB304212A) : AppColors.textDim;
+    final bar = mine ? Colors.white : AppColors.primary;
+    final nameColor = mine ? Colors.white : AppColors.primary;
+    final textColor = mine
+        ? Colors.white.withValues(alpha: 0.80)
+        : Colors.white70;
     return Container(
-      margin: const EdgeInsets.only(bottom: AppSpace.sm),
-      padding: const EdgeInsets.fromLTRB(
-        AppSpace.sm,
-        AppSpace.xs,
-        AppSpace.sm,
-        AppSpace.xs,
-      ),
+      margin: const EdgeInsets.only(bottom: 7),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
         color: mine
-            ? Colors.white.withValues(alpha: 0.25)
-            : AppColors.surfaceHigh,
-        borderRadius: BorderRadius.circular(AppRadius.chip),
-        border: Border(left: BorderSide(color: bar, width: 3)),
+            ? Colors.black.withValues(alpha: 0.22)
+            : Colors.white.withValues(alpha: 0.06),
+        borderRadius: BorderRadius.circular(10),
+        border: Border(left: BorderSide(color: bar, width: 2.5)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -847,9 +873,10 @@ class _ChatScreenState extends State<ChatScreen> {
                 : m.replyName!,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: AppText.caption.copyWith(
+            style: TextStyle(
               color: nameColor,
-              fontWeight: FontWeight.w700,
+              fontSize: 11.5,
+              fontWeight: FontWeight.w800,
             ),
           ),
           if (m.replyText != null)
@@ -857,7 +884,7 @@ class _ChatScreenState extends State<ChatScreen> {
               m.replyText!,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: AppText.caption.copyWith(color: textColor),
+              style: TextStyle(color: textColor, fontSize: 12),
             ),
         ],
       ),
@@ -953,9 +980,7 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   Widget _composer() {
-    return SafeArea(
-      top: false,
-      child: Column(
+    Widget content = Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (_replyTo != null && !_muted) _replyPreview(),
@@ -1038,7 +1063,25 @@ class _ChatScreenState extends State<ChatScreen> {
               ),
             ),
         ],
-      ),
+      );
+    if (!widget.embedded) {
+      return SafeArea(top: false, child: content);
+    }
+    return ValueListenableBuilder<bool>(
+      valueListenable: bottomNavVisible,
+      builder: (context, navVisible, child) {
+        final mq = MediaQuery.of(context);
+        final bottomInset = navVisible
+            ? mq.padding.bottom
+            : mq.viewPadding.bottom;
+        return AnimatedPadding(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+          padding: EdgeInsets.only(bottom: bottomInset),
+          child: child,
+        );
+      },
+      child: content,
     );
   }
 }

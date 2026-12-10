@@ -9,6 +9,8 @@ import '../skeleton.dart';
 import '../theme.dart';
 import '../x_icons.dart';
 import 'leaderboard_screen.dart';
+import 'orders_screen.dart';
+import 'premium_product_screen.dart';
 import 'product_detail.dart';
 
 class ShopHubScreen extends StatefulWidget {
@@ -44,9 +46,11 @@ class ShopHubScreen extends StatefulWidget {
 class _ShopHubScreenState extends State<ShopHubScreen> {
   List<Product> _products = const [];
   List<Claim> _claims = const [];
+  List<ShopGame> _paidGames = const [];
   bool _loading = true;
   bool _productsFailed = false;
   String _category = 'All';
+  String _selectedGame = 'All';
   String _query = '';
   final _searchCtrl = TextEditingController();
 
@@ -77,11 +81,15 @@ class _ShopHubScreenState extends State<ShopHubScreen> {
       (widget.loadClaims ?? Backend.myClaims)()
           .then<List<Claim>>((value) => value)
           .catchError((Object _) => <Claim>[]),
+      Backend.premiumShop()
+          .then<List<ShopGame>>((value) => value)
+          .catchError((Object _) => <ShopGame>[]),
     ]);
     if (!mounted) return;
     setState(() {
       _products = results[0] as List<Product>;
       _claims = results[1] as List<Claim>;
+      _paidGames = results[2] as List<ShopGame>;
       _loading = false;
     });
   }
@@ -289,6 +297,8 @@ class _ShopHubScreenState extends State<ShopHubScreen> {
                       children: [
                         for (final cat in const [
                           'All',
+                          'Free',
+                          'Paid',
                           'Keys',
                           'APKs',
                           'Top Claimed',
@@ -417,6 +427,17 @@ class _ShopHubScreenState extends State<ShopHubScreen> {
                             ),
                           ),
                           _QuickShortcut(
+                            textBadge: '₱',
+                            label: 'Orders',
+                            iconBg: AppColors.surfaceHigh,
+                            iconColor: AppColors.gold,
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => const OrdersScreen(),
+                              ),
+                            ),
+                          ),
+                          _QuickShortcut(
                             xIcon: XIconKind.key,
                             label: 'My Keys',
                             iconBg: AppColors.surfaceHigh,
@@ -498,8 +519,299 @@ class _ShopHubScreenState extends State<ShopHubScreen> {
                     ],
                     const SizedBox(height: AppSpace.md),
 
+                    // Paid Keys (Website Store with Game Category Selection -> 1-tap to product)
+                    if (_paidGames.isNotEmpty &&
+                        (_category == 'All' || _category == 'Paid')) ...[
+                      Row(
+                        children: [
+                          const Text(
+                            'PAID KEYS',
+                            style: TextStyle(
+                              color: AppColors.gold,
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 1.2,
+                            ),
+                          ),
+                          const Spacer(),
+                          Text(
+                            'ghossthub.com',
+                            style: AppText.caption.copyWith(fontSize: 11),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      // Game Category Chips
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: [
+                            for (final gName in [
+                              'All',
+                              for (final g in _paidGames) g.name,
+                            ])
+                              Padding(
+                                padding: const EdgeInsets.only(right: 8),
+                                child: GestureDetector(
+                                  onTap: () =>
+                                      setState(() => _selectedGame = gName),
+                                  child: AnimatedContainer(
+                                    duration: const Duration(milliseconds: 180),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 6,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(
+                                        AppRadius.pill,
+                                      ),
+                                      gradient: LinearGradient(
+                                        begin: Alignment.topCenter,
+                                        end: Alignment.bottomCenter,
+                                        colors: _selectedGame == gName
+                                            ? [
+                                                AppColors.gold.withValues(
+                                                  alpha: 0.28,
+                                                ),
+                                                AppColors.gold.withValues(
+                                                  alpha: 0.10,
+                                                ),
+                                              ]
+                                            : [
+                                                Colors.white.withValues(
+                                                  alpha: 0.08,
+                                                ),
+                                                Colors.white.withValues(
+                                                  alpha: 0.03,
+                                                ),
+                                              ],
+                                      ),
+                                      border: Border.all(
+                                        color: _selectedGame == gName
+                                            ? AppColors.gold.withValues(
+                                                alpha: 0.55,
+                                              )
+                                            : Colors.white.withValues(
+                                                alpha: 0.14,
+                                              ),
+                                      ),
+                                    ),
+                                    child: Text(
+                                      gName == 'All' ? 'All Games' : gName,
+                                      style: TextStyle(
+                                        color: _selectedGame == gName
+                                            ? AppColors.gold
+                                            : Colors.white70,
+                                        fontSize: 12,
+                                        fontWeight: _selectedGame == gName
+                                            ? FontWeight.w800
+                                            : FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Builder(
+                        builder: (context) {
+                          final q = _query.trim().toLowerCase();
+                          final entries = <({ShopGame game, ShopProduct prod})>[
+                            for (final g in _paidGames)
+                              if (_selectedGame == 'All' ||
+                                  g.name == _selectedGame)
+                                for (final p in g.products)
+                                  if (q.isEmpty ||
+                                      p.name.toLowerCase().contains(q) ||
+                                      g.name.toLowerCase().contains(q))
+                                    (game: g, prod: p),
+                          ];
+                          if (entries.isEmpty) {
+                            return const Padding(
+                              padding: EdgeInsets.symmetric(vertical: 16),
+                              child: Center(
+                                child: Text(
+                                  'No paid keys for this game',
+                                  style: AppText.caption,
+                                ),
+                              ),
+                            );
+                          }
+                          Widget buildPaidCard(
+                            ({ShopGame game, ShopProduct prod}) e,
+                          ) {
+                            final img = e.prod.image.isNotEmpty
+                                ? e.prod.image
+                                : e.game.image;
+                            return GestureDetector(
+                              onTap: () => Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => PremiumProductScreen(
+                                    game: e.game.name,
+                                    product: e.prod,
+                                  ),
+                                ),
+                              ),
+                              child: Container(
+                                clipBehavior: Clip.antiAlias,
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(18),
+                                  gradient: LinearGradient(
+                                    begin: Alignment.topCenter,
+                                    end: Alignment.bottomCenter,
+                                    colors: [
+                                      AppColors.gold.withValues(alpha: 0.14),
+                                      Colors.white.withValues(alpha: 0.03),
+                                    ],
+                                  ),
+                                  border: Border.all(
+                                    color: AppColors.gold.withValues(
+                                      alpha: 0.34,
+                                    ),
+                                  ),
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Expanded(
+                                      child: Stack(
+                                        fit: StackFit.expand,
+                                        children: [
+                                          img.isEmpty
+                                              ? _imagePlaceholder()
+                                              : CachedNetworkImage(
+                                                  imageUrl: img,
+                                                  fit: BoxFit.cover,
+                                                  errorWidget: (_, _, _) =>
+                                                      _imagePlaceholder(),
+                                                ),
+                                          Positioned(
+                                            top: 8,
+                                            left: 8,
+                                            child: Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 6,
+                                                    vertical: 2,
+                                                  ),
+                                              decoration: BoxDecoration(
+                                                color: Colors.black.withValues(
+                                                  alpha: 0.75,
+                                                ),
+                                                borderRadius:
+                                                    BorderRadius.circular(5),
+                                              ),
+                                              child: Text(
+                                                e.game.name,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: const TextStyle(
+                                                  color: AppColors.gold,
+                                                  fontSize: 9.5,
+                                                  fontWeight: FontWeight.w800,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    Padding(
+                                      padding: const EdgeInsets.all(10),
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            e.prod.name,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: AppText.subtitle.copyWith(
+                                              fontSize: 12.5,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 3),
+                                          Text(
+                                            e.prod.priceLabel,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              color: AppColors.gold,
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.w900,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          }
+
+                          if (_category == 'Paid') {
+                            return GridView.builder(
+                              shrinkWrap: true,
+                              physics: const NeverScrollableScrollPhysics(),
+                              gridDelegate:
+                                  const SliverGridDelegateWithFixedCrossAxisCount(
+                                    crossAxisCount: 2,
+                                    mainAxisSpacing: 10,
+                                    crossAxisSpacing: 10,
+                                    childAspectRatio: 0.82,
+                                  ),
+                              itemCount: entries.length,
+                              itemBuilder: (_, i) => buildPaidCard(entries[i]),
+                            );
+                          }
+                          return SizedBox(
+                            height: 184,
+                            child: ListView.separated(
+                              scrollDirection: Axis.horizontal,
+                              itemCount: entries.length,
+                              separatorBuilder: (_, _) =>
+                                  const SizedBox(width: 10),
+                              itemBuilder: (_, i) => SizedBox(
+                                width: 158,
+                                child: buildPaidCard(entries[i]),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                      const SizedBox(height: AppSpace.lg),
+                    ],
+
+                    // Free / Coin Products Section Header
+                    if (_category != 'Paid') ...[
+                      Row(
+                        children: [
+                          const Text(
+                            'FREE KEYS & APPS',
+                            style: TextStyle(
+                              color: AppColors.green,
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 1.2,
+                            ),
+                          ),
+                          const Spacer(),
+                          Text(
+                            'Claim with Coins',
+                            style: AppText.caption.copyWith(fontSize: 11),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                    ],
+
                     // Products Grid
-                    if (_loading)
+                    if (_category == 'Paid')
+                      const SizedBox.shrink()
+                    else if (_loading)
                       const ShopGridSkeleton()
                     else if (_productsFailed)
                       const Padding(
