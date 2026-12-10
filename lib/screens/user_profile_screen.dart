@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../api/api_exception.dart';
 import '../premium.dart';
@@ -76,6 +77,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
   }
 
   String _tab = 'posts';
+  List<TikTokVideo> _tiktokVideos = const [];
 
   Future<void> _openMoreSheet() async {
     final choice = await showModalBottomSheet<String>(
@@ -195,6 +197,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
       });
       unawaited(_loadBlocked());
       unawaited(_loadReels());
+      unawaited(_loadTikTokVideos());
     } on ApiException catch (e) {
       if (mounted) {
         setState(() {
@@ -223,6 +226,13 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
     } catch (_) {
       // Block state is independent from the public profile.
     }
+  }
+
+  Future<void> _loadTikTokVideos() async {
+    try {
+      final list = await Backend.tiktokVideos(userId: widget.userId);
+      if (mounted) setState(() => _tiktokVideos = list);
+    } catch (_) {}
   }
 
   Future<void> _loadReels({bool reset = false}) async {
@@ -553,6 +563,61 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                   ),
                 ),
               ],
+              if (_tiktokVideos.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                GestureDetector(
+                  onTap: () {
+                    final raw = _tiktokVideos.first.shareUrl;
+                    if (raw.isEmpty) return;
+                    final m = RegExp(
+                      r'https?://[^/]*tiktok\.com/@[^/?#]+',
+                    ).firstMatch(raw);
+                    final target = m?.group(0) ?? raw;
+                    launchUrl(
+                      Uri.parse(target),
+                      mode: LaunchMode.externalApplication,
+                    );
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(AppRadius.pill),
+                      color: AppColors.tiktokCoral.withValues(alpha: 0.14),
+                      border: Border.all(
+                        color: AppColors.tiktokCoral.withValues(alpha: 0.40),
+                      ),
+                    ),
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.music_note_rounded,
+                          size: 13,
+                          color: AppColors.tiktokCoral,
+                        ),
+                        SizedBox(width: 4),
+                        Text(
+                          'View on TikTok',
+                          style: TextStyle(
+                            color: AppColors.tiktokCoral,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        SizedBox(width: 3),
+                        Icon(
+                          Icons.open_in_new_rounded,
+                          size: 12,
+                          color: AppColors.tiktokCoral,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
               if (user.bio.isNotEmpty) ...[
                 const SizedBox(height: 10),
                 Text(
@@ -643,13 +708,19 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
               children: [
                 for (final (id, label) in const [
                   ('posts', 'Posts'),
+                  ('tiktok', 'TikTok'),
                   ('reposts', 'Reposts'),
                   ('likes', 'Likes'),
                 ])
                   Expanded(
                     child: GestureDetector(
                       behavior: HitTestBehavior.opaque,
-                      onTap: () => setState(() => _tab = id),
+                      onTap: () {
+                        setState(() => _tab = id);
+                        if (id == 'tiktok' && _tiktokVideos.isEmpty) {
+                          unawaited(_loadTikTokVideos());
+                        }
+                      },
                       child: AnimatedContainer(
                         key: id == 'posts' && _tab == 'posts'
                             ? const ValueKey('public-profile-posts-indicator')
@@ -693,7 +764,86 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
             ),
           ),
         ),
-        if (_tab == 'reposts')
+        if (_tab == 'tiktok')
+          _tiktokVideos.isEmpty
+              ? const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 40),
+                  child: EmptyState(
+                    icon: Icons.music_note_rounded,
+                    title: 'No TikTok videos',
+                    message: 'This user has not linked TikTok videos yet.',
+                  ),
+                )
+              : GridView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 3,
+                    mainAxisSpacing: 2,
+                    crossAxisSpacing: 2,
+                    childAspectRatio: 0.75,
+                  ),
+                  itemCount: _tiktokVideos.length,
+                  itemBuilder: (_, i) {
+                    final v = _tiktokVideos[i];
+                    return GestureDetector(
+                      onTap: v.shareUrl.isEmpty
+                          ? null
+                          : () => launchUrl(
+                              Uri.parse(v.shareUrl),
+                              mode: LaunchMode.externalApplication,
+                            ),
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          v.coverUrl.isEmpty
+                              ? const ColoredBox(
+                                  color: AppColors.surfaceHigh,
+                                  child: Icon(
+                                    Icons.music_note_rounded,
+                                    color: AppColors.textDim,
+                                  ),
+                                )
+                              : CachedNetworkImage(
+                                  imageUrl: v.coverUrl,
+                                  fit: BoxFit.cover,
+                                  memCacheWidth: 400,
+                                ),
+                          Positioned(
+                            left: 6,
+                            bottom: 6,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.play_arrow_rounded,
+                                  size: 14,
+                                  color: Colors.white,
+                                ),
+                                const SizedBox(width: 2),
+                                Text(
+                                  '${v.viewCount}',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w800,
+                                    shadows: [
+                                      Shadow(
+                                        color: Colors.black87,
+                                        blurRadius: 4,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                )
+        else if (_tab == 'reposts')
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 40),
             child: EmptyState(

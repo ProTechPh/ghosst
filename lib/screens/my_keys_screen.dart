@@ -164,6 +164,7 @@ class _MyKeysScreenState extends State<MyKeysScreen> {
 
   void _copyKey(Claim c) {
     if (c.keyText.isEmpty) return;
+    HapticFeedback.lightImpact().ignore();
     Clipboard.setData(ClipboardData(text: c.keyText));
     showAppToast(context, 'Key copied');
   }

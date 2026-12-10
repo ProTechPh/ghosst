@@ -1090,6 +1090,68 @@ class Backend {
 
   // ---- history ----
 
+  static Future<String> tiktokAuthUrl() async {
+    final data = await _api.get('/tiktok/auth-url');
+    return (data['url'] ?? '').toString();
+  }
+
+  static Future<TikTokStatus> tiktokStatus() async {
+    if (await _session.accessToken() == null) {
+      return const TikTokStatus(connected: false);
+    }
+    final data = await _api.get('/tiktok/status');
+    return TikTokStatus.fromJson(data);
+  }
+
+  static Future<void> tiktokDisconnect() async {
+    await _api.post('/tiktok/disconnect');
+    clearReadCache('tiktok_videos');
+  }
+
+  static Future<List<Map<String, dynamic>>> tiktokComments(
+    String videoId,
+  ) async {
+    final data = await _api.get('/tiktok/videos/$videoId/comments');
+    final list = data['comments'] as List? ?? const [];
+    return list.whereType<Map<String, dynamic>>().toList();
+  }
+
+  static Future<Map<String, dynamic>> addTikTokComment(
+    String videoId,
+    String text,
+  ) async {
+    final data = await _api.post(
+      '/tiktok/videos/$videoId/comments',
+      data: {'text': text},
+    );
+    return (data['comment'] as Map<String, dynamic>?) ?? const {};
+  }
+
+  static Future<List<TikTokVideo>> tiktokVideos({
+    String? userId,
+    bool force = false,
+  }) {
+    final key = userId == null || userId.isEmpty
+        ? 'tiktok_videos'
+        : 'tiktok_videos_$userId';
+    return _cachedRead<List<TikTokVideo>>(
+      key,
+      const Duration(minutes: 2),
+      () async {
+        final path = userId == null || userId.isEmpty
+            ? '/tiktok/videos'
+            : '/tiktok/videos?userId=$userId';
+        final data = await _api.get(path);
+        final list = data['videos'] as List? ?? const [];
+        return [
+          for (final item in list.whereType<Map<String, dynamic>>())
+            TikTokVideo.fromJson(item),
+        ];
+      },
+      force: force,
+    );
+  }
+
   static Future<List<WebAlert>> webAlerts({bool force = false}) async {
     if (await _session.accessToken() == null) return [];
     return _cachedRead<List<WebAlert>>(

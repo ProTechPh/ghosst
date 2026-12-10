@@ -1124,3 +1124,68 @@ class WebAlert {
     createdAt: (j['createdAt'] ?? '').toString(),
   );
 }
+
+/// Linked TikTok account status from `GET /v1/tiktok/status`.
+class TikTokStatus {
+  const TikTokStatus({
+    required this.connected,
+    this.displayName = '',
+    this.avatarUrl = '',
+  });
+
+  final bool connected;
+  final String displayName;
+  final String avatarUrl;
+
+  factory TikTokStatus.fromJson(Map<String, dynamic> j) => TikTokStatus(
+    connected: j['connected'] == true,
+    displayName: (j['displayName'] ?? '').toString(),
+    avatarUrl: (j['avatarUrl'] ?? '').toString(),
+  );
+}
+
+/// Public TikTok video fetched via Display API (`GET /v1/tiktok/videos`).
+class TikTokVideo {
+  const TikTokVideo({
+    required this.id,
+    this.userId = '',
+    this.title = '',
+    this.coverUrl = '',
+    this.shareUrl = '',
+    this.likeCount = 0,
+    this.commentCount = 0,
+    this.viewCount = 0,
+    this.createTime = 0,
+    this.creatorName = '',
+    this.creatorUsername = '',
+    this.creatorAvatar = '',
+  });
+
+  final String id;
+  final String userId;
+  final String title;
+  final String coverUrl;
+  final String shareUrl;
+  final int likeCount;
+  final int commentCount;
+  final int viewCount;
+  final int createTime;
+  final String creatorName;
+  final String creatorUsername;
+  final String creatorAvatar;
+
+  factory TikTokVideo.fromJson(Map<String, dynamic> j) => TikTokVideo(
+    id: (j['id'] ?? '').toString(),
+    userId: (j['userId'] ?? '').toString(),
+    title: (j['title'] ?? '').toString(),
+    coverUrl: (j['coverUrl'] ?? '').toString(),
+    shareUrl: (j['shareUrl'] ?? '').toString(),
+    likeCount: (j['likeCount'] as num?)?.toInt() ?? 0,
+    commentCount: (j['commentCount'] as num?)?.toInt() ?? 0,
+    viewCount: (j['viewCount'] as num?)?.toInt() ?? 0,
+    createTime: (j['createTime'] as num?)?.toInt() ?? 0,
+    creatorName: (j['creatorName'] ?? '').toString(),
+    creatorUsername: (j['creatorUsername'] ?? '').toString(),
+    creatorAvatar: (j['creatorAvatar'] ?? '').toString(),
+  );
+}

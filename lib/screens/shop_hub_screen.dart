@@ -71,6 +71,7 @@ class _ShopHubScreenState extends State<ShopHubScreen> {
       _loading = true;
       _productsFailed = false;
     });
+    unawaited(_loadPaidGames());
     final results = await Future.wait<Object?>([
       (widget.loadProducts ?? Backend.products)()
           .then<List<Product>>((value) => value)
@@ -81,17 +82,22 @@ class _ShopHubScreenState extends State<ShopHubScreen> {
       (widget.loadClaims ?? Backend.myClaims)()
           .then<List<Claim>>((value) => value)
           .catchError((Object _) => <Claim>[]),
-      Backend.premiumShop()
-          .then<List<ShopGame>>((value) => value)
-          .catchError((Object _) => <ShopGame>[]),
     ]);
     if (!mounted) return;
     setState(() {
       _products = results[0] as List<Product>;
       _claims = results[1] as List<Claim>;
-      _paidGames = results[2] as List<ShopGame>;
       _loading = false;
     });
+  }
+
+  Future<void> _loadPaidGames() async {
+    try {
+      final games = await Backend.premiumShop();
+      if (mounted) setState(() => _paidGames = games);
+    } catch (_) {
+      // Optional: never block the coin shop.
+    }
   }
 
   List<Product> get _filteredProducts {
@@ -789,19 +795,27 @@ class _ShopHubScreenState extends State<ShopHubScreen> {
                     if (_category != 'Paid') ...[
                       Row(
                         children: [
-                          const Text(
-                            'FREE KEYS & APPS',
-                            style: TextStyle(
-                              color: AppColors.green,
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 1.2,
+                          const Flexible(
+                            child: Text(
+                              'FREE KEYS & APPS',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: AppColors.green,
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 1.2,
+                              ),
                             ),
                           ),
-                          const Spacer(),
-                          Text(
-                            'Claim with Coins',
-                            style: AppText.caption.copyWith(fontSize: 11),
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: Text(
+                              'Claim with Coins',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppText.caption.copyWith(fontSize: 11),
+                            ),
                           ),
                         ],
                       ),
