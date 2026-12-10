@@ -165,13 +165,22 @@ class _SearchScreenState extends State<SearchScreen> {
         elevation: 0,
         titleSpacing: 0,
         title: Container(
-          height: 38,
+          height: 40,
           margin: const EdgeInsets.only(right: AppSpace.sm),
           padding: const EdgeInsets.symmetric(horizontal: 14),
           decoration: BoxDecoration(
-            color: AppColors.surface,
             borderRadius: BorderRadius.circular(AppRadius.pill),
-            border: Border.all(color: AppColors.border),
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                Colors.white.withValues(alpha: 0.11),
+                Colors.white.withValues(alpha: 0.04),
+              ],
+            ),
+            border: Border.all(
+              color: Colors.white.withValues(alpha: 0.20),
+            ),
           ),
           child: Row(
             children: [

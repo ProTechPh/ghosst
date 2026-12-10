@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
-import '../arcade.dart';
 import '../services/distribution.dart';
 import '../services/worker_backend.dart';
 import '../theme.dart';
@@ -81,49 +80,105 @@ class _ReferralSheetState extends State<ReferralSheet> {
   }
 
   @override
-  Widget build(BuildContext context) => Padding(
+  Widget build(BuildContext context) => Container(
+    decoration: const BoxDecoration(
+      color: AppColors.surface,
+      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      border: Border(
+        top: BorderSide(color: AppColors.border),
+        left: BorderSide(color: AppColors.border),
+        right: BorderSide(color: AppColors.border),
+      ),
+    ),
     padding: EdgeInsets.only(
       left: AppSpace.lg,
       right: AppSpace.lg,
-      top: AppSpace.lg,
+      top: AppSpace.md,
       bottom: MediaQuery.viewInsetsOf(context).bottom + AppSpace.lg,
     ),
     child: Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Referral', style: AppText.title),
-        const SizedBox(height: AppSpace.md),
-        CardFrame(
-          tier: RarityTier.standard,
-          radius: AppRadius.card,
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpace.md),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text('Your code', style: AppText.label),
-                const SizedBox(height: AppSpace.xs),
-                Text(
-                  widget.referralCode.isEmpty ? '—' : widget.referralCode,
-                  style: AppText.subtitle,
-                ),
-                Row(
-                  children: [
-                    TextButton.icon(
-                      onPressed: _copy,
-                      icon: const Icon(Icons.copy_all_outlined, size: 18),
-                      label: const Text('Copy'),
-                    ),
-                    TextButton.icon(
-                      onPressed: _share,
-                      icon: const Icon(Icons.share_outlined, size: 18),
-                      label: const Text('Share'),
-                    ),
-                  ],
-                ),
-              ],
+        Center(
+          child: Container(
+            width: 36,
+            height: 4,
+            decoration: BoxDecoration(
+              color: AppColors.border,
+              borderRadius: BorderRadius.circular(AppRadius.pill),
             ),
+          ),
+        ),
+        const SizedBox(height: AppSpace.md),
+        const Text('Referral', style: AppText.title),
+        const SizedBox(height: AppSpace.xs),
+        Text(
+          'Invite a friend and you both earn +5 coins.',
+          style: AppText.caption.copyWith(color: AppColors.textDim),
+        ),
+        const SizedBox(height: AppSpace.md),
+        Container(
+          padding: const EdgeInsets.all(AppSpace.md),
+          decoration: BoxDecoration(
+            color: AppColors.bg,
+            borderRadius: BorderRadius.circular(AppRadius.input),
+            border: Border.all(color: AppColors.border),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('Your code', style: AppText.label),
+              const SizedBox(height: AppSpace.xs),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      widget.referralCode.isEmpty ? '—' : widget.referralCode,
+                      style: AppText.subtitle.copyWith(
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.6,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpace.sm),
+                  SizedBox(
+                    height: 36,
+                    child: FilledButton.icon(
+                      onPressed: _copy,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.surfaceHigh,
+                        foregroundColor: AppColors.text,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpace.md,
+                        ),
+                        shape: const StadiumBorder(),
+                      ),
+                      icon: const Icon(Icons.copy_all_outlined, size: 16),
+                      label: const Text(
+                        'Copy',
+                        style: TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpace.sm),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: _share,
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppColors.primary,
+                    padding: EdgeInsets.zero,
+                    minimumSize: const Size(0, 32),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  icon: const Icon(Icons.share_outlined, size: 18),
+                  label: const Text('Share'),
+                ),
+              ),
+            ],
           ),
         ),
         const SizedBox(height: AppSpace.lg),
@@ -133,27 +188,52 @@ class _ReferralSheetState extends State<ReferralSheet> {
           key: const Key('referral-code-field'),
           controller: _code,
           textCapitalization: TextCapitalization.characters,
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
             labelText: 'Referral code',
             filled: true,
-            fillColor: AppColors.surfaceHigh,
-            border: OutlineInputBorder(),
+            fillColor: AppColors.bg,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(AppRadius.input),
+              borderSide: const BorderSide(color: AppColors.border),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(AppRadius.input),
+              borderSide: const BorderSide(color: AppColors.border),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(AppRadius.input),
+              borderSide: const BorderSide(color: AppColors.primary),
+            ),
           ),
         ),
         if (_error.isNotEmpty) ...[
           const SizedBox(height: AppSpace.sm),
           Text(
             _error,
-            style: AppText.caption.copyWith(
-              color: Theme.of(context).colorScheme.error,
-            ),
+            style: AppText.caption.copyWith(color: AppColors.red),
           ),
         ],
         const SizedBox(height: AppSpace.md),
-        FilledButton(
-          key: const Key('referral-claim-button'),
-          onPressed: _busy ? null : _claim,
-          child: Text(_busy ? 'Claiming…' : 'Claim'),
+        SizedBox(
+          height: kTouchMin,
+          child: FilledButton(
+            key: const Key('referral-claim-button'),
+            onPressed: _busy ? null : _claim,
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              foregroundColor: Colors.white,
+              disabledBackgroundColor: AppColors.primary.withValues(
+                alpha: 0.35,
+              ),
+              disabledForegroundColor: Colors.white.withValues(alpha: 0.6),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
+              shape: const StadiumBorder(),
+            ),
+            child: Text(
+              _busy ? 'Claiming…' : 'Claim',
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+          ),
         ),
       ],
     ),

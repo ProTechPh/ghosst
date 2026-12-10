@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
@@ -50,6 +51,7 @@ import 'services/read_store.dart';
 import 'services/reel_upload_service.dart';
 import 'services/security.dart';
 import 'sign_in.dart';
+import 'skeleton.dart';
 import 'social_shell.dart';
 import 'theme.dart';
 
@@ -473,7 +475,10 @@ class _HomeState extends State<Home> {
   @override
   Widget build(BuildContext context) {
     if (loading) {
-      return const Center(child: CircularProgressIndicator());
+      return const Scaffold(
+        backgroundColor: Colors.black,
+        body: SafeArea(child: FeedSkeleton(includeChrome: true)),
+      );
     }
     if (!signedIn) {
       // Landing page for signed-out users. Google sign-in happens dito mismo,
@@ -499,6 +504,7 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> {
   SocialTab tab = SocialTab.home;
+  final Set<SocialTab> _visitedTabs = {SocialTab.home};
   int _reelRefresh = 0;
   int coins = 0;
   bool isAdmin = false;
@@ -545,7 +551,15 @@ class _HomeShellState extends State<HomeShell> {
         if (ready) unawaited(ChatService().ensureSignedIn());
       }),
     );
+    // Mark user online immediately on app open + refresh every 2 minutes.
+    unawaited(Backend.pingPresence());
+    _presenceTimer = Timer.periodic(
+      const Duration(minutes: 2),
+      (_) => unawaited(Backend.pingPresence()),
+    );
   }
+
+  Timer? _presenceTimer;
 
   void _onAdsEnabledForBanner() {
     if (AdService.adsEnabled && mounted && _banner == null) {
@@ -573,6 +587,7 @@ class _HomeShellState extends State<HomeShell> {
   @override
   void dispose() {
     Push.foreground.removeListener(_onForegroundPush);
+    _presenceTimer?.cancel();
     _bannerRetryTimer?.cancel();
     AdService.instance.adsEnabledNotifier.removeListener(
       _onAdsEnabledForBanner,
@@ -1326,33 +1341,10 @@ class _HomeShellState extends State<HomeShell> {
   @override
   Widget build(BuildContext context) {
     if (loading) {
-      return const ColoredBox(
-        color: Colors.black,
-        child: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              LogoBadge(size: 56),
-              SizedBox(height: 18),
-              SizedBox(
-                width: 22,
-                height: 22,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2.2,
-                  color: AppColors.primary,
-                ),
-              ),
-              SizedBox(height: 14),
-              Text(
-                'Loading Ghosst…',
-                style: TextStyle(
-                  color: AppColors.textDim,
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
+      return const Scaffold(
+        backgroundColor: Colors.black,
+        body: SafeArea(
+          child: FeedSkeleton(includeChrome: true),
         ),
       );
     }
@@ -1363,7 +1355,10 @@ class _HomeShellState extends State<HomeShell> {
         noAds: _noAds,
         userAvatarUrl: photoUrl,
         userDisplayName: display,
-        onOpenMyProfile: () => setState(() => tab = SocialTab.profile),
+        onOpenMyProfile: () => setState(() {
+          _visitedTabs.add(SocialTab.profile);
+          tab = SocialTab.profile;
+        }),
         onFollow: Backend.followUser,
         onOpenTutorials: _openTutorials,
         onOpenFeedback: _openWebsiteFeedback,
@@ -1375,45 +1370,56 @@ class _HomeShellState extends State<HomeShell> {
         coins: coins,
         onOpenWallet: _openWallet,
       ),
-      ShopHubScreen(
-        coins: coins,
-        onRefresh: _refresh,
-        onOpenEarn: _openEarn,
-        onOpenStore: _openStore,
-        onOpenKeys: _openKeys,
-        onOpenTutorials: _openTutorials,
-        onOpenWallet: _openWallet,
-        onOpenSubscription: _openSubscription,
-      ),
-      InboxScreen(
-        embedded: true,
-        onOpenWorldChat: _openWorldChat,
-        onUnreadChanged: (count) {
-          if (_chatUnread != count) setState(() => _chatUnread = count);
-        },
-        onOpenThread: (thread, peer) => _openDirectChat(
-          peerId: peer.id,
-          peerName: peer.name,
-          peerAvatarUrl: peer.avatarUrl,
-        ),
-        onOpenReelNotification: (reelId, {required bool openComments}) {
-          unawaited(_openReelFromActivity(reelId, openComments: openComments));
-        },
-      ),
-      ProfileHubScreen(
-        key: ValueKey('profile-hub-$_reelRefresh'),
-        userId: Backend.cachedUser?.id ?? '',
-        displayName: display,
-        avatarUrl: photoUrl,
-        isAdmin: isAdmin,
-        onOpenKeys: _openKeys,
-        onOpenWallet: _openWallet,
-        onOpenFeedback: _openFeedback,
-        onOpenAdmin: _openAdmin,
-        onOpenSettings: _openProfileSettings,
-        onOpenShare: () => unawaited(_shareApp()),
-        onOpenReel: (reel) => unawaited(_openCreatorReel(reel)),
-      ),
+      if (_visitedTabs.contains(SocialTab.shop))
+        ShopHubScreen(
+          coins: coins,
+          onRefresh: _refresh,
+          onOpenEarn: _openEarn,
+          onOpenStore: _openStore,
+          onOpenKeys: _openKeys,
+          onOpenTutorials: _openTutorials,
+          onOpenWallet: _openWallet,
+          onOpenSubscription: _openSubscription,
+        )
+      else
+        const SizedBox.shrink(),
+      if (_visitedTabs.contains(SocialTab.inbox))
+        InboxScreen(
+          embedded: true,
+          onOpenWorldChat: _openWorldChat,
+          onOpenProfile: _openUserProfile,
+          onUnreadChanged: (count) {
+            if (_chatUnread != count) setState(() => _chatUnread = count);
+          },
+          onOpenThread: (thread, peer) => _openDirectChat(
+            peerId: peer.id,
+            peerName: peer.name,
+            peerAvatarUrl: peer.avatarUrl,
+          ),
+          onOpenReelNotification: (reelId, {required bool openComments}) {
+            unawaited(_openReelFromActivity(reelId, openComments: openComments));
+          },
+        )
+      else
+        const SizedBox.shrink(),
+      if (_visitedTabs.contains(SocialTab.profile))
+        ProfileHubScreen(
+          key: ValueKey('profile-hub-$_reelRefresh'),
+          userId: Backend.cachedUser?.id ?? '',
+          displayName: display,
+          avatarUrl: photoUrl,
+          isAdmin: isAdmin,
+          onOpenKeys: _openKeys,
+          onOpenWallet: _openWallet,
+          onOpenFeedback: _openFeedback,
+          onOpenAdmin: _openAdmin,
+          onOpenSettings: _openProfileSettings,
+          onOpenShare: () => unawaited(_shareApp()),
+          onOpenUserProfile: _openUserProfile,
+          onOpenReel: (reel) => unawaited(_openCreatorReel(reel)),
+        )
+      else
+        const SizedBox.shrink(),
     ];
 
     final showShellBanners = tab != SocialTab.home;
@@ -1449,20 +1455,55 @@ class _HomeShellState extends State<HomeShell> {
         ],
       ),
       floatingActionButton: tab == SocialTab.home
-          ? FloatingActionButton(
-              onPressed: _openReelUpload,
-              backgroundColor: AppColors.primary,
-              foregroundColor: Colors.white,
-              elevation: 4,
-              shape: const CircleBorder(),
-              child: const Icon(Icons.add_rounded, size: 28),
+          ? GestureDetector(
+              onTap: _openReelUpload,
+              child: ClipOval(
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+                  child: Container(
+                    width: 56,
+                    height: 56,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          Colors.white.withValues(alpha: 0.32),
+                          Colors.white.withValues(alpha: 0.10),
+                          Colors.white.withValues(alpha: 0.20),
+                        ],
+                      ),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.48),
+                        width: 1.2,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.45),
+                          blurRadius: 18,
+                          offset: const Offset(0, 8),
+                        ),
+                      ],
+                    ),
+                    child: const Icon(
+                      Icons.add_rounded,
+                      size: 28,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ),
             )
           : null,
       bottomNavigationBar: FiveTabBar(
         selected: tab,
         onSelected: (next) {
           if (next == tab || next == SocialTab.create) return;
-          setState(() => tab = next);
+          setState(() {
+            _visitedTabs.add(next);
+            tab = next;
+          });
           _maybeShowInterstitial();
         },
         onCreate: _openSearch,

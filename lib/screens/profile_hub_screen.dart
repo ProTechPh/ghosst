@@ -27,6 +27,7 @@ class ProfileHubScreen extends StatefulWidget {
     this.loadProfile,
     this.loadReels,
     this.onOpenReel,
+    this.onOpenUserProfile,
     this.onSaveProfile,
     this.onPickCover,
   });
@@ -44,6 +45,7 @@ class ProfileHubScreen extends StatefulWidget {
   final Future<PublicUser> Function(String id)? loadProfile;
   final Future<List<Reel>> Function(String id, int offset)? loadReels;
   final ValueChanged<Reel>? onOpenReel;
+  final ValueChanged<String>? onOpenUserProfile;
   final Future<void> Function({required String bio, String? cover})?
   onSaveProfile;
   final Future<String> Function()? onPickCover;
@@ -245,7 +247,7 @@ class _ProfileHubScreenState extends State<ProfileHubScreen> {
         child: ListView(
           controller: _scroll,
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: EdgeInsets.zero,
+          padding: const EdgeInsets.only(bottom: 104),
           children: [
             _header(avatar, initial, profile?.coverUrl),
             Padding(
@@ -256,42 +258,63 @@ class _ProfileHubScreenState extends State<ProfileHubScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
-                      SizedBox(
-                        width: 36,
-                        height: 36,
-                        child: OutlinedButton(
-                          onPressed: widget.onOpenKeys,
-                          style: OutlinedButton.styleFrom(
-                            padding: EdgeInsets.zero,
-                            side: const BorderSide(color: AppColors.border),
-                            shape: const CircleBorder(),
+                      GestureDetector(
+                        onTap: widget.onOpenKeys,
+                        child: Container(
+                          width: 38,
+                          height: 38,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                Colors.white.withValues(alpha: 0.16),
+                                Colors.white.withValues(alpha: 0.05),
+                              ],
+                            ),
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.24),
+                            ),
                           ),
-                          child: const XIcon(
-                            XIconKind.key,
-                            size: 16,
-                            color: AppColors.text,
+                          child: const Center(
+                            child: XIcon(
+                              XIconKind.key,
+                              size: 16,
+                              color: Colors.white,
+                            ),
                           ),
                         ),
                       ),
                       const SizedBox(width: 8),
-                      SizedBox(
-                        height: 36,
-                        child: OutlinedButton(
-                          key: const ValueKey('profile-edit'),
-                          onPressed: _openEditSheet,
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: AppColors.text,
-                            side: const BorderSide(color: AppColors.border),
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(AppRadius.pill),
+                      GestureDetector(
+                        key: const ValueKey('profile-edit'),
+                        onTap: _openEditSheet,
+                        child: Container(
+                          height: 38,
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(AppRadius.pill),
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                Colors.white.withValues(alpha: 0.18),
+                                Colors.white.withValues(alpha: 0.06),
+                              ],
+                            ),
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.26),
                             ),
                           ),
-                          child: const Text(
-                            'Edit profile',
-                            style: TextStyle(
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w700,
+                          child: const Center(
+                            child: Text(
+                              'Edit profile',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ),
                         ),
@@ -398,77 +421,97 @@ class _ProfileHubScreenState extends State<ProfileHubScreen> {
                 ],
               ),
             ),
-            Container(
-              decoration: const BoxDecoration(
-                border: Border(
-                  top: BorderSide(color: AppColors.border),
-                  bottom: BorderSide(color: AppColors.border),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(AppSpace.lg, 12, AppSpace.lg, 10),
+              child: Container(
+                height: 42,
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.white.withValues(alpha: 0.13),
+                      Colors.white.withValues(alpha: 0.04),
+                    ],
+                  ),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.20),
+                  ),
                 ),
-              ),
-              child: Row(
-                children: [
-                  for (final (id, label) in const [
-                    ('posts', 'Posts'),
-                    ('reposts', 'Reposts'),
-                    ('bookmarks', 'Bookmarks'),
-                    ('claimed', 'Claimed'),
-                  ])
-                    Expanded(
-                      child: InkWell(
-                        onTap: () {
-                          setState(() => _tab = id);
-                          if (id == 'reposts' && !_repostsLoaded) {
-                            unawaited(_loadReposts());
-                          }
-                          if (id == 'bookmarks' && !_bookmarksLoaded) {
-                            unawaited(_loadBookmarks());
-                          }
-                          if (id == 'claimed' && !_claimsLoaded) {
-                            unawaited(_loadClaims());
-                          }
-                        },
-                        child: SizedBox(
-                          height: 44,
-                          child: Stack(
-                            alignment: Alignment.center,
-                            children: [
-                              Text(
+                child: Row(
+                  children: [
+                    for (final (id, label) in const [
+                      ('posts', 'Posts'),
+                      ('reposts', 'Reposts'),
+                      ('bookmarks', 'Bookmarks'),
+                      ('claimed', 'Claimed'),
+                    ])
+                      Expanded(
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () {
+                            setState(() => _tab = id);
+                            if (id == 'reposts' && !_repostsLoaded) {
+                              unawaited(_loadReposts());
+                            }
+                            if (id == 'bookmarks' && !_bookmarksLoaded) {
+                              unawaited(_loadBookmarks());
+                            }
+                            if (id == 'claimed' && !_claimsLoaded) {
+                              unawaited(_loadClaims());
+                            }
+                          },
+                          child: AnimatedContainer(
+                            key: id == 'posts' && _tab == 'posts'
+                                ? const ValueKey('profile-posts-indicator')
+                                : null,
+                            duration: const Duration(milliseconds: 220),
+                            curve: Curves.easeOutCubic,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(
+                                AppRadius.pill,
+                              ),
+                              gradient: _tab == id
+                                  ? LinearGradient(
+                                      begin: Alignment.topCenter,
+                                      end: Alignment.bottomCenter,
+                                      colors: [
+                                        Colors.white.withValues(alpha: 0.28),
+                                        Colors.white.withValues(alpha: 0.10),
+                                      ],
+                                    )
+                                  : null,
+                              border: _tab == id
+                                  ? Border.all(
+                                      color: Colors.white.withValues(
+                                        alpha: 0.36,
+                                      ),
+                                    )
+                                  : null,
+                            ),
+                            child: Center(
+                              child: Text(
                                 label,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   color: _tab == id
-                                      ? AppColors.text
-                                      : AppColors.textDim,
-                                  fontSize: 13,
+                                      ? Colors.white
+                                      : Colors.white60,
+                                  fontSize: 12.5,
                                   fontWeight: _tab == id
                                       ? FontWeight.w800
                                       : FontWeight.w600,
                                 ),
                               ),
-                              if (_tab == id)
-                                Positioned(
-                                  bottom: 0,
-                                  child: Container(
-                                    key: id == 'posts'
-                                        ? const ValueKey(
-                                            'profile-posts-indicator',
-                                          )
-                                        : null,
-                                    width: 48,
-                                    height: 3,
-                                    decoration: BoxDecoration(
-                                      color: AppColors.primary,
-                                      borderRadius: BorderRadius.circular(
-                                        AppRadius.pill,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                            ],
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
             ),
             if (_tab == 'reposts')
@@ -616,19 +659,33 @@ class _ProfileHubScreenState extends State<ProfileHubScreen> {
     required String tooltip,
     required VoidCallback onTap,
     Key? key,
-  }) => Material(
+  }) => Container(
     key: key,
-    color: Colors.black.withValues(alpha: 0.55),
-    shape: const CircleBorder(),
-    child: InkWell(
-      customBorder: const CircleBorder(),
-      onTap: onTap,
-      child: Tooltip(
-        message: tooltip,
-        child: SizedBox(
-          width: 34,
-          height: 34,
-          child: Icon(icon, size: 18, color: Colors.white),
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      gradient: LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [
+          Colors.black.withValues(alpha: 0.62),
+          Colors.black.withValues(alpha: 0.42),
+        ],
+      ),
+      border: Border.all(color: Colors.white.withValues(alpha: 0.26)),
+    ),
+    child: Material(
+      color: Colors.transparent,
+      shape: const CircleBorder(),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: Tooltip(
+          message: tooltip,
+          child: SizedBox(
+            width: 34,
+            height: 34,
+            child: Icon(icon, size: 18, color: Colors.white),
+          ),
         ),
       ),
     ),
@@ -724,7 +781,9 @@ class _ProfileHubScreenState extends State<ProfileHubScreen> {
         builder: (_) => SocialListScreen(
           userId: id,
           direction: direction,
-          onOpenProfile: (_) async {},
+          onOpenProfile: (uid) async {
+            widget.onOpenUserProfile?.call(uid);
+          },
         ),
       ),
     );

@@ -241,18 +241,30 @@ class _TutorialsScreenState extends State<TutorialsScreen> {
                           padding: const EdgeInsets.symmetric(horizontal: 14),
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
-                            color: active ? AppColors.text : AppColors.surface,
                             borderRadius: BorderRadius.circular(AppRadius.pill),
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: active
+                                  ? [
+                                      Colors.white.withValues(alpha: 0.26),
+                                      Colors.white.withValues(alpha: 0.10),
+                                    ]
+                                  : [
+                                      Colors.white.withValues(alpha: 0.08),
+                                      Colors.white.withValues(alpha: 0.03),
+                                    ],
+                            ),
                             border: Border.all(
                               color: active
-                                  ? Colors.transparent
-                                  : AppColors.border,
+                                  ? Colors.white.withValues(alpha: 0.36)
+                                  : Colors.white.withValues(alpha: 0.14),
                             ),
                           ),
                           child: Text(
                             cat,
                             style: TextStyle(
-                              color: active ? Colors.black : AppColors.textDim,
+                              color: active ? Colors.white : Colors.white70,
                               fontSize: 12.5,
                               fontWeight: FontWeight.w700,
                             ),
@@ -278,15 +290,30 @@ class _TutorialsScreenState extends State<TutorialsScreen> {
   }
 
   Widget _featuredCard(Tutorial t) {
-    return Material(
-      color: Colors.black,
-      child: InkWell(
-        onTap: () => _openDetail(t),
-        child: Container(
-          padding: const EdgeInsets.all(AppSpace.lg),
-          decoration: const BoxDecoration(
-            border: Border(bottom: BorderSide(color: AppColors.border)),
-          ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(20),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: () => _openDetail(t),
+            child: Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(20),
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Colors.white.withValues(alpha: 0.095),
+                    Colors.white.withValues(alpha: 0.03),
+                  ],
+                ),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.15),
+                ),
+              ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -392,24 +419,36 @@ class _TutorialsScreenState extends State<TutorialsScreen> {
           ),
         ),
       ),
+        ),
+      ),
     );
   }
 
   Widget _compactRow(Tutorial t, {required bool topBorder}) {
-    return Material(
-      color: Colors.black,
-      child: InkWell(
-        onTap: () => _openDetail(t),
-        child: Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpace.lg,
-            vertical: 12,
-          ),
-          decoration: BoxDecoration(
-            border: topBorder
-                ? const Border(top: BorderSide(color: AppColors.border))
-                : null,
-          ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(18),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: () => _openDetail(t),
+            child: Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(18),
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Colors.white.withValues(alpha: 0.085),
+                    Colors.white.withValues(alpha: 0.025),
+                  ],
+                ),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.13),
+                ),
+              ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -449,6 +488,8 @@ class _TutorialsScreenState extends State<TutorialsScreen> {
               ),
             ],
           ),
+        ),
+      ),
         ),
       ),
     );

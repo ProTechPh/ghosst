@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
@@ -11,6 +12,7 @@ import '../services/ad_service.dart';
 import '../services/social_local_store.dart';
 import '../services/worker_backend.dart';
 import '../services/youtube.dart';
+import '../skeleton.dart';
 import '../theme.dart';
 import '../x_icons.dart';
 import 'direct_chat_screen.dart' show ReportContent;
@@ -536,130 +538,220 @@ class _ReelsScreenState extends State<ReelsScreen> {
               top: 0,
               left: 0,
               right: 0,
-              child: SizedBox(
-                height: kTouchMin + AppSpace.xl + 40,
-                child: Stack(
-                  children: [
-                    const Positioned.fill(
-                      child: IgnorePointer(
-                        child: DecoratedBox(
-                          key: ValueKey('reels-top-scrim'),
-                          decoration: BoxDecoration(
-                            color: Colors.black,
-                            border: Border(
-                              bottom: BorderSide(color: AppColors.border),
+              child: SafeArea(
+                bottom: false,
+                child: Padding(
+                  key: const ValueKey('reels-top-scrim'),
+                  padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
+                  child: Row(
+                    children: [
+                      // Circular Glass Avatar Pill
+                      GestureDetector(
+                        onTap: widget.onOpenMyProfile,
+                        child: ClipOval(
+                          child: BackdropFilter(
+                            filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+                            child: Container(
+                              width: 40,
+                              height: 40,
+                              padding: const EdgeInsets.all(2),
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                gradient: LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  colors: [
+                                    Colors.white.withValues(alpha: 0.22),
+                                    Colors.white.withValues(alpha: 0.06),
+                                  ],
+                                ),
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.28),
+                                ),
+                              ),
+                              child: CircleAvatar(
+                                backgroundColor: AppColors.surface,
+                                backgroundImage:
+                                    widget.userAvatarUrl != null &&
+                                        widget.userAvatarUrl!.isNotEmpty
+                                    ? CachedNetworkImageProvider(
+                                        widget.userAvatarUrl!,
+                                      )
+                                    : null,
+                                child:
+                                    widget.userAvatarUrl == null ||
+                                        widget.userAvatarUrl!.isEmpty
+                                    ? Text(
+                                        widget.userDisplayName.isNotEmpty
+                                            ? widget.userDisplayName[0]
+                                                  .toUpperCase()
+                                            : 'G',
+                                        style: AppText.caption.copyWith(
+                                          color: AppColors.text,
+                                          fontWeight: FontWeight.w800,
+                                          fontSize: 12,
+                                        ),
+                                      )
+                                    : null,
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                    SafeArea(
-                      bottom: false,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          SizedBox(
+                      const Spacer(),
+                      // Floating Liquid Glass For You | Following Toggle Pill
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(AppRadius.pill),
+                        child: BackdropFilter(
+                          filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+                          child: Container(
+                            width: 196,
                             height: 40,
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: AppSpace.md,
+                            padding: const EdgeInsets.all(3),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(
+                                AppRadius.pill,
                               ),
-                              child: Row(
-                                children: [
-                                  GestureDetector(
-                                    onTap: widget.onOpenMyProfile,
-                                    child: CircleAvatar(
-                                      radius: 14,
-                                      backgroundColor: AppColors.surface,
-                                      backgroundImage:
-                                          widget.userAvatarUrl != null &&
-                                              widget.userAvatarUrl!.isNotEmpty
-                                          ? CachedNetworkImageProvider(
-                                              widget.userAvatarUrl!,
-                                            )
-                                          : null,
-                                      child:
-                                          widget.userAvatarUrl == null ||
-                                              widget.userAvatarUrl!.isEmpty
-                                          ? Text(
-                                              widget.userDisplayName.isNotEmpty
-                                                  ? widget.userDisplayName[0]
-                                                        .toUpperCase()
-                                                  : 'G',
-                                              style: AppText.caption.copyWith(
-                                                color: AppColors.text,
-                                                fontWeight: FontWeight.w800,
-                                                fontSize: 12,
-                                              ),
-                                            )
-                                          : null,
-                                    ),
-                                  ),
-                                  const Expanded(
-                                    child: Text(
-                                      'GHOSST',
-                                      textAlign: TextAlign.center,
-                                      style: TextStyle(
-                                        color: AppColors.text,
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.w900,
-                                        letterSpacing: 1.2,
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [
+                                  Colors.white.withValues(alpha: 0.16),
+                                  Colors.white.withValues(alpha: 0.05),
+                                  Colors.white.withValues(alpha: 0.10),
+                                ],
+                              ),
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.26),
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.45),
+                                  blurRadius: 18,
+                                  offset: const Offset(0, 6),
+                                ),
+                              ],
+                            ),
+                            child: Stack(
+                              children: [
+                                AnimatedAlign(
+                                  duration: const Duration(milliseconds: 320),
+                                  curve: Curves.easeOutBack,
+                                  alignment: _section == 'following'
+                                      ? Alignment.centerRight
+                                      : Alignment.centerLeft,
+                                  child: Container(
+                                    width: 94,
+                                    height: 32,
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(
+                                        AppRadius.pill,
+                                      ),
+                                      gradient: LinearGradient(
+                                        begin: Alignment.topLeft,
+                                        end: Alignment.bottomRight,
+                                        colors: [
+                                          Colors.white.withValues(alpha: 0.36),
+                                          Colors.white.withValues(alpha: 0.14),
+                                          Colors.white.withValues(alpha: 0.22),
+                                        ],
+                                      ),
+                                      border: Border.all(
+                                        color: Colors.white.withValues(
+                                          alpha: 0.50,
+                                        ),
                                       ),
                                     ),
                                   ),
-                                  CoinPill(
-                                    coins: widget.coins,
-                                    compact: true,
-                                    onTap: widget.onOpenWallet,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          SizedBox(
-                            height: kTouchMin,
-                            child: Row(
-                              key: const ValueKey('reels-tabs-scroll'),
-                              children: [
-                                Expanded(
-                                  child: _FeedTab(
-                                    feedKey: 'for-you',
-                                    label: 'For You',
-                                    selected: _section == 'for-you',
-                                    onTap: () {
-                                      if (_section == 'for-you') return;
-                                      setState(() {
-                                        _section = 'for-you';
-                                        _feed = 'for-you';
-                                      });
-                                      unawaited(_load(reset: true));
-                                    },
-                                  ),
                                 ),
-                                Expanded(
-                                  child: _FeedTab(
-                                    feedKey: 'following',
-                                    label: 'Following',
-                                    selected: _section == 'following',
-                                    onTap: () {
-                                      if (_section == 'following') {
-                                        return;
-                                      }
-                                      setState(() {
-                                        _section = 'following';
-                                        _feed = 'following';
-                                      });
-                                      unawaited(_load(reset: true));
-                                    },
-                                  ),
+                                Row(
+                                  key: const ValueKey('reels-tabs-scroll'),
+                                  children: [
+                                    Expanded(
+                                      child: Semantics(
+                                        key: const ValueKey(
+                                          'reel-feed-for-you',
+                                        ),
+                                        button: true,
+                                        selected: _section == 'for-you',
+                                        child: GestureDetector(
+                                          behavior: HitTestBehavior.opaque,
+                                          onTap: () {
+                                            if (_section == 'for-you') return;
+                                            setState(() {
+                                              _section = 'for-you';
+                                              _feed = 'for-you';
+                                            });
+                                            unawaited(_load(reset: true));
+                                          },
+                                          child: Center(
+                                            child: Text(
+                                              'For You',
+                                              style: TextStyle(
+                                                color: _section == 'for-you'
+                                                    ? Colors.white
+                                                    : AppColors.textDim,
+                                                fontSize: 12.5,
+                                                fontWeight:
+                                                    _section == 'for-you'
+                                                    ? FontWeight.w800
+                                                    : FontWeight.w600,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    Expanded(
+                                      child: Semantics(
+                                        key: const ValueKey(
+                                          'reel-feed-following',
+                                        ),
+                                        button: true,
+                                        selected: _section == 'following',
+                                        child: GestureDetector(
+                                          behavior: HitTestBehavior.opaque,
+                                          onTap: () {
+                                            if (_section == 'following') return;
+                                            setState(() {
+                                              _section = 'following';
+                                              _feed = 'following';
+                                            });
+                                            unawaited(_load(reset: true));
+                                          },
+                                          child: Center(
+                                            child: Text(
+                                              'Following',
+                                              style: TextStyle(
+                                                color: _section == 'following'
+                                                    ? Colors.white
+                                                    : AppColors.textDim,
+                                                fontSize: 12.5,
+                                                fontWeight:
+                                                    _section == 'following'
+                                                    ? FontWeight.w800
+                                                    : FontWeight.w600,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ],
                             ),
                           ),
-                        ],
+                        ),
                       ),
-                    ),
-                  ],
+                      const Spacer(),
+                      CoinPill(
+                        coins: widget.coins,
+                        compact: true,
+                        onTap: widget.onOpenWallet,
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -803,7 +895,7 @@ class _ReelsScreenState extends State<ReelsScreen> {
       return _extraContent();
     }
     if (_loading) {
-      return const Center(child: CircularProgressIndicator());
+      return const FeedSkeleton(topPadding: 116);
     }
     if (_unconfigured) {
       return const Center(
@@ -830,17 +922,19 @@ class _ReelsScreenState extends State<ReelsScreen> {
         child: Text('No reels yet', style: TextStyle(color: Colors.white)),
       );
     }
+    final topInset = widget.embedded
+        ? MediaQuery.paddingOf(context).top + 60
+        : AppSpace.md;
     return ListView.separated(
       controller: _feedScroll,
-      padding: const EdgeInsets.fromLTRB(
-        AppSpace.lg,
-        116,
-        AppSpace.lg,
-        AppSpace.xxl,
+      padding: EdgeInsets.fromLTRB(
+        12,
+        topInset,
+        12,
+        104,
       ),
       itemCount: _entries.length,
-      separatorBuilder: (_, _) =>
-          const Divider(height: 1, color: AppColors.border),
+      separatorBuilder: (_, _) => const SizedBox(height: 12),
       itemBuilder: (_, i) {
         final entry = _entries[i];
         if (entry is ReelAdSlot) {
@@ -951,7 +1045,7 @@ class _FeedbackPostCard extends StatelessWidget {
                 Text(item.comment, style: AppText.body.copyWith(fontSize: 13)),
                 const SizedBox(height: AppSpace.xs),
                 Text(
-                  '★' * item.rating,
+                  'â˜…' * item.rating,
                   style: const TextStyle(color: AppColors.gold, fontSize: 14),
                 ),
                 if (item.imageUrl != null) ...[
@@ -1194,9 +1288,30 @@ class _PostCard extends StatelessWidget {
     final images = reel.images;
     return Container(
       key: ValueKey('reel-post-${reel.id}'),
-      padding: const EdgeInsets.symmetric(vertical: AppSpace.md),
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: AppColors.border)),
+      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(22),
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Colors.white.withValues(alpha: 0.11),
+            Colors.white.withValues(alpha: 0.04),
+            Colors.white.withValues(alpha: 0.07),
+          ],
+        ),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.18),
+          width: 1,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.45),
+            blurRadius: 20,
+            offset: const Offset(0, 8),
+          ),
+        ],
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1422,64 +1537,6 @@ String _compactCount(int value) {
   return '$value';
 }
 
-class _FeedTab extends StatelessWidget {
-  const _FeedTab({
-    required this.feedKey,
-    required this.label,
-    required this.selected,
-    required this.onTap,
-    // ignore: unused_element_parameter
-    this.showChevron = false,
-  });
-
-  final String feedKey;
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-  final bool showChevron;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    key: ValueKey('reel-feed-$feedKey'),
-    button: true,
-    selected: selected,
-    child: GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: SizedBox(
-        height: kTouchMin,
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppText.subtitle.copyWith(
-                fontSize: 14,
-                fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-                color: selected ? Colors.white : AppColors.textDim,
-              ),
-            ),
-            if (selected)
-              Positioned(
-                bottom: 0,
-                child: Container(
-                  key: ValueKey('reel-feed-underline-$feedKey'),
-                  width: 56,
-                  height: 3,
-                  decoration: BoxDecoration(
-                    color: AppColors.primary,
-                    borderRadius: BorderRadius.circular(AppRadius.pill),
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
-    ),
-  );
-}
 
 class _ReportDialog extends StatefulWidget {
   const _ReportDialog();

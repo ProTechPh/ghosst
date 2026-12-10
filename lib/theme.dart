@@ -760,8 +760,15 @@ class CoinPill extends StatelessWidget {
         vertical: compact ? 5 : 6,
       ),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        border: Border.all(color: AppColors.border),
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Colors.white.withValues(alpha: 0.14),
+            Colors.white.withValues(alpha: 0.05),
+          ],
+        ),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.22)),
         borderRadius: BorderRadius.circular(AppRadius.pill),
       ),
       child: Text(

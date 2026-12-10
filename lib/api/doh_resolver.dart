@@ -22,6 +22,19 @@ class DohResolver {
 
   static const _providerTimeout = Duration(seconds: 5);
   static const _maxResponseBytes = 64 * 1024;
+  static const _cacheTtl = Duration(minutes: 10);
+  static final Map<String, ({List<InternetAddress> addrs, DateTime expiresAt})>
+  _cache = {};
+
+  static void clearCache() => _cache.clear();
+
+  static List<InternetAddress>? cached(String host) {
+    final hit = _cache[host];
+    if (hit != null && DateTime.now().isBefore(hit.expiresAt)) {
+      return hit.addrs;
+    }
+    return null;
+  }
 
   static Future<List<InternetAddress>> resolve(
     String host, {
@@ -29,6 +42,12 @@ class DohResolver {
     Future<Map<String, dynamic>> Function(Uri uri)? query,
     Duration providerTimeout = _providerTimeout,
   }) async {
+    if (query == null) {
+      final hit = _cache[host];
+      if (hit != null && DateTime.now().isBefore(hit.expiresAt)) {
+        return hit.addrs;
+      }
+    }
     Object? lastError;
     for (final provider in _providers) {
       HttpClient? client;
@@ -43,7 +62,15 @@ class DohResolver {
           query: query,
           timeout: providerTimeout,
         );
-        if (addresses.isNotEmpty) return addresses;
+        if (addresses.isNotEmpty) {
+          if (query == null) {
+            _cache[host] = (
+              addrs: addresses,
+              expiresAt: DateTime.now().add(_cacheTtl),
+            );
+          }
+          return addresses;
+        }
       } catch (error) {
         lastError = error;
       } finally {
@@ -78,6 +105,10 @@ class DohResolver {
         final pending = query == null ? _query(client, uri) : query(uri);
         final data = await pending.timeout(remaining);
         addresses.addAll(addressesFromResponse(data));
+        // IPv4 answer is enough — skip the second AAAA round-trip on slow Wi-Fi.
+        if (type == 'A' && addresses.isNotEmpty && query == null) {
+          return addresses;
+        }
       } catch (error) {
         lastError = error;
         // A timeout means the provider is stalled — don't spend the next

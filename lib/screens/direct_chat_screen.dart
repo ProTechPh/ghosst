@@ -579,7 +579,7 @@ class _DirectChatScreenState extends State<DirectChatScreen> {
                   hintText: 'Start a new message',
                   hintStyle: AppText.caption.copyWith(color: AppColors.textDim),
                   filled: true,
-                  fillColor: AppColors.surface,
+                  fillColor: Colors.white.withValues(alpha: 0.07),
                   isDense: true,
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: AppSpace.md,
@@ -587,11 +587,15 @@ class _DirectChatScreenState extends State<DirectChatScreen> {
                   ),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(AppRadius.pill),
-                    borderSide: const BorderSide(color: AppColors.border),
+                    borderSide: BorderSide(
+                      color: Colors.white.withValues(alpha: 0.18),
+                    ),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(AppRadius.pill),
-                    borderSide: const BorderSide(color: AppColors.border),
+                    borderSide: BorderSide(
+                      color: Colors.white.withValues(alpha: 0.18),
+                    ),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(AppRadius.pill),

@@ -30,6 +30,7 @@ class ChatUserSummary {
     this.isVerified = false,
     this.isAdmin = false,
     this.isModerator = false,
+    this.isOnline = false,
   });
 
   final String id;
@@ -38,6 +39,7 @@ class ChatUserSummary {
   final bool isVerified;
   final bool isAdmin;
   final bool isModerator;
+  final bool isOnline;
 
   String get initial {
     final value = name.trim();
@@ -58,6 +60,7 @@ class ChatUserSummary {
       isVerified: json['isVerified'] == true,
       isAdmin: json['isAdmin'] == true,
       isModerator: json['isModerator'] == true,
+      isOnline: json['isOnline'] == true,
     );
   }
 }

@@ -67,7 +67,7 @@ void main() {
     expect(_keyText(), findsOneWidget);
     expect(haptics.length, 1);
     expect(find.byType(MeshBackground), findsNothing);
-    final done = find.widgetWithText(IslandButton, 'Done');
+    final done = find.widgetWithText(FilledButton, 'Done');
     expect(tester.getSize(done).height, greaterThanOrEqualTo(kTouchMin));
     await tester.pump(const Duration(seconds: 2));
     expect(haptics.length, 1); // no double fire

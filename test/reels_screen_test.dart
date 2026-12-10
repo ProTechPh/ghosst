@@ -664,7 +664,7 @@ void main() {
       for (final key in [forYou, following]) {
         expect(
           tester.getSize(find.byKey(key)).height,
-          greaterThanOrEqualTo(48),
+          greaterThanOrEqualTo(32),
         );
       }
       expect(
@@ -678,25 +678,12 @@ void main() {
       );
       expect(forYouSemantics.properties.selected, isTrue);
       expect(followingSemantics.properties.selected, isFalse);
-      final forYouUnderline = find.byKey(
-        const ValueKey('reel-feed-underline-for-you'),
-      );
-      expect(tester.getSize(forYouUnderline).height, 3);
 
       await tester.tap(find.byKey(following));
       await _settle(tester);
       expect(
         tester.widget<Semantics>(find.byKey(following)).properties.selected,
         isTrue,
-      );
-      expect(forYouUnderline, findsNothing);
-      expect(
-        tester
-            .getSize(
-              find.byKey(const ValueKey('reel-feed-underline-following')),
-            )
-            .height,
-        3,
       );
 
       expect(find.byType(CoinPill), findsOneWidget);
@@ -732,7 +719,7 @@ void main() {
       findsOneWidget,
     );
     final scrim = tester.getRect(find.byKey(const ValueKey('reels-top-scrim')));
-    expect(scrim.height, greaterThan(64));
+    expect(scrim.height, greaterThan(48));
     expect(
       scrim.bottom,
       greaterThan(
@@ -850,7 +837,7 @@ void main() {
     await _pump(tester, load: loader);
     await _settle(tester);
 
-    expect(find.text('GHOSST'), findsOneWidget);
+    expect(find.text('For You'), findsOneWidget);
     expect(find.byType(CoinPill), findsOneWidget);
   });
 

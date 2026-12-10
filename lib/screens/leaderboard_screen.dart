@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../premium.dart';
 import '../services/worker_backend.dart';
+import '../skeleton.dart';
 import '../social_shell.dart';
 import '../theme.dart';
 
@@ -127,9 +128,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
           ),
           Expanded(
             child: _loading
-                ? const Center(
-                    child: CircularProgressIndicator(color: AppColors.primary),
-                  )
+                ? const ListRowSkeleton()
                 : _failed
                 ? EmptyState(
                     icon: Icons.emoji_events_outlined,
@@ -202,13 +201,24 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
     return SafeArea(
       top: false,
       child: Container(
+        margin: const EdgeInsets.fromLTRB(12, 4, 12, 10),
         padding: const EdgeInsets.symmetric(
-          horizontal: AppSpace.lg,
+          horizontal: 16,
           vertical: 12,
         ),
-        decoration: const BoxDecoration(
-          color: AppColors.surface,
-          border: Border(top: BorderSide(color: AppColors.border)),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              AppColors.primary.withValues(alpha: 0.18),
+              Colors.white.withValues(alpha: 0.05),
+            ],
+          ),
+          border: Border.all(
+            color: AppColors.primary.withValues(alpha: 0.34),
+          ),
         ),
         child: Row(
           children: [
@@ -438,12 +448,24 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
         ? 'G'
         : entry.name.trim()[0].toUpperCase();
     return Container(
+      margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
       padding: const EdgeInsets.symmetric(
-        horizontal: AppSpace.lg,
+        horizontal: 14,
         vertical: 12,
       ),
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: AppColors.border)),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(16),
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Colors.white.withValues(alpha: 0.085),
+            Colors.white.withValues(alpha: 0.025),
+          ],
+        ),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.13),
+        ),
       ),
       child: Row(
         children: [

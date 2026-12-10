@@ -4,6 +4,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../services/worker_backend.dart';
+import '../social_shell.dart';
 import '../theme.dart';
 
 enum SocialListDirection { followers, following }
@@ -111,7 +112,7 @@ class _SocialListScreenState extends State<SocialListScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.bg,
-      appBar: AppBar(title: Text(_title)),
+      appBar: SocialAppBar(title: _title),
       body: _loading && _users.isEmpty
           ? const Center(child: CircularProgressIndicator())
           : _failed && _users.isEmpty
@@ -127,11 +128,18 @@ class _SocialListScreenState extends State<SocialListScreen> {
                   ? 'No followers yet'
                   : 'Not following anyone yet',
             )
-          : ListView.builder(
+          : ListView.separated(
               controller: _scroll,
-              padding: const EdgeInsets.all(AppSpace.lg),
+              padding: const EdgeInsets.only(bottom: AppSpace.xxl),
               itemCount:
                   _users.length + (_failed || (_hasMore && _loading) ? 1 : 0),
+              separatorBuilder: (_, i) => i < _users.length - 1
+                  ? const Divider(
+                      height: 1,
+                      thickness: 1,
+                      color: AppColors.border,
+                    )
+                  : const SizedBox.shrink(),
               itemBuilder: (_, i) {
                 if (i >= _users.length) {
                   if (_failed) {
@@ -139,7 +147,10 @@ class _SocialListScreenState extends State<SocialListScreen> {
                       padding: const EdgeInsets.all(AppSpace.lg),
                       child: Column(
                         children: [
-                          const Text('Could not load more'),
+                          const Text(
+                            'Could not load more',
+                            style: AppText.caption,
+                          ),
                           TextButton(
                             onPressed: _load,
                             child: const Text('Retry'),
@@ -154,12 +165,15 @@ class _SocialListScreenState extends State<SocialListScreen> {
                   );
                 }
                 final user = _users[i];
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: AppSpace.sm),
-                  child: GlowCard(
-                    onTap: widget.onOpenProfile == null
-                        ? null
-                        : () => unawaited(_openProfile(user.id)),
+                return InkWell(
+                  onTap: widget.onOpenProfile == null
+                      ? null
+                      : () => unawaited(_openProfile(user.id)),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpace.lg,
+                      vertical: AppSpace.md,
+                    ),
                     child: Row(
                       children: [
                         _avatar(user),
@@ -168,17 +182,32 @@ class _SocialListScreenState extends State<SocialListScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(user.displayName, style: AppText.subtitle),
-                              if (user.username.isNotEmpty)
+                              Text(
+                                user.displayName,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppText.subtitle.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.text,
+                                ),
+                              ),
+                              if (user.username.isNotEmpty) ...[
+                                const SizedBox(height: 2),
                                 Text(
                                   '@${user.username}',
-                                  style: AppText.caption,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppText.caption.copyWith(
+                                    color: AppColors.textDim,
+                                  ),
                                 ),
+                              ],
                             ],
                           ),
                         ),
                         const Icon(
-                          Icons.chevron_right,
+                          Icons.chevron_right_rounded,
+                          size: AppIcon.md,
                           color: AppColors.textDim,
                         ),
                       ],
@@ -198,15 +227,31 @@ class _SocialListScreenState extends State<SocialListScreen> {
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: AppColors.surfaceHigh,
+        color: AppColors.surface,
         border: Border.all(color: AppColors.border),
       ),
       child: photo == null
-          ? Center(child: Text(user.initial))
+          ? Center(
+              child: Text(
+                user.initial,
+                style: AppText.subtitle.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.text,
+                ),
+              ),
+            )
           : CachedNetworkImage(
               imageUrl: photo,
               fit: BoxFit.cover,
-              errorWidget: (_, _, _) => Center(child: Text(user.initial)),
+              errorWidget: (_, _, _) => Center(
+                child: Text(
+                  user.initial,
+                  style: AppText.subtitle.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.text,
+                  ),
+                ),
+              ),
             ),
     );
   }
