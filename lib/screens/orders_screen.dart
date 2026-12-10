@@ -79,6 +79,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
   void _copyKey(String code) {
     if (code.isEmpty) return;
+    HapticFeedback.lightImpact().ignore();
     Clipboard.setData(ClipboardData(text: code));
     showAppToast(context, 'License key copied!');
   }

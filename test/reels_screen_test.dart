@@ -721,9 +721,9 @@ void main() {
     final scrim = tester.getRect(find.byKey(const ValueKey('reels-top-scrim')));
     expect(scrim.height, greaterThan(48));
     expect(
-      scrim.bottom,
-      greaterThan(
-        tester.getRect(find.byKey(const ValueKey('reel-feed-for-you'))).bottom,
+      scrim.top,
+      lessThanOrEqualTo(
+        tester.getRect(find.byKey(const ValueKey('reel-feed-for-you'))).top,
       ),
     );
   });

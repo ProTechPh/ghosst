@@ -717,6 +717,7 @@ class _InboxScreenState extends State<InboxScreen> {
           child: InkWell(
             onTap: isPromo && a.code.isNotEmpty
                 ? () {
+                    HapticFeedback.lightImpact().ignore();
                     Clipboard.setData(ClipboardData(text: a.code));
                     showAppToast(context, 'Promo code ${a.code} copied!');
                   }

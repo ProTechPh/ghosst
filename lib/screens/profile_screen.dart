@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../app_dialogs.dart';
 import '../premium.dart';
 import '../services/ad_service.dart';
 import '../services/worker_backend.dart';
@@ -51,11 +52,73 @@ class _ProfileScreenState extends State<ProfileScreen> {
   /// Set when the coin balance could not be read; [_coins] keeps the last
   /// known value instead of dropping to 0.
   String _coinsError = '';
+  TikTokStatus _tiktok = const TikTokStatus(connected: false);
 
   @override
   void initState() {
     super.initState();
     _load();
+    unawaited(_loadTikTok());
+  }
+
+  Future<void> _loadTikTok() async {
+    try {
+      final st = await Backend.tiktokStatus();
+      if (mounted) setState(() => _tiktok = st);
+    } catch (_) {}
+  }
+
+  Future<void> _handleTikTok() async {
+    if (_tiktok.connected) {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          backgroundColor: AppColors.surface,
+          title: const Text('Disconnect TikTok?'),
+          content: Text(
+            'Connected as ${_tiktok.displayName}. Unlink this account?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              style: TextButton.styleFrom(foregroundColor: AppColors.red),
+              child: const Text('Disconnect'),
+            ),
+          ],
+        ),
+      );
+      if (ok != true || !mounted) return;
+      try {
+        await Backend.tiktokDisconnect();
+        if (mounted) {
+          setState(() => _tiktok = const TikTokStatus(connected: false));
+          showAppToast(context, 'TikTok disconnected');
+        }
+      } catch (e) {
+        if (mounted) {
+          showAppToast(context, 'Failed: $e', kind: AppDialogKind.error);
+        }
+      }
+      return;
+    }
+    try {
+      final url = await Backend.tiktokAuthUrl();
+      if (url.isNotEmpty) {
+        await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+      }
+    } catch (e) {
+      if (mounted) {
+        showAppToast(
+          context,
+          'Could not start TikTok login: $e',
+          kind: AppDialogKind.error,
+        );
+      }
+    }
   }
 
   Future<void> _load() async {
@@ -474,6 +537,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
               title: 'My Keys & Claims',
               subtitle: '${groupDigits(_claims.length)} claimed license keys & APKs',
               onTap: widget.onOpenKeys,
+            ),
+            _xSettingsRow(
+              title: _tiktok.connected ? 'TikTok Connected' : 'Connect TikTok',
+              subtitle: _tiktok.connected
+                  ? '${_tiktok.displayName} · Tap to disconnect'
+                  : 'Link your TikTok to share posts in Ghosst',
+              onTap: () => unawaited(_handleTikTok()),
             ),
             if (Distribution.showsDownloadStore)
               _xSettingsRow(

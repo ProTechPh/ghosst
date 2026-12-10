@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
+import '../app_dialogs.dart';
 import '../premium.dart';
 import '../services/social_local_store.dart';
 import '../services/worker_backend.dart';
@@ -54,7 +56,8 @@ class ProfileHubScreen extends StatefulWidget {
   State<ProfileHubScreen> createState() => _ProfileHubScreenState();
 }
 
-class _ProfileHubScreenState extends State<ProfileHubScreen> {
+class _ProfileHubScreenState extends State<ProfileHubScreen>
+    with WidgetsBindingObserver {
   PublicUser? _profile;
   List<Reel> _reels = const [];
   bool _profileLoading = true;
@@ -67,6 +70,7 @@ class _ProfileHubScreenState extends State<ProfileHubScreen> {
   List<Claim> _claims = const [];
   bool _claimsLoading = false;
   bool _claimsLoaded = false;
+  TikTokStatus _tiktok = const TikTokStatus(connected: false);
   List<Reel> _apiReposts = const [];
   bool _repostsLoading = false;
   bool _repostsLoaded = false;
@@ -78,14 +82,84 @@ class _ProfileHubScreenState extends State<ProfileHubScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _scroll.addListener(_onScroll);
     SocialLocalStore.revision.addListener(_onLocalStoreChanged);
     unawaited(_loadProfile());
     unawaited(_loadReels());
+    unawaited(_loadTikTok());
+  }
+
+  Future<void> _loadTikTok() async {
+    try {
+      final st = await Backend.tiktokStatus();
+      if (mounted) setState(() => _tiktok = st);
+    } catch (_) {}
+  }
+
+  Future<void> _handleTikTok() async {
+    if (_tiktok.connected) {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          backgroundColor: AppColors.surface,
+          title: const Text('Disconnect TikTok?'),
+          content: Text(
+            'Connected as ${_tiktok.displayName}. Unlink this account?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              style: TextButton.styleFrom(foregroundColor: AppColors.red),
+              child: const Text('Disconnect'),
+            ),
+          ],
+        ),
+      );
+      if (ok != true || !mounted) return;
+      try {
+        await Backend.tiktokDisconnect();
+        if (mounted) {
+          setState(() => _tiktok = const TikTokStatus(connected: false));
+          showAppToast(context, 'TikTok disconnected');
+        }
+      } catch (e) {
+        if (mounted) {
+          showAppToast(context, 'Failed: $e', kind: AppDialogKind.error);
+        }
+      }
+      return;
+    }
+    try {
+      final url = await Backend.tiktokAuthUrl();
+      if (url.isNotEmpty) {
+        await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+      }
+    } catch (e) {
+      if (mounted) {
+        showAppToast(
+          context,
+          'Could not start TikTok login: $e',
+          kind: AppDialogKind.error,
+        );
+      }
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_loadTikTok());
+    }
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     SocialLocalStore.revision.removeListener(_onLocalStoreChanged);
     _scroll.dispose();
     super.dispose();
@@ -243,6 +317,7 @@ class _ProfileHubScreenState extends State<ProfileHubScreen> {
         onRefresh: () async {
           await _loadProfile();
           await _loadReels(reset: true);
+          await _loadTikTok();
         },
         child: ListView(
           controller: _scroll,
@@ -258,6 +333,81 @@ class _ProfileHubScreenState extends State<ProfileHubScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
+                      Tooltip(
+                        message: _tiktok.connected
+                            ? 'TikTok Connected (${_tiktok.displayName})'
+                            : 'Connect TikTok',
+                        child: GestureDetector(
+                          onTap: () => unawaited(_handleTikTok()),
+                          child: Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              Container(
+                                width: 38,
+                                height: 38,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  gradient: LinearGradient(
+                                    begin: Alignment.topCenter,
+                                    end: Alignment.bottomCenter,
+                                    colors: _tiktok.connected
+                                        ? [
+                                            AppColors.green.withValues(
+                                              alpha: 0.24,
+                                            ),
+                                            AppColors.green.withValues(
+                                              alpha: 0.08,
+                                            ),
+                                          ]
+                                        : [
+                                            Colors.white.withValues(
+                                              alpha: 0.16,
+                                            ),
+                                            Colors.white.withValues(
+                                              alpha: 0.05,
+                                            ),
+                                          ],
+                                  ),
+                                  border: Border.all(
+                                    color: _tiktok.connected
+                                        ? AppColors.green.withValues(
+                                            alpha: 0.55,
+                                          )
+                                        : Colors.white.withValues(alpha: 0.24),
+                                  ),
+                                ),
+                                child: Center(
+                                  child: Icon(
+                                    Icons.music_note_rounded,
+                                    size: 18,
+                                    color: _tiktok.connected
+                                        ? AppColors.green
+                                        : Colors.white,
+                                  ),
+                                ),
+                              ),
+                              if (_tiktok.connected)
+                                Positioned(
+                                  top: 0,
+                                  right: 0,
+                                  child: Container(
+                                    width: 10,
+                                    height: 10,
+                                    decoration: BoxDecoration(
+                                      color: AppColors.green,
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: Colors.black,
+                                        width: 1.5,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
                       GestureDetector(
                         onTap: widget.onOpenKeys,
                         child: Container(

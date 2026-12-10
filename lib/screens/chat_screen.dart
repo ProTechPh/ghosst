@@ -469,7 +469,13 @@ class _ChatScreenState extends State<ChatScreen> {
         : Column(
             children: [
               if (!widget.embedded) _connectionBar(),
-              Expanded(child: _messageList()),
+              Expanded(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.translucent,
+                  onTap: () => FocusScope.of(context).unfocus(),
+                  child: _messageList(),
+                ),
+              ),
               _composer(),
             ],
           );
@@ -815,11 +821,28 @@ class _ChatScreenState extends State<ChatScreen> {
                   ),
                 ),
                 if (m.admin) ...[
-                  const SizedBox(width: 4),
-                  const Icon(
-                    Icons.verified_rounded,
-                    size: 13,
-                    color: AppColors.gold,
+                  const SizedBox(width: 5),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 5,
+                      vertical: 1,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.gold.withValues(alpha: 0.16),
+                      borderRadius: BorderRadius.circular(AppRadius.pill),
+                      border: Border.all(
+                        color: AppColors.gold.withValues(alpha: 0.45),
+                      ),
+                    ),
+                    child: const Text(
+                      'ADMIN',
+                      style: TextStyle(
+                        color: AppColors.gold,
+                        fontSize: 9,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.5,
+                      ),
+                    ),
                   ),
                 ],
               ],

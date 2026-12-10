@@ -1529,7 +1529,14 @@ class _HomeShellState extends State<HomeShell> {
           child: FiveTabBar(
             selected: tab,
             onSelected: (next) {
-              if (next == tab || next == SocialTab.create) return;
+              if (next == SocialTab.create) return;
+              if (next == tab) {
+                if (next == SocialTab.home) {
+                  bottomNavVisible.value = true;
+                  setState(() => _reelRefresh++);
+                }
+                return;
+              }
               bottomNavVisible.value = true;
               setState(() {
                 _visitedTabs.add(next);

@@ -1,7 +1,8 @@
-﻿import 'dart:async';
+import 'dart:async';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -172,6 +173,9 @@ class _ReelsScreenState extends State<ReelsScreen> {
   String _section = 'for-you';
   List<Tutorial> _tutorials = const [];
   List<WebsiteFeedback> _siteFeedback = const [];
+  List<TikTokVideo> _tiktokVideos = const [];
+  final Set<String> _expandedTikTok = {};
+  bool _tiktokLoading = false;
   bool _extraLoading = false;
   String? _extraError;
   int _requestId = 0;
@@ -198,7 +202,12 @@ class _ReelsScreenState extends State<ReelsScreen> {
     _feedScroll.addListener(_onFeedScroll);
     AdService.instance.adsEnabledNotifier.addListener(_rebuildEntries);
     _loading = widget.active;
-    if (widget.active) unawaited(_load(reset: true));
+    if (widget.active) {
+      unawaited(_load(reset: true));
+      if (widget.embedded && widget.load == null) {
+        unawaited(_loadTikTokVideos());
+      }
+    }
   }
 
   void _rebuildEntries() {
@@ -533,7 +542,6 @@ class _ReelsScreenState extends State<ReelsScreen> {
               floatHeaderSlivers: true,
               headerSliverBuilder: (context, _) => [
                 SliverAppBar(
-                  key: const ValueKey('reels-top-scrim'),
                   backgroundColor: Colors.black,
                   surfaceTintColor: Colors.transparent,
                   elevation: 0,
@@ -541,9 +549,12 @@ class _ReelsScreenState extends State<ReelsScreen> {
                   snap: true,
                   pinned: false,
                   automaticallyImplyLeading: false,
-                  toolbarHeight: 46,
+                  toolbarHeight: 50,
                   titleSpacing: 14,
-                  title: Row(
+                  title: SizedBox(
+                    key: const ValueKey('reels-top-scrim'),
+                    height: 50,
+                    child: Row(
                     children: [
                       GestureDetector(
                         onTap: widget.onOpenMyProfile,
@@ -583,6 +594,7 @@ class _ReelsScreenState extends State<ReelsScreen> {
                       ),
                     ],
                   ),
+                  ),
                   bottom: PreferredSize(
                     preferredSize: const Size.fromHeight(44),
                     child: Container(
@@ -603,7 +615,7 @@ class _ReelsScreenState extends State<ReelsScreen> {
                           ])
                             Expanded(
                               child: Semantics(
-                                key: ValueKey('reel-feed-'),
+                                key: ValueKey('reel-feed-$id'),
                                 button: true,
                                 selected: _section == id,
                                 child: GestureDetector(
@@ -796,7 +808,320 @@ class _ReelsScreenState extends State<ReelsScreen> {
     );
   }
 
+  Future<void> _loadTikTokVideos({bool force = false}) async {
+    setState(() => _tiktokLoading = true);
+    try {
+      final list = await Backend.tiktokVideos(force: force);
+      if (mounted) {
+        setState(() {
+          _tiktokVideos = list;
+          _tiktokLoading = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _tiktokLoading = false);
+    }
+  }
+
+  Widget _tiktokContent() {
+    if (_tiktokLoading && _tiktokVideos.isEmpty) {
+      return const Center(
+        child: CircularProgressIndicator(color: AppColors.primary),
+      );
+    }
+    if (_tiktokVideos.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.music_note_rounded,
+                size: 42,
+                color: AppColors.textDim,
+              ),
+              const SizedBox(height: 10),
+              const Text(
+                'No TikTok videos yet',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'Connect your TikTok in Settings to share your videos here.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: AppColors.textDim, fontSize: 12.5),
+              ),
+              const SizedBox(height: 14),
+              TextButton(
+                onPressed: () => unawaited(_loadTikTokVideos(force: true)),
+                child: const Text('Refresh'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    return RefreshIndicator(
+      color: AppColors.primary,
+      backgroundColor: AppColors.surface,
+      onRefresh: () => _loadTikTokVideos(force: true),
+      child: ListView.separated(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.only(bottom: 104),
+        itemCount: _tiktokVideos.length,
+        separatorBuilder: (_, _) =>
+            const Divider(height: 1, thickness: 0.7, color: Color(0xFF2F3336)),
+        itemBuilder: (_, i) => _buildTikTokCard(_tiktokVideos[i]),
+      ),
+    );
+  }
+
+  Widget _buildTikTokCard(TikTokVideo v) {
+    final openCreator = v.userId.isNotEmpty && widget.onOpenProfile != null
+        ? () => widget.onOpenProfile!(v.userId)
+        : null;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          GestureDetector(
+            onTap: openCreator,
+            child: CircleAvatar(
+              radius: 20,
+              backgroundColor: AppColors.surfaceHigh,
+              backgroundImage: v.creatorAvatar.isEmpty
+                  ? null
+                  : CachedNetworkImageProvider(v.creatorAvatar),
+              child: v.creatorAvatar.isEmpty
+                  ? Text(
+                      v.creatorName.isNotEmpty
+                          ? v.creatorName[0].toUpperCase()
+                          : 'T',
+                      style: AppText.caption,
+                    )
+                  : null,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                GestureDetector(
+                  onTap: openCreator,
+                  child: Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          v.creatorName.isEmpty
+                              ? 'TikTok Creator'
+                              : v.creatorName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                      if (v.creatorUsername.isNotEmpty) ...[
+                        const SizedBox(width: 5),
+                        Flexible(
+                          child: Text(
+                            '@${v.creatorUsername}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppText.caption.copyWith(
+                              color: AppColors.textDim,
+                            ),
+                          ),
+                        ),
+                      ],
+                      const SizedBox(width: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 1.5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.tiktokCoral.withValues(alpha: 0.16),
+                          borderRadius: BorderRadius.circular(AppRadius.pill),
+                        ),
+                        child: const Text(
+                          'TikTok',
+                          style: TextStyle(
+                            color: AppColors.tiktokCoral,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (v.title.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Builder(
+                    builder: (_) {
+                      final expanded = _expandedTikTok.contains(v.id);
+                      final isLong = v.title.length > 110;
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _buildXCaption(
+                            v.title,
+                            maxLines: expanded ? null : 3,
+                          ),
+                          if (isLong)
+                            GestureDetector(
+                              onTap: () => setState(() {
+                                if (!_expandedTikTok.remove(v.id)) {
+                                  _expandedTikTok.add(v.id);
+                                }
+                              }),
+                              child: Padding(
+                                padding: const EdgeInsets.only(top: 3),
+                                child: Text(
+                                  expanded ? 'Show less' : 'See more',
+                                  style: const TextStyle(
+                                    color: AppColors.primary,
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      );
+                    },
+                  ),
+                ],
+                if (v.coverUrl.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  GestureDetector(
+                    onTap: v.shareUrl.isEmpty
+                        ? null
+                        : () => launchUrl(
+                            Uri.parse(v.shareUrl),
+                            mode: LaunchMode.externalApplication,
+                          ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(14),
+                      child: AspectRatio(
+                        aspectRatio: 16 / 9,
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            CachedNetworkImage(
+                              imageUrl: v.coverUrl,
+                              fit: BoxFit.cover,
+                              memCacheWidth: 800,
+                            ),
+                            Center(
+                              child: Container(
+                                width: 48,
+                                height: 48,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: Colors.black.withValues(alpha: 0.62),
+                                  border: Border.all(
+                                    color: Colors.white.withValues(alpha: 0.35),
+                                  ),
+                                ),
+                                child: const Icon(
+                                  Icons.play_arrow_rounded,
+                                  color: Colors.white,
+                                  size: 28,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.favorite_border_rounded,
+                      size: 15,
+                      color: AppColors.textDim,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      _compactCount(v.likeCount),
+                      style: AppText.caption.copyWith(fontSize: 12),
+                    ),
+                    const SizedBox(width: 10),
+                    InkWell(
+                      borderRadius: BorderRadius.circular(AppRadius.pill),
+                      onTap: () => _openTikTokComments(v),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 8,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.mode_comment_outlined,
+                              size: 16,
+                              color: AppColors.textDim,
+                            ),
+                            const SizedBox(width: 5),
+                            Text(
+                              _compactCount(v.commentCount),
+                              style: AppText.caption.copyWith(fontSize: 12),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    const Icon(
+                      Icons.play_arrow_outlined,
+                      size: 16,
+                      color: AppColors.textDim,
+                    ),
+                    const SizedBox(width: 2),
+                    Text(
+                      _compactCount(v.viewCount),
+                      style: AppText.caption.copyWith(fontSize: 12),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _openTikTokComments(TikTokVideo video) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFF0B0D10),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (_) => _TikTokCommentsSheet(video: video),
+    );
+  }
+
   Widget _buildBody() {
+    if (_section == 'tiktok') return _tiktokContent();
     if (_section == 'tutorials' || _section == 'feedback') {
       return _extraContent();
     }
@@ -828,14 +1153,35 @@ class _ReelsScreenState extends State<ReelsScreen> {
         child: Text('No reels yet', style: TextStyle(color: Colors.white)),
       );
     }
-    return ListView.separated(
+    final List<Object> combined = [
+      for (var i = 0; i < _entries.length; i++) ...[
+        _entries[i],
+        if (_section == 'for-you' &&
+            _tiktokVideos.isNotEmpty &&
+            (i + 1) % 3 == 0 &&
+            ((i + 1) ~/ 3 - 1) < _tiktokVideos.length)
+          _tiktokVideos[(i + 1) ~/ 3 - 1],
+      ],
+    ];
+    return RefreshIndicator(
+      color: AppColors.primary,
+      backgroundColor: AppColors.surface,
+      onRefresh: () async {
+        unawaited(_loadTikTokVideos(force: true));
+        await _load(reset: true);
+      },
+      child: ListView.separated(
       controller: widget.embedded ? null : _feedScroll,
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.only(bottom: 104),
-      itemCount: _entries.length,
+      itemCount: combined.length,
       separatorBuilder: (_, _) =>
           const Divider(height: 1, thickness: 0.7, color: Color(0xFF2F3336)),
       itemBuilder: (_, i) {
-        final entry = _entries[i];
+        final entry = combined[i];
+        if (entry is TikTokVideo) {
+          return _buildTikTokCard(entry);
+        }
         if (entry is ReelAdSlot) {
           return _ReelAdSlot(
             key: ValueKey('reel-ad-slot-${entry.index}'),
@@ -851,6 +1197,7 @@ class _ReelsScreenState extends State<ReelsScreen> {
           reposted: SocialLocalStore.isReposted(reel.id),
           bookmarked: SocialLocalStore.isBookmarked(reel.id),
           onRepost: () {
+            HapticFeedback.lightImpact().ignore();
             final added = SocialLocalStore.toggleRepost(reel);
             setState(() {
               if (added) {
@@ -867,6 +1214,7 @@ class _ReelsScreenState extends State<ReelsScreen> {
             );
           },
           onBookmark: () {
+            HapticFeedback.lightImpact().ignore();
             final added = SocialLocalStore.toggleBookmark(reel);
             setState(() {
               if (added) {
@@ -887,7 +1235,10 @@ class _ReelsScreenState extends State<ReelsScreen> {
               onAction: added ? widget.onOpenMyProfile : null,
             );
           },
-          onLike: () => unawaited(_toggleLike(reel)),
+          onLike: () {
+            HapticFeedback.lightImpact().ignore();
+            unawaited(_toggleLike(reel));
+          },
           onFollow: () => unawaited(_toggleFollow(reel)),
           onComments: () => unawaited(_openComments(reel)),
           onDelete: () => unawaited(_deleteReel(reel)),
@@ -895,6 +1246,7 @@ class _ReelsScreenState extends State<ReelsScreen> {
           onReport: () => unawaited(_report(reel.id)),
         );
       },
+      ),
     );
   }
 }
@@ -1288,7 +1640,13 @@ class _PostCard extends StatelessWidget {
                 ],
                 if (images.isNotEmpty) ...[
                   const SizedBox(height: AppSpace.sm),
-                  _PostCarousel(reel: reel),
+                  GestureDetector(
+                    onDoubleTap: () {
+                      HapticFeedback.mediumImpact().ignore();
+                      if (!liked) onLike();
+                    },
+                    child: _PostCarousel(reel: reel),
+                  ),
                 ],
                 const SizedBox(height: AppSpace.xs),
                 Row(
@@ -1411,7 +1769,7 @@ String _compactCount(int value) {
   return '$value';
 }
 
-Widget _buildXCaption(String caption) {
+Widget _buildXCaption(String caption, {int? maxLines}) {
   final spans = <TextSpan>[];
   final regex = RegExp(r'([#@][A-Za-z0-9_]+)');
   var last = 0;
@@ -1430,11 +1788,13 @@ Widget _buildXCaption(String caption) {
   if (last < caption.length) {
     spans.add(TextSpan(text: caption.substring(last)));
   }
-  return RichText(
-    text: TextSpan(
+  return Text.rich(
+    TextSpan(
       style: AppText.body.copyWith(fontSize: 14.5, height: 1.38),
       children: spans,
     ),
+    maxLines: maxLines,
+    overflow: maxLines == null ? TextOverflow.visible : TextOverflow.ellipsis,
   );
 }
 
@@ -1504,6 +1864,241 @@ class _ReportDialogState extends State<_ReportDialog> {
           child: const Text('Submit report'),
         ),
       ],
+    );
+  }
+}
+
+class _TikTokCommentsSheet extends StatefulWidget {
+  const _TikTokCommentsSheet({required this.video});
+
+  final TikTokVideo video;
+
+  @override
+  State<_TikTokCommentsSheet> createState() => _TikTokCommentsSheetState();
+}
+
+class _TikTokCommentsSheetState extends State<_TikTokCommentsSheet> {
+  final _ctrl = TextEditingController();
+  List<Map<String, dynamic>> _comments = const [];
+  bool _loading = true;
+  bool _sending = false;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_load());
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    try {
+      final list = await Backend.tiktokComments(widget.video.id);
+      if (mounted) {
+        setState(() {
+          _comments = list;
+          _loading = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _send() async {
+    final text = _ctrl.text.trim();
+    if (text.isEmpty || _sending) return;
+    setState(() => _sending = true);
+    try {
+      final created = await Backend.addTikTokComment(widget.video.id, text);
+      if (mounted) {
+        _ctrl.clear();
+        setState(() {
+          if (created.isNotEmpty) _comments = [..._comments, created];
+          _sending = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bottom = MediaQuery.viewInsetsOf(context).bottom;
+    return Padding(
+      padding: EdgeInsets.only(bottom: bottom),
+      child: SizedBox(
+        height: MediaQuery.sizeOf(context).height * 0.65,
+        child: Column(
+          children: [
+            const SizedBox(height: 10),
+            Container(
+              width: 36,
+              height: 4,
+              decoration: BoxDecoration(
+                color: Colors.white24,
+                borderRadius: BorderRadius.circular(AppRadius.pill),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'Comments (${_comments.length})',
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 14.5,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 10),
+            const Divider(height: 1, color: AppColors.border),
+            Expanded(
+              child: _loading
+                  ? const Center(
+                      child: CircularProgressIndicator(
+                        color: AppColors.primary,
+                      ),
+                    )
+                  : _comments.isEmpty
+                  ? const Center(
+                      child: Text(
+                        'No comments yet. Be the first!',
+                        style: TextStyle(
+                          color: AppColors.textDim,
+                          fontSize: 13,
+                        ),
+                      ),
+                    )
+                  : ListView.separated(
+                      padding: const EdgeInsets.all(14),
+                      itemCount: _comments.length,
+                      separatorBuilder: (_, _) => const SizedBox(height: 12),
+                      itemBuilder: (_, i) {
+                        final c = _comments[i];
+                        final author = (c['author'] ?? 'Member').toString();
+                        final avatar = (c['avatarUrl'] ?? '').toString();
+                        final text = (c['text'] ?? '').toString();
+                        return Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            CircleAvatar(
+                              radius: 16,
+                              backgroundColor: AppColors.surfaceHigh,
+                              backgroundImage: avatar.isEmpty
+                                  ? null
+                                  : CachedNetworkImageProvider(avatar),
+                              child: avatar.isEmpty
+                                  ? Text(
+                                      author.isNotEmpty
+                                          ? author[0].toUpperCase()
+                                          : 'M',
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    )
+                                  : null,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    author,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    text,
+                                    style: const TextStyle(
+                                      color: Colors.white70,
+                                      fontSize: 13.5,
+                                      height: 1.35,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        );
+                      },
+                    ),
+            ),
+            SafeArea(
+              top: false,
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+                decoration: BoxDecoration(
+                  border: Border(
+                    top: BorderSide(color: Colors.white.withValues(alpha: 0.14)),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _ctrl,
+                        textInputAction: TextInputAction.send,
+                        onSubmitted: (_) => unawaited(_send()),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 13.5,
+                        ),
+                        decoration: InputDecoration(
+                          hintText: 'Add a comment…',
+                          hintStyle: const TextStyle(
+                            color: AppColors.textDim,
+                            fontSize: 13,
+                          ),
+                          filled: true,
+                          fillColor: Colors.white.withValues(alpha: 0.07),
+                          isDense: true,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 10,
+                          ),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(AppRadius.pill),
+                            borderSide: BorderSide(
+                              color: Colors.white.withValues(alpha: 0.18),
+                            ),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(AppRadius.pill),
+                            borderSide: BorderSide(
+                              color: Colors.white.withValues(alpha: 0.18),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    IconButton(
+                      onPressed: _sending ? null : () => unawaited(_send()),
+                      style: IconButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                        foregroundColor: Colors.white,
+                        shape: const CircleBorder(),
+                      ),
+                      icon: const Icon(Icons.send_rounded, size: 17),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
