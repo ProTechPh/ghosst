@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ghosst/api/api_config.dart';
-import 'package:ghosst/premium.dart';
 import 'package:ghosst/screens/adblock_screen.dart';
 import 'package:ghosst/services/adblock_detector.dart';
 import 'package:ghosst/theme.dart';
