@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 
 import '../api/api_client.dart';
 import '../api/api_config.dart';
@@ -48,6 +49,49 @@ class Backend {
 
   static AppUser? _user;
   static DateTime? _userCheckedAt;
+
+  // Lightweight TTL read cache + in-flight dedup to avoid redundant backend calls
+  // when switching tabs or opening Shop / Search / Tutorials / Leaderboard.
+  static final Map<String, ({Object value, DateTime expiresAt})> _readCache =
+      {};
+  static final Map<String, Future<Object?>> _inFlight = {};
+
+  static Future<T> _cachedRead<T>(
+    String key,
+    Duration ttl,
+    Future<T> Function() fetch, {
+    bool force = false,
+  }) async {
+    final now = DateTime.now();
+    if (!force) {
+      final hit = _readCache[key];
+      if (hit != null && now.isBefore(hit.expiresAt)) {
+        return hit.value as T;
+      }
+      final pending = _inFlight[key];
+      if (pending != null) {
+        return (await pending) as T;
+      }
+    }
+    final future = fetch();
+    _inFlight[key] = future;
+    try {
+      final result = await future;
+      _readCache[key] = (value: result as Object, expiresAt: now.add(ttl));
+      return result;
+    } finally {
+      _inFlight.remove(key);
+    }
+  }
+
+  /// Clears cached GET responses (called on sign-out or explicit mutations).
+  static void clearReadCache([String? prefix]) {
+    if (prefix == null) {
+      _readCache.clear();
+      return;
+    }
+    _readCache.removeWhere((k, _) => k.startsWith(prefix));
+  }
   static bool? _isAdmin;
   static bool? _isModerator;
   static bool? _chatMuted;
@@ -524,20 +568,43 @@ class Backend {
   }
 
   /// Top coin holders leaderboard (`GET /v1/leaderboard`).
+  static final ValueNotifier<int> onlineCount = ValueNotifier<int>(0);
+
+  /// Marks this user online on the backend and updates [onlineCount].
+  static Future<int> pingPresence() async {
+    if (await _session.accessToken() == null) return onlineCount.value;
+    try {
+      final res = await _api.post('/presence/ping');
+      final n = (res['onlineCount'] as num?)?.toInt() ?? 0;
+      if (n > 0) onlineCount.value = n;
+      return n;
+    } catch (_) {
+      return onlineCount.value;
+    }
+  }
+
   static Future<List<LeaderboardEntry>> leaderboard({
     String period = 'monthly',
+    bool force = false,
   }) async {
-    try {
-      final res = await _api.get('/leaderboard', query: {'period': period});
-      final list = res['leaderboard'];
-      if (list is! List) return const [];
-      return [
-        for (final item in list)
-          if (item is Map<String, dynamic>) LeaderboardEntry.fromJson(item),
-      ];
-    } catch (_) {
-      return const [];
-    }
+    return _cachedRead<List<LeaderboardEntry>>(
+      'leaderboard:$period',
+      const Duration(seconds: 60),
+      () async {
+        try {
+          final res = await _api.get('/leaderboard', query: {'period': period});
+          final list = res['leaderboard'];
+          if (list is! List) return const [];
+          return [
+            for (final item in list)
+              if (item is Map<String, dynamic>) LeaderboardEntry.fromJson(item),
+          ];
+        } catch (_) {
+          return const [];
+        }
+      },
+      force: force,
+    );
   }
 
   /// Safe user search for starting a private conversation.
@@ -911,8 +978,13 @@ class Backend {
 
   // ---- store ----
 
-  static Future<List<Product>> products() async =>
-      (await _apiBackend.products()).map(_product).toList();
+  static Future<List<Product>> products({bool force = false}) async =>
+      _cachedRead<List<Product>>(
+        'products',
+        const Duration(seconds: 60),
+        () async => (await _apiBackend.products()).map(_product).toList(),
+        force: force,
+      );
 
   /// Website premium shop (read-only; buying finishes on ghossthub.com).
   static Future<List<ShopGame>> premiumShop() async {
@@ -1068,13 +1140,20 @@ class Backend {
       _apiBackend.deleteAnnouncement(id);
 
   /// History list; a failure reads as "nothing to show", never an error screen.
-  static Future<List<Announcement>> announcements() async {
+  static Future<List<Announcement>> announcements({bool force = false}) async {
     if (await _session.accessToken() == null) return [];
-    try {
-      return await _apiBackend.announcements();
-    } on ApiException {
-      return [];
-    }
+    return _cachedRead<List<Announcement>>(
+      'announcements',
+      const Duration(minutes: 2),
+      () async {
+        try {
+          return await _apiBackend.announcements();
+        } on ApiException {
+          return [];
+        }
+      },
+      force: force,
+    );
   }
 
   // ---- stock (admin) ----

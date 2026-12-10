@@ -27,6 +27,7 @@ class ProfileHubScreen extends StatefulWidget {
     this.loadProfile,
     this.loadReels,
     this.onOpenReel,
+    this.onOpenUserProfile,
     this.onSaveProfile,
     this.onPickCover,
   });
@@ -44,6 +45,7 @@ class ProfileHubScreen extends StatefulWidget {
   final Future<PublicUser> Function(String id)? loadProfile;
   final Future<List<Reel>> Function(String id, int offset)? loadReels;
   final ValueChanged<Reel>? onOpenReel;
+  final ValueChanged<String>? onOpenUserProfile;
   final Future<void> Function({required String bio, String? cover})?
   onSaveProfile;
   final Future<String> Function()? onPickCover;
@@ -724,7 +726,9 @@ class _ProfileHubScreenState extends State<ProfileHubScreen> {
         builder: (_) => SocialListScreen(
           userId: id,
           direction: direction,
-          onOpenProfile: (_) async {},
+          onOpenProfile: (uid) async {
+            widget.onOpenUserProfile?.call(uid);
+          },
         ),
       ),
     );

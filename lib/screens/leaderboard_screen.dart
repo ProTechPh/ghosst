@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../premium.dart';
 import '../services/worker_backend.dart';
+import '../skeleton.dart';
 import '../social_shell.dart';
 import '../theme.dart';
 
@@ -127,9 +128,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
           ),
           Expanded(
             child: _loading
-                ? const Center(
-                    child: CircularProgressIndicator(color: AppColors.primary),
-                  )
+                ? const ListRowSkeleton()
                 : _failed
                 ? EmptyState(
                     icon: Icons.emoji_events_outlined,

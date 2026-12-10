@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../premium.dart';
+import '../premium.dart' show monoStyle;
 import '../services/apk_download.dart';
 import '../services/distribution.dart';
 import '../services/download_service.dart';
@@ -306,7 +306,7 @@ class _DownloadScreenState extends State<DownloadScreen> {
     final pct = p?.fraction;
 
     return Scaffold(
-      backgroundColor: AppColors.bg,
+      backgroundColor: Colors.black,
       appBar: SocialAppBar(title: _isApk ? 'Install app' : 'Download file'),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(
@@ -317,8 +317,13 @@ class _DownloadScreenState extends State<DownloadScreen> {
         ),
         children: [
           // ---- product header ------------------------------------------
-          GlowCard(
+          Container(
             padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppColors.border),
+            ),
             child: Row(
               children: [
                 _cover(),
@@ -330,6 +335,7 @@ class _DownloadScreenState extends State<DownloadScreen> {
                       Text(
                         widget.title,
                         style: const TextStyle(
+                          color: AppColors.text,
                           fontSize: 16.5,
                           fontWeight: FontWeight.w800,
                           letterSpacing: -0.2,
@@ -342,21 +348,21 @@ class _DownloadScreenState extends State<DownloadScreen> {
                         spacing: 7,
                         runSpacing: 6,
                         children: [
-                          NeonPill(
+                          _MetaPill(
                             icon: _isApk
                                 ? Icons.android_rounded
                                 : Icons.insert_drive_file_outlined,
                             label: _isApk ? 'APK' : 'FILE',
-                            color: AppColors.cyan,
+                            color: AppColors.primary,
                           ),
                           if (widget.version.isNotEmpty)
-                            NeonPill(
+                            _MetaPill(
                               icon: Icons.tag_rounded,
                               label: widget.version,
                               color: AppColors.textDim,
                             ),
                           if (widget.fileSize.isNotEmpty)
-                            NeonPill(
+                            _MetaPill(
                               icon: Icons.data_usage_rounded,
                               label: widget.fileSize,
                               color: AppColors.gold,
@@ -369,7 +375,7 @@ class _DownloadScreenState extends State<DownloadScreen> {
               ],
             ),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 16),
 
           // ---- progress / result ---------------------------------------
           if (_state == _State.idle) _idleView(),
@@ -404,16 +410,26 @@ class _DownloadScreenState extends State<DownloadScreen> {
   /// product's share page to the browser. Always visible so the buyer has a
   /// second path before anything fails. Same pattern as the installer
   /// fallback in `tamper_screen.dart`.
-  Widget _browserFallback() => IslandButton(
-    expand: true,
-    dense: true,
-    outline: true,
-    glow: false,
-    label: MediaFire.needsResolve(widget.url)
-        ? 'Download from MediaFire'
-        : 'Open download link in browser',
-    icon: Icons.open_in_browser_rounded,
-    onPressed: _openMediaFire,
+  Widget _browserFallback() => SizedBox(
+    height: 46,
+    child: OutlinedButton.icon(
+      onPressed: _openMediaFire,
+      style: OutlinedButton.styleFrom(
+        foregroundColor: AppColors.text,
+        side: const BorderSide(color: AppColors.border),
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.pill),
+        ),
+      ),
+      icon: const Icon(Icons.open_in_browser_rounded, size: 18),
+      label: Text(
+        MediaFire.needsResolve(widget.url)
+            ? 'Download from MediaFire'
+            : 'Open download link in browser',
+        style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
+      ),
+    ),
   );
 
   // ---- states ----------------------------------------------------------
@@ -458,20 +474,40 @@ class _DownloadScreenState extends State<DownloadScreen> {
   );
 
   Widget _idleView() {
-    return DoubleBezel(
+    return Container(
       padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.border),
+      ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const Text(
             'Download paused.',
+            textAlign: TextAlign.center,
             style: TextStyle(color: AppColors.textDim, fontSize: 14),
           ),
           const SizedBox(height: 16),
-          IslandButton(
-            expand: true,
-            label: 'Start download',
-            icon: CupertinoIcons.download_circle,
-            onPressed: _start,
+          SizedBox(
+            height: 48,
+            child: FilledButton.icon(
+              onPressed: _start,
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
+                ),
+              ),
+              icon: const Icon(CupertinoIcons.download_circle, size: 18),
+              label: const Text(
+                'Start download',
+                style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800),
+              ),
+            ),
           ),
         ],
       ),
@@ -483,11 +519,15 @@ class _DownloadScreenState extends State<DownloadScreen> {
     final received = p?.received ?? 0;
     final resolving = p == null || (received == 0 && total == 0);
 
-    return DoubleBezel(
+    return Container(
       padding: const EdgeInsets.all(20),
-      glowColor: AppColors.cyan,
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.border),
+      ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -495,9 +535,9 @@ class _DownloadScreenState extends State<DownloadScreen> {
               Text(
                 resolving ? 'RESOLVING LINK' : 'DOWNLOADING',
                 style: const TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 2.2,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.8,
                   color: AppColors.textDim,
                 ),
               ),
@@ -507,7 +547,7 @@ class _DownloadScreenState extends State<DownloadScreen> {
                   style: monoStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.cyan,
+                    color: AppColors.primary,
                   ),
                 ),
             ],
@@ -518,8 +558,8 @@ class _DownloadScreenState extends State<DownloadScreen> {
             child: LinearProgressIndicator(
               value: pct,
               minHeight: 8,
-              backgroundColor: Colors.white.withValues(alpha: 0.07),
-              valueColor: const AlwaysStoppedAnimation(AppColors.cyan),
+              backgroundColor: AppColors.surfaceHigh,
+              valueColor: const AlwaysStoppedAnimation(AppColors.primary),
             ),
           ),
           const SizedBox(height: 16),
@@ -545,13 +585,24 @@ class _DownloadScreenState extends State<DownloadScreen> {
               overflow: TextOverflow.ellipsis,
             ),
           const SizedBox(height: 20),
-          IslandButton(
-            expand: true,
-            outline: true,
-            glow: false,
-            label: 'Cancel',
-            icon: CupertinoIcons.xmark_circle,
-            onPressed: _cancel,
+          SizedBox(
+            height: 46,
+            child: OutlinedButton.icon(
+              onPressed: _cancel,
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.text,
+                side: const BorderSide(color: AppColors.border),
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
+                ),
+              ),
+              icon: const Icon(CupertinoIcons.xmark_circle, size: 18),
+              label: const Text(
+                'Cancel',
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+              ),
+            ),
           ),
         ],
       ),
@@ -575,26 +626,30 @@ class _DownloadScreenState extends State<DownloadScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        DoubleBezel(
+        Container(
           padding: const EdgeInsets.all(20),
-          glowColor: AppColors.green,
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppColors.border),
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
+              const Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.check_circle_rounded,
                     color: AppColors.green,
                     size: 20,
                   ),
-                  const SizedBox(width: 8),
+                  SizedBox(width: 8),
                   Text(
                     'DOWNLOADED',
-                    style: const TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 2.2,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.8,
                       color: AppColors.green,
                     ),
                   ),
@@ -617,9 +672,14 @@ class _DownloadScreenState extends State<DownloadScreen> {
         ),
         const SizedBox(height: 16),
         if (manualApkInstall)
-          const DoubleBezel(
-            padding: EdgeInsets.all(16),
-            child: Text(
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: const Text(
               'Saved to Downloads. Open Files or My Files, select the APK, '
               'then follow Android’s installation steps.',
               textAlign: TextAlign.center,
@@ -631,32 +691,71 @@ class _DownloadScreenState extends State<DownloadScreen> {
             ),
           )
         else
-          IslandButton(
-            expand: true,
-            label: _isApk ? 'Install' : 'Open file',
-            icon: _isApk ? Icons.android_rounded : Icons.open_in_new_rounded,
-            onPressed: _openFile,
+          SizedBox(
+            height: 48,
+            child: FilledButton.icon(
+              onPressed: _openFile,
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.green,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
+                ),
+              ),
+              icon: Icon(
+                _isApk ? Icons.android_rounded : Icons.open_in_new_rounded,
+                size: 18,
+              ),
+              label: Text(
+                _isApk ? 'Install' : 'Open file',
+                style: const TextStyle(
+                  fontSize: 14.5,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
           ),
         const SizedBox(height: 10),
-        IslandButton(
-          expand: true,
-          dense: true,
-          outline: true,
-          glow: false,
-          label: 'Download',
-          icon: CupertinoIcons.arrow_clockwise,
-          onPressed: _start,
+        SizedBox(
+          height: 46,
+          child: OutlinedButton.icon(
+            onPressed: _start,
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AppColors.text,
+              side: const BorderSide(color: AppColors.border),
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppRadius.pill),
+              ),
+            ),
+            icon: const Icon(CupertinoIcons.arrow_clockwise, size: 17),
+            label: const Text(
+              'Download',
+              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
+            ),
+          ),
         ),
         if (widget.youtubeUrl.trim().isNotEmpty) ...[
           const SizedBox(height: 10),
-          IslandButton(
-            expand: true,
-            dense: true,
-            outline: true,
-            glow: false,
-            label: 'Watch tutorial',
-            icon: Icons.play_circle_outline_rounded,
-            onPressed: _openTutorial,
+          SizedBox(
+            height: 46,
+            child: OutlinedButton.icon(
+              onPressed: _openTutorial,
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.text,
+                side: const BorderSide(color: AppColors.border),
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
+                ),
+              ),
+              icon: const Icon(Icons.play_circle_outline_rounded, size: 18),
+              label: const Text(
+                'Watch tutorial',
+                style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
+              ),
+            ),
           ),
         ],
         const SizedBox(height: 14),
@@ -666,10 +765,10 @@ class _DownloadScreenState extends State<DownloadScreen> {
                 ? 'SAVED TO DEVICE DOWNLOADS · INSTALL MANUALLY'
                 : 'SAVED TO APP DOWNLOADS · FIND IT ANY TIME IN MY KEYS',
             textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 9.5,
+            style: const TextStyle(
+              fontSize: 10,
               fontWeight: FontWeight.w700,
-              letterSpacing: 1.8,
+              letterSpacing: 1.2,
               color: AppColors.textDim,
             ),
           ),
@@ -682,9 +781,13 @@ class _DownloadScreenState extends State<DownloadScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        DoubleBezel(
+        Container(
           padding: const EdgeInsets.all(20),
-          borderColor: AppColors.red.withValues(alpha: 0.35),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppColors.red.withValues(alpha: 0.4)),
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -699,9 +802,9 @@ class _DownloadScreenState extends State<DownloadScreen> {
                   Text(
                     'DOWNLOAD FAILED',
                     style: TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 2.2,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.8,
                       color: AppColors.red,
                     ),
                   ),
@@ -720,11 +823,24 @@ class _DownloadScreenState extends State<DownloadScreen> {
           ),
         ),
         const SizedBox(height: 16),
-        IslandButton(
-          expand: true,
-          label: 'Try again',
-          icon: CupertinoIcons.arrow_clockwise,
-          onPressed: _start,
+        SizedBox(
+          height: 48,
+          child: FilledButton.icon(
+            onPressed: _start,
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppRadius.pill),
+              ),
+            ),
+            icon: const Icon(CupertinoIcons.arrow_clockwise, size: 18),
+            label: const Text(
+              'Try again',
+              style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800),
+            ),
+          ),
         ),
       ],
     );
@@ -741,5 +857,43 @@ class _DownloadScreenState extends State<DownloadScreen> {
     }
     final s = v >= 100 || i == 0 ? v.toStringAsFixed(0) : v.toStringAsFixed(1);
     return '$s ${units[i]}';
+  }
+}
+
+class _MetaPill extends StatelessWidget {
+  const _MetaPill({
+    required this.icon,
+    required this.label,
+    required this.color,
+  });
+
+  final IconData icon;
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 12, color: color),
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: TextStyle(
+              color: color,
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }

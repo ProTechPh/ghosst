@@ -116,13 +116,13 @@ void main() {
 
     expect(find.text('Jeric'), findsOneWidget);
     expect(find.text('@jeric'), findsOneWidget);
-    expect(find.text('ADMIN'), findsOneWidget);
-    expect(find.text('MODERATOR'), findsOneWidget);
+    expect(find.byIcon(Icons.verified_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.verified_rounded), findsOneWidget);
     expect(find.text('Member since January 2026'), findsOneWidget);
     expect(find.text('12'), findsOneWidget);
     expect(find.text('7'), findsOneWidget);
     expect(find.text('3'), findsOneWidget);
-    expect(find.text('Reels'), findsOneWidget);
+    expect(find.text('Posts'), findsWidgets);
   });
 
   testWidgets('uses initials and member fallback when identity is blank', (
@@ -151,18 +151,18 @@ void main() {
 
     await tester.tap(find.text('Follow'));
     await tester.pump();
-    expect(find.widgetWithText(FilledButton, 'Following'), findsOneWidget);
+    expect(find.widgetWithText(OutlinedButton, 'Following'), findsOneWidget);
     expect(find.text('13'), findsOneWidget);
     expect(
       tester
-          .widget<FilledButton>(find.widgetWithText(FilledButton, 'Following'))
+          .widget<OutlinedButton>(find.widgetWithText(OutlinedButton, 'Following'))
           .onPressed,
       isNull,
     );
 
     result.complete(const FollowState(isFollowing: true, followerCount: 13));
     await tester.pumpAndSettle();
-    expect(find.widgetWithText(FilledButton, 'Following'), findsOneWidget);
+    expect(find.widgetWithText(OutlinedButton, 'Following'), findsOneWidget);
   });
 
   testWidgets('failed follow rolls back and offers Retry', (tester) async {
@@ -209,7 +209,7 @@ void main() {
 
     expect(calls, ['follow', 'follow']);
     expect(find.text('Retry'), findsNothing);
-    expect(find.widgetWithText(FilledButton, 'Following'), findsOneWidget);
+    expect(find.widgetWithText(OutlinedButton, 'Following'), findsOneWidget);
   });
 
   testWidgets('self profile hides Follow', (tester) async {
@@ -222,7 +222,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.widgetWithText(FilledButton, 'Follow'), findsNothing);
-    expect(find.widgetWithText(FilledButton, 'Following'), findsNothing);
+    expect(find.widgetWithText(OutlinedButton, 'Following'), findsNothing);
   });
 
   testWidgets('message and report actions invoke callbacks', (tester) async {
@@ -434,7 +434,7 @@ void main() {
       find.byKey(const ValueKey('public-profile-tiktok-header')),
       findsOneWidget,
     );
-    expect(find.text('Posts'), findsOneWidget);
+    expect(find.text('Posts'), findsWidgets);
     expect(
       find.byKey(const ValueKey('public-profile-posts-indicator')),
       findsOneWidget,

@@ -4,8 +4,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../api/api_exception.dart';
-
-import '../premium.dart';
 import '../services/worker_backend.dart';
 import '../social_shell.dart';
 import '../theme.dart';
@@ -142,106 +140,159 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
           AppSpace.xxl,
         ),
         children: [
-          GlowCard(
-            child: const Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          Container(
+            padding: const EdgeInsets.all(AppSpace.lg),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
+                const Text(
                   'Feedback is private to the Ghosst team.',
                   style: AppText.subtitle,
                 ),
-                SizedBox(height: AppSpace.xs),
-                Text(
+                const SizedBox(height: AppSpace.xs),
+                const Text(
                   'Tell us what worked, what broke, or what you want next.',
                   style: AppText.caption,
                 ),
-              ],
-            ),
-          ),
-          const SizedBox(height: AppSpace.lg),
-          Text('Rating', style: AppText.subtitle),
-          const SizedBox(height: AppSpace.sm),
-          Row(
-            children: [
-              for (var star = 1; star <= 5; star++)
-                IconButton(
-                  tooltip: 'Rate $star star${star == 1 ? '' : 's'}',
-                  onPressed: _submitting
-                      ? null
-                      : () {
-                          setState(() {
-                            _rating = star;
-                            if (_submitError.isNotEmpty) _idempotencyKey = null;
-                          });
-                        },
-                  icon: Semantics(
-                    selected: star <= _rating,
-                    label: 'Rating $star of 5',
-                    child: Icon(
-                      star <= _rating
-                          ? Icons.star_rounded
-                          : Icons.star_outline_rounded,
-                      color: star <= _rating
-                          ? AppColors.gold
-                          : AppColors.textDim,
+                const SizedBox(height: AppSpace.lg),
+                const Divider(height: 1, thickness: 1, color: AppColors.border),
+                const SizedBox(height: AppSpace.md),
+                Text('Rating', style: AppText.subtitle),
+                const SizedBox(height: AppSpace.xs),
+                Row(
+                  children: [
+                    for (var star = 1; star <= 5; star++)
+                      IconButton(
+                        tooltip: 'Rate $star star${star == 1 ? '' : 's'}',
+                        onPressed: _submitting
+                            ? null
+                            : () {
+                                setState(() {
+                                  _rating = star;
+                                  if (_submitError.isNotEmpty) {
+                                    _idempotencyKey = null;
+                                  }
+                                });
+                              },
+                        icon: Semantics(
+                          selected: star <= _rating,
+                          label: 'Rating $star of 5',
+                          child: Icon(
+                            star <= _rating
+                                ? Icons.star_rounded
+                                : Icons.star_outline_rounded,
+                            color: star <= _rating
+                                ? AppColors.gold
+                                : AppColors.textDim,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: AppSpace.sm),
+                TextField(
+                  controller: _comment,
+                  minLines: 4,
+                  maxLines: 8,
+                  maxLength: 1000,
+                  enabled: !_submitting,
+                  onChanged: (_) => setState(() {
+                    if (_submitError.isNotEmpty) _idempotencyKey = null;
+                  }),
+                  decoration: InputDecoration(
+                    labelText: 'Comment',
+                    hintText: 'At least 10 characters',
+                    filled: true,
+                    fillColor: AppColors.bg,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(AppRadius.input),
+                      borderSide: const BorderSide(color: AppColors.border),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(AppRadius.input),
+                      borderSide: const BorderSide(color: AppColors.border),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(AppRadius.input),
+                      borderSide: const BorderSide(color: AppColors.primary),
                     ),
                   ),
                 ),
-            ],
-          ),
-          const SizedBox(height: AppSpace.md),
-          TextField(
-            controller: _comment,
-            minLines: 4,
-            maxLines: 8,
-            maxLength: 1000,
-            enabled: !_submitting,
-            onChanged: (_) => setState(() {
-              if (_submitError.isNotEmpty) _idempotencyKey = null;
-            }),
-            decoration: const InputDecoration(
-              labelText: 'Comment',
-              hintText: 'At least 10 characters',
-            ),
-          ),
-          const SizedBox(height: AppSpace.sm),
-          FilledButton(
-            onPressed: _canSubmit ? _submit : null,
-            child: _submitting
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Text('Submit feedback'),
-          ),
-          if (_submitError.isNotEmpty) ...[
-            const SizedBox(height: AppSpace.md),
-            Semantics(
-              liveRegion: true,
-              child: Text(
-                _submitError,
-                style: const TextStyle(color: AppColors.red),
-              ),
-            ),
-            TextButton(onPressed: _submit, child: const Text('Retry')),
-          ],
-          if (_submitted) ...[
-            const SizedBox(height: AppSpace.md),
-            Semantics(
-              liveRegion: true,
-              child: const Text(
-                'Thank you for your feedback.',
-                style: TextStyle(
-                  color: AppColors.green,
-                  fontWeight: FontWeight.w700,
+                const SizedBox(height: AppSpace.md),
+                SizedBox(
+                  height: kTouchMin,
+                  child: FilledButton(
+                    onPressed: _canSubmit ? _submit : null,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: Colors.white,
+                      disabledBackgroundColor: AppColors.primary.withValues(
+                        alpha: 0.35,
+                      ),
+                      disabledForegroundColor: Colors.white.withValues(
+                        alpha: 0.6,
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpace.lg,
+                      ),
+                      shape: const StadiumBorder(),
+                    ),
+                    child: _submitting
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Text(
+                            'Submit feedback',
+                            style: TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                  ),
                 ),
-              ),
+                if (_submitError.isNotEmpty) ...[
+                  const SizedBox(height: AppSpace.md),
+                  Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      _submitError,
+                      style: const TextStyle(color: AppColors.red),
+                    ),
+                  ),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton(
+                      onPressed: _submit,
+                      child: const Text('Retry'),
+                    ),
+                  ),
+                ],
+                if (_submitted) ...[
+                  const SizedBox(height: AppSpace.md),
+                  Semantics(
+                    liveRegion: true,
+                    child: const Text(
+                      'Thank you for your feedback.',
+                      style: TextStyle(
+                        color: AppColors.green,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
             ),
-          ],
+          ),
           const SizedBox(height: AppSpace.xxl),
-          const SectionHeader(title: 'Your feedback'),
-          const SizedBox(height: AppSpace.sm),
+          const Text('Your feedback', style: AppText.title),
+          const SizedBox(height: AppSpace.md),
           if (_historyLoading)
             const Padding(
               padding: EdgeInsets.all(AppSpace.lg),
@@ -265,7 +316,13 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
             for (final item in _history)
               Padding(
                 padding: const EdgeInsets.only(bottom: AppSpace.sm),
-                child: GlowCard(
+                child: Container(
+                  padding: const EdgeInsets.all(AppSpace.md),
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: AppColors.border),
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [

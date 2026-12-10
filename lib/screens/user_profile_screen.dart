@@ -4,7 +4,6 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../api/api_exception.dart';
-import '../app_menu.dart';
 import '../premium.dart';
 import '../services/direct_chat_service.dart';
 import '../services/worker_backend.dart';
@@ -74,6 +73,93 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
       return;
     }
     unawaited(_loadReels());
+  }
+
+  String _tab = 'posts';
+
+  Future<void> _openMoreSheet() async {
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpace.lg,
+            AppSpace.sm,
+            AppSpace.lg,
+            AppSpace.md,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 36,
+                height: 4,
+                margin: const EdgeInsets.only(bottom: AppSpace.md),
+                decoration: BoxDecoration(
+                  color: AppColors.border,
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
+                ),
+              ),
+              ListTile(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                leading: const Icon(
+                  Icons.flag_outlined,
+                  color: AppColors.textDim,
+                  size: 20,
+                ),
+                title: const Text(
+                  'Report user',
+                  style: TextStyle(
+                    color: AppColors.text,
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                onTap: () => Navigator.pop(sheetContext, 'report'),
+              ),
+              if (widget.onBlock != null || widget.onUnblock != null) ...[
+                const Divider(height: 1, color: AppColors.border),
+                ListTile(
+                  enabled: !_blocking,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  leading: Icon(
+                    _blocked
+                        ? Icons.check_circle_outline
+                        : Icons.block_rounded,
+                    color: _blocked ? AppColors.green : AppColors.red,
+                    size: 20,
+                  ),
+                  title: Text(
+                    _blocked ? 'Unblock user' : 'Block user',
+                    style: TextStyle(
+                      color: _blocked ? AppColors.text : AppColors.red,
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  onTap: () => Navigator.pop(
+                    sheetContext,
+                    _blocked ? 'unblock' : 'block',
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+    if (!mounted || choice == null) return;
+    if (choice == 'report') widget.onReport();
+    if (choice == 'block') unawaited(_block());
+    if (choice == 'unblock') unawaited(_unblock());
   }
 
   @override
@@ -276,32 +362,32 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
     return Scaffold(
       backgroundColor: AppColors.bg,
       appBar: AppBar(
-        title: const Text('Profile'),
+        backgroundColor: Colors.black,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        title: const Text(
+          'Profile',
+          style: TextStyle(
+            color: AppColors.text,
+            fontSize: 16,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
         actions: [
-          AppMenuButton<String>(
+          IconButton(
             tooltip: 'More actions',
-            items: [
-              const AppMenuItem(
-                value: 'report',
-                label: 'Report user',
-                icon: Icons.flag_outlined,
-              ),
-              if (widget.onBlock != null || widget.onUnblock != null)
-                AppMenuItem(
-                  value: _blocked ? 'unblock' : 'block',
-                  label: _blocked ? 'Unblock user' : 'Block user',
-                  icon: _blocked ? Icons.check_circle_outline : Icons.block,
-                  enabled: !_blocking,
-                  destructive: !_blocked,
-                ),
-            ],
-            onSelected: (value) {
-              if (value == 'report') widget.onReport();
-              if (value == 'block') unawaited(_block());
-              if (value == 'unblock') _unblock();
-            },
+            onPressed: _openMoreSheet,
+            icon: const Icon(
+              Icons.more_horiz_rounded,
+              color: AppColors.text,
+              size: 22,
+            ),
           ),
         ],
+        bottom: const PreferredSize(
+          preferredSize: Size.fromHeight(1),
+          child: Divider(height: 1, thickness: 1, color: AppColors.border),
+        ),
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
@@ -322,184 +408,299 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
   }
 
   Widget _body(PublicUser user) {
-    return Stack(
+    return ListView(
+      controller: _scroll,
+      key: const ValueKey('profile-scroll'),
+      padding: EdgeInsets.zero,
       children: [
-        const MeshBackground(),
-        SafeArea(
-          top: false,
-          child: ListView(
-            controller: _scroll,
-            key: const ValueKey('profile-scroll'),
-            padding: EdgeInsets.zero,
+        _header(user),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(AppSpace.lg, 10, AppSpace.lg, 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _header(user),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
-                child: Column(
+              if (!user.isSelf)
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
                   children: [
-                    const SizedBox(height: 50),
-                    Text(
-                      _displayName(user),
-                      textAlign: TextAlign.center,
-                      style: AppText.title.copyWith(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 24,
-                      ),
-                    ),
-                    if (user.username.isNotEmpty) ...[
-                      const SizedBox(height: 2),
-                      Text(
-                        '@${user.username}',
-                        style: AppText.caption.copyWith(
-                          color: AppColors.textDim,
+                    SizedBox(
+                      height: 36,
+                      child: OutlinedButton.icon(
+                        onPressed: _blocked || _blocking
+                            ? null
+                            : () => widget.onMessage(_user!),
+                        icon: const Icon(
+                          Icons.mail_outline_rounded,
+                          size: 16,
                         ),
-                      ),
-                    ],
-                    if (user.bio.isNotEmpty) ...[
-                      const SizedBox(height: AppSpace.xs),
-                      Text(
-                        user.bio,
-                        key: const ValueKey('profile-bio'),
-                        textAlign: TextAlign.center,
-                        style: AppText.caption,
-                      ),
-                    ],
-                    if (user.isAdmin || user.isModerator) ...[
-                      const SizedBox(height: AppSpace.sm),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          if (user.isAdmin) ...[
-                            const NeonPill(
-                              label: 'ADMIN',
-                              icon: Icons.verified,
-                              color: AppColors.gold,
-                            ),
-                            const SizedBox(width: AppSpace.xs),
-                          ],
-                          if (user.isModerator)
-                            const NeonPill(
-                              label: 'MODERATOR',
-                              icon: Icons.shield_outlined,
-                              color: AppColors.cyan,
-                            ),
-                          if (user.isVerified) ...[
-                            const SizedBox(width: AppSpace.xs),
-                            const NeonPill(
-                              label: 'VERIFIED',
-                              icon: Icons.verified,
-                              color: AppColors.green,
-                            ),
-                          ],
-                        ],
-                      ),
-                    ],
-                    if (_memberSince(user.createdAt).isNotEmpty) ...[
-                      const SizedBox(height: AppSpace.sm),
-                      Text(
-                        'Member since ${_memberSince(user.createdAt)}',
-                        style: AppText.caption,
-                      ),
-                    ],
-                    const SizedBox(height: AppSpace.lg),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                      children: [
-                        Expanded(
-                          child: _stat(
-                            'Following',
-                            user.followingCount,
-                            onTap: widget.onOpenSocialList == null
-                                ? null
-                                : () => widget.onOpenSocialList!(
-                                    SocialListDirection.following,
-                                  ),
+                        label: Text(
+                          _blocked ? 'Blocked' : 'Message',
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
-                        Expanded(
-                          child: _stat(
-                            'Followers',
-                            _followerCount,
-                            onTap: widget.onOpenSocialList == null
-                                ? null
-                                : () => widget.onOpenSocialList!(
-                                    SocialListDirection.followers,
-                                  ),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppColors.text,
+                          side: const BorderSide(color: AppColors.border),
+                          padding: const EdgeInsets.symmetric(horizontal: 14),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(AppRadius.pill),
                           ),
                         ),
-                        Expanded(child: _stat('Reels', user.reelCount)),
-                        Expanded(child: _stat('Likes', user.likeCount)),
-                      ],
+                      ),
                     ),
-                    if (!user.isSelf)
-                      Padding(
-                        padding: const EdgeInsets.only(top: AppSpace.md),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: FilledButton.icon(
-                                onPressed: _blocked || _blocking
-                                    ? null
-                                    : () => widget.onMessage(_user!),
-                                icon: const Icon(
-                                  Icons.chat_bubble_outline_rounded,
-                                ),
-                                label: Text(_blocked ? 'Blocked' : 'Message'),
-                                style: FilledButton.styleFrom(
-                                  backgroundColor: AppColors.surfaceHigh,
-                                  foregroundColor: Colors.white,
-                                  minimumSize: const Size(0, 48),
-                                ),
-                              ),
-                            ),
-                            if (widget.onFollow != null ||
-                                widget.onUnfollow != null) ...[
-                              const SizedBox(width: AppSpace.sm),
-                              Semantics(
-                                label: _following
-                                    ? 'Unfollow ${_displayName(user)}'
-                                    : 'Follow ${_displayName(user)}',
-                                child: FilledButton(
+                    if (widget.onFollow != null ||
+                        widget.onUnfollow != null) ...[
+                      const SizedBox(width: 8),
+                      Semantics(
+                        label: _following
+                            ? 'Unfollow ${_displayName(user)}'
+                            : 'Follow ${_displayName(user)}',
+                        child: SizedBox(
+                          height: 36,
+                          child: _following
+                              ? OutlinedButton(
+                                  onPressed: _followBusy ? null : _toggleFollow,
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: AppColors.text,
+                                    side: const BorderSide(
+                                      color: AppColors.border,
+                                    ),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 16,
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(
+                                        AppRadius.pill,
+                                      ),
+                                    ),
+                                  ),
+                                  child: const Text(
+                                    'Following',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                )
+                              : FilledButton(
                                   onPressed: _followBusy ? null : _toggleFollow,
                                   style: FilledButton.styleFrom(
-                                    backgroundColor: AppColors.tiktokCoral,
-                                    foregroundColor: Colors.white,
-                                    minimumSize: const Size(0, 48),
+                                    backgroundColor: AppColors.text,
+                                    foregroundColor: Colors.black,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 18,
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(
+                                        AppRadius.pill,
+                                      ),
+                                    ),
                                   ),
-                                  child: Text(
-                                    _following ? 'Following' : 'Follow',
+                                  child: const Text(
+                                    'Follow',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w800,
+                                    ),
                                   ),
                                 ),
-                              ),
-                            ],
-                          ],
                         ),
                       ),
-                    const SizedBox(height: AppSpace.md),
-                    const Text(
-                      'Posts',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
+                    ],
+                  ],
+                )
+              else
+                const SizedBox(height: 36),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      _displayName(user),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: AppColors.text,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.3,
                       ),
                     ),
-                    const SizedBox(height: 6),
-                    Container(
-                      key: const ValueKey('public-profile-posts-indicator'),
-                      width: 24,
-                      height: 2,
-                      color: AppColors.tiktokCoral,
+                  ),
+                  if (user.isAdmin || user.isModerator || user.isVerified) ...[
+                    const SizedBox(width: 5),
+                    Icon(
+                      Icons.verified_rounded,
+                      size: 18,
+                      color: user.isAdmin
+                          ? AppColors.gold
+                          : user.isModerator
+                          ? AppColors.green
+                          : AppColors.primary,
                     ),
-                    const SizedBox(height: AppSpace.sm),
+                  ],
+                ],
+              ),
+              if (user.username.isNotEmpty) ...[
+                const SizedBox(height: 2),
+                Text(
+                  '@${user.username}',
+                  style: const TextStyle(
+                    color: AppColors.textDim,
+                    fontSize: 13.5,
+                  ),
+                ),
+              ],
+              if (user.bio.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                Text(
+                  user.bio,
+                  key: const ValueKey('profile-bio'),
+                  style: const TextStyle(
+                    color: AppColors.text,
+                    fontSize: 14,
+                    height: 1.4,
+                  ),
+                ),
+              ],
+              if (_memberSince(user.createdAt).isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.calendar_today_outlined,
+                      size: 13,
+                      color: AppColors.textDim,
+                    ),
+                    const SizedBox(width: 5),
+                    Expanded(
+                      child: Text(
+                        'Member since ${_memberSince(user.createdAt)}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppColors.textDim,
+                          fontSize: 12.5,
+                        ),
+                      ),
+                    ),
                   ],
                 ),
+              ],
+              const SizedBox(height: 14),
+              Wrap(
+                spacing: 16,
+                runSpacing: 6,
+                children: [
+                  _stat(
+                    'Following',
+                    user.followingCount,
+                    onTap: widget.onOpenSocialList == null
+                        ? null
+                        : () => widget.onOpenSocialList!(
+                            SocialListDirection.following,
+                          ),
+                  ),
+                  _stat(
+                    'Followers',
+                    _followerCount,
+                    onTap: widget.onOpenSocialList == null
+                        ? null
+                        : () => widget.onOpenSocialList!(
+                            SocialListDirection.followers,
+                          ),
+                  ),
+                  _stat('Posts', user.reelCount),
+                  _stat('Likes', user.likeCount),
+                ],
               ),
-              _reelsSection(),
+              const SizedBox(height: 14),
             ],
           ),
         ),
+        Container(
+          decoration: const BoxDecoration(
+            border: Border(
+              top: BorderSide(color: AppColors.border),
+              bottom: BorderSide(color: AppColors.border),
+            ),
+          ),
+          child: Row(
+            children: [
+              for (final (id, label) in const [
+                ('posts', 'Posts'),
+                ('reposts', 'Reposts'),
+                ('likes', 'Likes'),
+              ])
+                Expanded(
+                  child: InkWell(
+                    onTap: () => setState(() => _tab = id),
+                    child: SizedBox(
+                      height: 44,
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          Text(
+                            label,
+                            style: TextStyle(
+                              color: _tab == id
+                                  ? AppColors.text
+                                  : AppColors.textDim,
+                              fontSize: 13.5,
+                              fontWeight: _tab == id
+                                  ? FontWeight.w800
+                                  : FontWeight.w600,
+                            ),
+                          ),
+                          if (_tab == id)
+                            Positioned(
+                              bottom: 0,
+                              child: Container(
+                                key: id == 'posts'
+                                    ? const ValueKey(
+                                        'public-profile-posts-indicator',
+                                      )
+                                    : null,
+                                width: 52,
+                                height: 3,
+                                decoration: BoxDecoration(
+                                  color: AppColors.primary,
+                                  borderRadius: BorderRadius.circular(
+                                    AppRadius.pill,
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        if (_tab == 'reposts')
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 40),
+            child: EmptyState(
+              icon: Icons.repeat_rounded,
+              title: 'No reposts yet',
+              message: 'Posts this user reposts will appear here.',
+            ),
+          )
+        else if (_tab == 'likes')
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 40),
+            child: EmptyState(
+              icon: Icons.favorite_border_rounded,
+              title: 'No public likes yet',
+              message: 'Liked posts will appear here.',
+            ),
+          )
+        else
+          _reelsSection(),
       ],
     );
   }
@@ -635,15 +836,26 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
         key: const ValueKey('public-profile-tiktok-header'),
         width: double.infinity,
         height: 120,
-        color: Colors.black,
+        color: AppColors.surface,
+        child: user.coverUrl == null || user.coverUrl!.isEmpty
+            ? null
+            : CachedNetworkImage(
+                imageUrl: user.coverUrl!,
+                fit: BoxFit.cover,
+                errorWidget: (_, _, _) => const SizedBox.shrink(),
+              ),
       ),
       Positioned(
-        left: 0,
-        right: 0,
+        left: AppSpace.lg,
         bottom: -38,
-        child: Center(
+        child: Container(
+          padding: const EdgeInsets.all(4),
+          decoration: const BoxDecoration(
+            color: Colors.black,
+            shape: BoxShape.circle,
+          ),
           child: CircleAvatar(
-            radius: 42,
+            radius: 36,
             backgroundColor: AppColors.surfaceHigh,
             backgroundImage: user.avatarUrl == null
                 ? null
@@ -663,18 +875,24 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
         onTap: onTap,
         child: Semantics(
           button: onTap != null,
-          child: Column(
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
               Text(
                 groupDigits(value),
-                style: AppText.title.copyWith(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w700,
+                style: const TextStyle(
+                  color: AppColors.text,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
+              const SizedBox(width: 4),
               Text(
                 label,
-                style: AppText.caption.copyWith(color: AppColors.textDim),
+                style: const TextStyle(
+                  color: AppColors.textDim,
+                  fontSize: 13.5,
+                ),
               ),
             ],
           ),

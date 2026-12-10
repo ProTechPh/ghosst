@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../premium.dart';
 import '../services/worker_backend.dart';
+import '../skeleton.dart';
 import '../theme.dart';
 import '../x_icons.dart';
 import 'leaderboard_screen.dart';
@@ -450,10 +451,7 @@ class _ShopHubScreenState extends State<ShopHubScreen> {
 
                     // Products Grid
                     if (_loading)
-                      const Padding(
-                        padding: EdgeInsets.symmetric(vertical: AppSpace.xl),
-                        child: Center(child: CircularProgressIndicator()),
-                      )
+                      const ShopGridSkeleton()
                     else if (_productsFailed)
                       const Padding(
                         padding: EdgeInsets.symmetric(vertical: AppSpace.xl),

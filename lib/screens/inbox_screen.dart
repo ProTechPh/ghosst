@@ -25,6 +25,7 @@ class InboxScreen extends StatefulWidget {
     this.loadReelNotifications,
     this.markReelNotificationsRead,
     this.onOpenReelNotification,
+    this.onOpenProfile,
   });
 
   /// Latest app announcements, shown as the Inbox notification card.
@@ -39,6 +40,7 @@ class InboxScreen extends StatefulWidget {
   final Future<int> Function({String? id})? markReelNotificationsRead;
   final void Function(String reelId, {required bool openComments})?
   onOpenReelNotification;
+  final ValueChanged<String>? onOpenProfile;
 
   final DirectChatClient? client;
   final Future<List<ChatUserSummary>> Function(List<String> ids)? loadUsers;
@@ -443,33 +445,40 @@ class _InboxScreenState extends State<InboxScreen> {
   int _worldOnlineCount = 0;
 
   Widget _onlinePill() {
-    if (_page != 'world' || _worldOnlineCount <= 0) {
-      return const SizedBox.shrink();
-    }
-    return Padding(
-      padding: const EdgeInsets.only(right: AppSpace.lg),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 7,
-            height: 7,
-            decoration: const BoxDecoration(
-              color: AppColors.green,
-              shape: BoxShape.circle,
-            ),
+    if (_page == 'activity') return const SizedBox.shrink();
+    return ValueListenableBuilder<int>(
+      valueListenable: Backend.onlineCount,
+      builder: (_, apiOnline, _) {
+        final count = apiOnline > _worldOnlineCount
+            ? apiOnline
+            : _worldOnlineCount;
+        if (count <= 0) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsets.only(right: AppSpace.lg),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 7,
+                height: 7,
+                decoration: const BoxDecoration(
+                  color: AppColors.green,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                '$count online',
+                style: const TextStyle(
+                  color: AppColors.green,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
           ),
-          const SizedBox(width: 6),
-          Text(
-            '$_worldOnlineCount online',
-            style: const TextStyle(
-              color: AppColors.green,
-              fontSize: 12.5,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 
@@ -511,6 +520,7 @@ class _InboxScreenState extends State<InboxScreen> {
               ? ChatScreen(
                   embedded: true,
                   active: true,
+                  onOpenProfile: widget.onOpenProfile,
                   onOnlineCountChanged: (count) {
                     if (mounted && count != _worldOnlineCount) {
                       setState(() => _worldOnlineCount = count);
@@ -1182,22 +1192,41 @@ class _InboxScreenState extends State<InboxScreen> {
 
   Widget _avatar(ChatUserSummary user) {
     final photo = user.avatarUrl;
-    return Container(
-      width: 48,
-      height: 48,
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: AppColors.surfaceHigh,
-        shape: BoxShape.circle,
-        border: Border.all(color: AppColors.border),
-      ),
-      child: photo == null
-          ? Center(child: Text(user.initial, style: AppText.subtitle))
-          : CachedNetworkImage(
-              imageUrl: photo,
-              fit: BoxFit.cover,
-              errorWidget: (_, _, _) => Center(child: Text(user.initial)),
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Container(
+          width: 48,
+          height: 48,
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            color: AppColors.surfaceHigh,
+            shape: BoxShape.circle,
+            border: Border.all(color: AppColors.border),
+          ),
+          child: photo == null
+              ? Center(child: Text(user.initial, style: AppText.subtitle))
+              : CachedNetworkImage(
+                  imageUrl: photo,
+                  fit: BoxFit.cover,
+                  errorWidget: (_, _, _) => Center(child: Text(user.initial)),
+                ),
+        ),
+        if (user.isOnline)
+          Positioned(
+            right: 0,
+            bottom: 0,
+            child: Container(
+              width: 13,
+              height: 13,
+              decoration: BoxDecoration(
+                color: AppColors.green,
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.black, width: 2),
+              ),
             ),
+          ),
+      ],
     );
   }
 

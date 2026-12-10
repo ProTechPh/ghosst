@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../premium.dart';
+import '../premium.dart' show monoStyle;
 import '../theme.dart';
 
 /// Hard launch gate: an install older than the API's `minVersionCode` cannot
@@ -51,78 +51,167 @@ class UpdateScreen extends StatelessWidget {
     return PopScope(
       canPop: false,
       child: Scaffold(
-        backgroundColor: AppColors.bg,
-        body: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(AppSpace.xl),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 92,
-                  height: 92,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: kNeonGradient,
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.primary.withValues(alpha: 0.35),
-                        blurRadius: 40,
-                        spreadRadius: -8,
-                      ),
-                    ],
-                  ),
-                  child: const Icon(
-                    Icons.system_update_rounded,
-                    size: 42,
-                    color: Color(0xFF04212A),
-                  ),
-                ),
-                const SizedBox(height: AppSpace.lg),
-                const Eyebrow(text: 'UPDATE REQUIRED'),
-                const SizedBox(height: AppSpace.sm),
-                Text(
-                  'A newer Ghosst is out',
-                  style: AppText.headline,
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: AppSpace.sm),
-                Text(
-                  'This version can no longer connect. Update to keep earning '
-                  'and claiming — it only takes a few seconds.',
-                  textAlign: TextAlign.center,
-                  style: AppText.body.copyWith(color: AppColors.textDim),
-                ),
-                const SizedBox(height: AppSpace.lg),
-                Text(
-                  'Installed $installedVersion · Required $requiredVersion',
-                  textAlign: TextAlign.center,
-                  style: monoStyle(fontSize: 12, color: AppColors.textDim),
-                ),
-                const SizedBox(height: AppSpace.xl),
-                NeonButton(
-                  expand: true,
-                  onPressed: _update,
-                  child: const Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    mainAxisSize: MainAxisSize.min,
+        backgroundColor: Colors.black,
+        body: Container(
+          decoration: const BoxDecoration(
+            gradient: RadialGradient(
+              center: Alignment(0, -1.0),
+              radius: 1.1,
+              colors: [Color(0x221D9BF0), Colors.black],
+              stops: [0.0, 0.55],
+            ),
+          ),
+          child: SafeArea(
+            child: Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 440),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Icon(
-                        Icons.download_rounded,
-                        size: 19,
-                        color: Color(0xFF04212A),
+                      Center(
+                        child: Container(
+                          width: 58,
+                          height: 58,
+                          decoration: BoxDecoration(
+                            color: AppColors.primary.withValues(alpha: 0.14),
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: AppColors.primary.withValues(alpha: 0.35),
+                            ),
+                          ),
+                          child: const Icon(
+                            Icons.system_update_rounded,
+                            color: AppColors.primary,
+                            size: 28,
+                          ),
+                        ),
                       ),
-                      SizedBox(width: AppSpace.sm),
-                      Text('Update now'),
+                      const SizedBox(height: 14),
+                      Center(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 3.5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.primary.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(AppRadius.pill),
+                          ),
+                          child: const Text(
+                            'UPDATE REQUIRED',
+                            style: TextStyle(
+                              color: AppColors.primary,
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 0.8,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      const Text(
+                        'A newer Ghosst is out',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: AppColors.text,
+                          fontSize: 25,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: -0.5,
+                          height: 1.15,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      const Text(
+                        'This version can no longer connect. Update to keep '
+                        'earning and claiming — it only takes a few seconds.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: AppColors.textDim,
+                          fontSize: 13.5,
+                          height: 1.48,
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: AppColors.surface,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: AppColors.border),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'VERSION',
+                              style: TextStyle(
+                                color: AppColors.textDim,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 0.6,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              'Installed $installedVersion · Required $requiredVersion',
+                              style: monoStyle(
+                                fontSize: 13,
+                                color: AppColors.text,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      SizedBox(
+                        height: 48,
+                        child: FilledButton.icon(
+                          onPressed: _update,
+                          style: FilledButton.styleFrom(
+                            backgroundColor: AppColors.primary,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(horizontal: 20),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(AppRadius.pill),
+                            ),
+                          ),
+                          icon: const Icon(Icons.download_rounded, size: 18),
+                          label: const Text(
+                            'Update now',
+                            style: TextStyle(
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      SizedBox(
+                        height: 44,
+                        child: TextButton(
+                          onPressed: () => onRetry(),
+                          style: TextButton.styleFrom(
+                            foregroundColor: AppColors.textDim,
+                            padding: const EdgeInsets.symmetric(horizontal: 20),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(AppRadius.pill),
+                            ),
+                          ),
+                          child: const Text(
+                            "I've updated — retry",
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ),
                     ],
                   ),
                 ),
-                const SizedBox(height: AppSpace.sm),
-                TextButton(
-                  onPressed: () => onRetry(),
-                  child: const Text("I've updated — retry"),
-                ),
-              ],
+              ),
             ),
           ),
         ),

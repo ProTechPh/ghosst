@@ -312,6 +312,27 @@ class ApiClient {
 
     Future<Socket> connect() async {
       Object? lastError;
+      // If DoH already rescued this host on a broken Wi-Fi DNS, use the cached
+      // DoH IPs immediately instead of stalling on system DNS every request.
+      if (allowDoh &&
+          resolve == null &&
+          resolveDoh == null &&
+          url.scheme == 'https' &&
+          proxyHost == null &&
+          InternetAddress.tryParse(host) == null) {
+        final cachedDoh = DohResolver.cached(host);
+        if (cachedDoh != null && cachedDoh.isNotEmpty) {
+          try {
+            return await connectAddresses(
+              orderedApiAddresses(cachedDoh),
+              budget: systemConnectBudget,
+            );
+          } catch (_) {
+            DohResolver.clearCache();
+          }
+        }
+      }
+
       List<InternetAddress> systemAddresses = const [];
       try {
         systemAddresses = orderedApiAddresses(

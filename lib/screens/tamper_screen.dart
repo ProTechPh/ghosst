@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../premium.dart';
+import '../premium.dart' show IslandButton, monoStyle;
 import '../services/apk_download.dart';
 import '../services/mediafire.dart';
 import '../services/security.dart';
@@ -71,166 +71,244 @@ class TamperDetectedScreen extends StatelessWidget {
     final reasons = _reasons;
 
     return Scaffold(
-      backgroundColor: AppColors.bg,
-      body: Stack(
-        children: [
-          const MeshBackground(),
-          SafeArea(
-            child: Center(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(22, 24, 22, 32),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 460),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const SectionLabel('App integrity'),
-                      const Text(
-                        'Official app required',
-                        style: TextStyle(
-                          fontSize: 26,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: -0.5,
-                          height: 1.15,
+      backgroundColor: Colors.black,
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: RadialGradient(
+            center: Alignment(0, -1.0),
+            radius: 1.1,
+            colors: [Color(0x24F43F5E), Colors.black],
+            stops: [0.0, 0.55],
+          ),
+        ),
+        child: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 440),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 58,
+                        height: 58,
+                        decoration: BoxDecoration(
+                          color: AppColors.red.withValues(alpha: 0.14),
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: AppColors.red.withValues(alpha: 0.35),
+                          ),
+                        ),
+                        child: const Icon(
+                          Icons.gpp_bad_outlined,
+                          color: AppColors.red,
+                          size: 28,
                         ),
                       ),
-                      const SizedBox(height: 8),
-                      const Text(
-                        'This copy of Ghosst was modified before it was '
-                        'installed. Modified builds aren’t supported — '
-                        'install the official app to keep using your '
-                        'account, keys and coins.',
-                        style: TextStyle(
-                          color: AppColors.textDim,
-                          fontSize: 14,
-                          height: 1.45,
+                    ),
+                    const SizedBox(height: 14),
+                    Center(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 3.5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.red.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(AppRadius.pill),
+                        ),
+                        child: const Text(
+                          'APP INTEGRITY',
+                          style: TextStyle(
+                            color: AppColors.red,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.8,
+                          ),
                         ),
                       ),
-                      const SizedBox(height: 20),
+                    ),
+                    const SizedBox(height: 10),
+                    const Text(
+                      'Official app required',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: AppColors.text,
+                        fontSize: 25,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: -0.5,
+                        height: 1.15,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'This copy of Ghosst was modified before it was '
+                      'installed. Modified builds aren’t supported — '
+                      'install the official app to keep using your '
+                      'account, keys and coins.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: AppColors.textDim,
+                        fontSize: 13.5,
+                        height: 1.48,
+                      ),
+                    ),
+                    const SizedBox(height: 20),
 
-                      // ---- what tripped the check ----
-                      DoubleBezel(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const SectionLabel('Why you see this'),
-                            const SizedBox(height: 10),
-                            for (var i = 0; i < reasons.length; i++) ...[
-                              if (i > 0) const SizedBox(height: 8),
-                              Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const Icon(
-                                    Icons.gpp_maybe_outlined,
-                                    size: 15,
-                                    color: AppColors.gold,
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: Text(
-                                      reasons[i],
-                                      style: const TextStyle(
-                                        color: AppColors.text,
-                                        fontSize: 13.5,
-                                        height: 1.45,
-                                      ),
+                    // ---- what tripped the check ----
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: AppColors.surface,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: AppColors.border),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'WHY YOU SEE THIS',
+                            style: TextStyle(
+                              color: AppColors.textDim,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 0.6,
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          for (var i = 0; i < reasons.length; i++) ...[
+                            if (i > 0) const SizedBox(height: 8),
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Icon(
+                                  Icons.gpp_maybe_outlined,
+                                  size: 16,
+                                  color: AppColors.red,
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    reasons[i],
+                                    style: const TextStyle(
+                                      color: AppColors.text,
+                                      fontSize: 13.5,
+                                      height: 1.45,
                                     ),
                                   ),
-                                ],
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-
-                      // ---- how to get back in ----
-                      DoubleBezel(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const SectionLabel('Get back in'),
-                            const SizedBox(height: 10),
-                            _Step(
-                              n: 1,
-                              text: url == null
-                                  ? 'Download the official app — the '
-                                        'official link isn’t available right '
-                                        'now.'
-                                  : 'Download the official app — the app '
-                                        'saves it straight to your Downloads '
-                                        'folder.',
-                            ),
-                            const SizedBox(height: 8),
-                            const _Step(
-                              n: 2,
-                              text:
-                                  'Remove this copy — Android won’t '
-                                  'install the official APK over a modified '
-                                  'one.',
-                            ),
-                            const SizedBox(height: 8),
-                            const _Step(
-                              n: 3,
-                              text:
-                                  'Open Ghosst.apk to install it, then '
-                                  'sign back in — your keys and coins live '
-                                  'in the cloud.',
+                                ),
+                              ],
                             ),
                           ],
-                        ),
+                        ],
                       ),
+                    ),
+                    const SizedBox(height: 12),
 
-                      const SizedBox(height: 18),
-                      if (url == null) ...[
-                        const IslandButton(
-                          expand: true,
-                          label: 'Download official app',
-                          icon: Icons.download_rounded,
-                          onPressed: null,
-                        ),
-                        const SizedBox(height: 10),
-                        const Text(
-                          'The official link isn’t available right now — '
-                          'try again a little later.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: AppColors.textDim,
-                            fontSize: 12.5,
-                            height: 1.4,
+                    // ---- how to get back in ----
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: AppColors.surface,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: AppColors.border),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'GET BACK IN',
+                            style: TextStyle(
+                              color: AppColors.textDim,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 0.6,
+                            ),
                           ),
-                        ),
-                      ] else
-                        _DownloadOfficialApk(url: url),
-                      const SizedBox(height: 14),
-                      IslandButton(
+                          const SizedBox(height: 10),
+                          _Step(
+                            n: 1,
+                            text: url == null
+                                ? 'Download the official app — the '
+                                      'official link isn’t available right '
+                                      'now.'
+                                : 'Download the official app — the app '
+                                      'saves it straight to your Downloads '
+                                      'folder.',
+                          ),
+                          const SizedBox(height: 8),
+                          const _Step(
+                            n: 2,
+                            text:
+                                'Remove this copy — Android won’t '
+                                'install the official APK over a modified '
+                                'one.',
+                          ),
+                          const SizedBox(height: 8),
+                          const _Step(
+                            n: 3,
+                            text:
+                                'Open Ghosst.apk to install it, then '
+                                'sign back in — your keys and coins live '
+                                'in the cloud.',
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    const SizedBox(height: 18),
+                    if (url == null) ...[
+                      const IslandButton(
                         expand: true,
-                        outline: true,
-                        label: 'Remove this copy',
-                        icon: Icons.delete_outline,
-                        onPressed: () => _removeCopy(context),
+                        glow: false,
+                        label: 'Download official app',
+                        icon: Icons.download_rounded,
+                        onPressed: null,
                       ),
-                      const SizedBox(height: 14),
-                      const Center(
-                        child: Text(
-                          'YOUR ACCOUNT, KEYS AND COINS STAY · '
-                          'THE OFFICIAL APP IS THE ONLY WAY IN',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 9.5,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 1.6,
-                            color: AppColors.textDim,
-                          ),
+                      const SizedBox(height: 10),
+                      const Text(
+                        'The official link isn’t available right now — '
+                        'try again a little later.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: AppColors.textDim,
+                          fontSize: 12.5,
+                          height: 1.4,
                         ),
                       ),
-                    ],
-                  ),
+                    ] else
+                      _DownloadOfficialApk(url: url),
+                    const SizedBox(height: 12),
+                    IslandButton(
+                      expand: true,
+                      outline: true,
+                      glow: false,
+                      label: 'Remove this copy',
+                      icon: Icons.delete_outline,
+                      onPressed: () => _removeCopy(context),
+                    ),
+                    const SizedBox(height: 14),
+                    const Center(
+                      child: Text(
+                        'YOUR ACCOUNT, KEYS AND COINS STAY · '
+                        'THE OFFICIAL APP IS THE ONLY WAY IN',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 1.2,
+                          color: AppColors.textDim,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
           ),
-        ],
+        ),
       ),
     );
   }
@@ -495,11 +573,11 @@ class _DownloadOfficialApkState extends State<_DownloadOfficialApk> {
 
         if (_phase == _DownloadPhase.saved)
           Container(
-            padding: const EdgeInsets.fromLTRB(18, 15, 18, 15),
+            padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: AppColors.surfaceHigh,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppColors.border),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -507,7 +585,7 @@ class _DownloadOfficialApkState extends State<_DownloadOfficialApk> {
                 const Icon(
                   Icons.check_circle_rounded,
                   size: 20,
-                  color: AppColors.primary,
+                  color: AppColors.green,
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -541,6 +619,7 @@ class _DownloadOfficialApkState extends State<_DownloadOfficialApk> {
         else
           IslandButton(
             expand: true,
+            glow: false,
             busy: working,
             label: switch (_phase) {
               _DownloadPhase.working => 'Downloading…',

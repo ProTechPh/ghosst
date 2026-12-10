@@ -11,6 +11,7 @@ import '../services/ad_service.dart';
 import '../services/social_local_store.dart';
 import '../services/worker_backend.dart';
 import '../services/youtube.dart';
+import '../skeleton.dart';
 import '../theme.dart';
 import '../x_icons.dart';
 import 'direct_chat_screen.dart' show ReportContent;
@@ -803,7 +804,7 @@ class _ReelsScreenState extends State<ReelsScreen> {
       return _extraContent();
     }
     if (_loading) {
-      return const Center(child: CircularProgressIndicator());
+      return const FeedSkeleton(topPadding: 116);
     }
     if (_unconfigured) {
       return const Center(

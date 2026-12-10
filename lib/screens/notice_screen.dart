@@ -118,152 +118,224 @@ class _NoticeScreenState extends State<NoticeScreen> {
 
     return PopScope(
       canPop: false,
-      // Material ancestor: without it Text merges into the engine's debug
-      // fallback style (yellow underline).
       child: Material(
-        type: MaterialType.transparency,
-        child: Stack(
-          children: [
-            const MeshBackground(),
-            SafeArea(
-              child: Column(
-                children: [
-                  // Pinned with the logo: the switch must stay reachable no
-                  // matter how far the copy is scrolled.
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      AppSpace.xl,
-                      AppSpace.md,
-                      AppSpace.xl,
-                      0,
-                    ),
-                    child: Row(
+        color: Colors.black,
+        child: Container(
+          decoration: const BoxDecoration(
+            gradient: RadialGradient(
+              center: Alignment(0, -1.0),
+              radius: 1.15,
+              colors: [Color(0x241D9BF0), Colors.black],
+              stops: [0.0, 0.55],
+            ),
+          ),
+          child: SafeArea(
+            child: Column(
+              children: [
+                // Header
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 14, 20, 12),
+                  child: Row(
+                    children: [
+                      const LogoBadge(size: 32),
+                      const SizedBox(width: 10),
+                      const Text(
+                        'GHOSST',
+                        style: TextStyle(
+                          color: AppColors.text,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 1.8,
+                        ),
+                      ),
+                      const Spacer(),
+                      _LangToggle(
+                        lang: _lang,
+                        onChanged: (l) => setState(() => _lang = l),
+                      ),
+                    ],
+                  ),
+                ),
+                const Divider(height: 1, thickness: 1, color: AppColors.border),
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const LogoBadge(size: 32),
-                        const Spacer(),
-                        _LangToggle(
-                          lang: _lang,
-                          onChanged: (l) => setState(() => _lang = l),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.primary.withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(
+                                AppRadius.pill,
+                              ),
+                            ),
+                            child: Text(
+                              _lang == _Lang.tl
+                                  ? 'MAHALAGANG PAALALA'
+                                  : 'IMPORTANT NOTICE',
+                              style: const TextStyle(
+                                color: AppColors.primary,
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 0.7,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          copy.title,
+                          style: const TextStyle(
+                            color: AppColors.text,
+                            fontSize: 28,
+                            fontWeight: FontWeight.w900,
+                            height: 1.15,
+                            letterSpacing: -0.6,
+                          ),
+                        ),
+                        const SizedBox(height: 18),
+                        Container(
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: AppColors.surface,
+                            borderRadius: BorderRadius.circular(18),
+                            border: Border.all(color: AppColors.border),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              for (var i = 0; i < copy.paragraphs.length; i++) ...[
+                                Text(copy.paragraphs[i], style: body),
+                                if (i < copy.paragraphs.length - 1)
+                                  const SizedBox(height: 12),
+                              ],
+                              const Padding(
+                                padding: EdgeInsets.symmetric(vertical: 14),
+                                child: Divider(
+                                  height: 1,
+                                  color: AppColors.border,
+                                ),
+                              ),
+                              Text(copy.contactLead, style: body),
+                              const SizedBox(height: 12),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 9,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.black,
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(color: AppColors.border),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(
+                                      Icons.send_rounded,
+                                      size: 16,
+                                      color: AppColors.primary,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      copy.contact,
+                                      style: const TextStyle(
+                                        color: AppColors.primary,
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 14),
+                              Text(
+                                copy.thanks,
+                                style: const TextStyle(
+                                  color: AppColors.text,
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w700,
+                                  height: 1.45,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ],
                     ),
                   ),
-                  Expanded(
-                    child: SingleChildScrollView(
-                      padding: const EdgeInsets.fromLTRB(
-                        AppSpace.xl,
-                        AppSpace.lg,
-                        AppSpace.xl,
-                        AppSpace.lg,
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          GradientText(
-                            copy.title,
-                            style: AppText.display.copyWith(
-                              fontSize: 30,
-                              letterSpacing: -0.8,
-                            ),
-                          ),
-                          const SizedBox(height: AppSpace.lg),
-                          for (final p in copy.paragraphs) ...[
-                            Text(p, style: body),
-                            const SizedBox(height: AppSpace.md),
-                          ],
-                          const SizedBox(height: AppSpace.xs),
-                          Text(copy.contactLead, style: body),
-                          const SizedBox(height: AppSpace.md),
-                          // Handle stands alone so it is easy to copy by eye.
-                          Align(
-                            alignment: Alignment.centerLeft,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: AppSpace.md,
-                                vertical: AppSpace.sm + 2,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppColors.surfaceHigh.withValues(
-                                  alpha: 0.6,
-                                ),
-                                borderRadius: BorderRadius.circular(
-                                  AppRadius.input,
-                                ),
-                                border: Border.all(color: AppColors.border),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Icon(
-                                    Icons.send_rounded,
-                                    size: AppIcon.sm,
-                                    color: AppColors.primary,
-                                  ),
-                                  const SizedBox(width: AppSpace.sm),
-                                  Text(
-                                    copy.contact,
-                                    style: AppText.figure.copyWith(
-                                      fontSize: 14,
-                                      color: AppColors.cyan,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: AppSpace.lg),
-                          Text(
-                            copy.thanks,
-                            style: AppText.body.copyWith(
-                              fontWeight: FontWeight.w600,
-                              height: 1.5,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                ),
+                // Bottom Sticky Dock
+                Container(
+                  padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
+                  decoration: const BoxDecoration(
+                    color: Colors.black,
+                    border: Border(top: BorderSide(color: AppColors.border)),
                   ),
-                  // Pinned: the copy is long enough to scroll, and the
-                  // countdown must stay visible while it counts down.
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      AppSpace.xl,
-                      AppSpace.sm,
-                      AppSpace.xl,
-                      AppSpace.xl,
-                    ),
-                    child: _left > 0
-                        ? Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              ClipRRect(
+                  child: _left > 0
+                      ? Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(
+                                AppRadius.pill,
+                              ),
+                              child: LinearProgressIndicator(
+                                value: _left / _readSeconds,
+                                minHeight: 4,
+                                backgroundColor: AppColors.surfaceHigh,
+                                color: AppColors.primary,
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            Text(
+                              'Close unlocks in ${_left}s',
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                color: AppColors.textDim,
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        )
+                      : SizedBox(
+                          width: double.infinity,
+                          height: 46,
+                          child: FilledButton(
+                            onPressed: widget.onSkip,
+                            style: FilledButton.styleFrom(
+                              backgroundColor: AppColors.primary,
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                              ),
+                              shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(
                                   AppRadius.pill,
                                 ),
-                                child: LinearProgressIndicator(
-                                  value: _left / _readSeconds,
-                                  minHeight: 3,
-                                  backgroundColor: AppColors.border,
-                                  color: AppColors.primary,
-                                ),
                               ),
-                              const SizedBox(height: AppSpace.md),
-                              Text(
-                                'Close unlocks in ${_left}s',
-                                style: AppText.caption,
+                            ),
+                            child: const Text(
+                              'Skip for 24 hours',
+                              style: TextStyle(
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.w800,
                               ),
-                            ],
-                          )
-                        : IslandButton(
-                            label: 'Skip for 24 hours',
-                            icon: Icons.arrow_forward_rounded,
-                            onPressed: widget.onSkip,
+                            ),
                           ),
-                  ),
-                ],
-              ),
+                        ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );

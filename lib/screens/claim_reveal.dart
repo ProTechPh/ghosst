@@ -6,7 +6,8 @@ import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../arcade.dart';
-import '../premium.dart';
+import '../premium.dart'
+    show AnimatedCounter, kMotionBase, kOvershootCurve, kPremiumCurve, monoStyle;
 import '../services/worker_backend.dart';
 import '../theme.dart';
 
@@ -194,6 +195,25 @@ class _ClaimFlowState extends State<_ClaimFlow> {
   /// App-store unlock vs license-key reveal.
   bool get _isApp => widget.kind == 'app';
 
+  Widget _badge({required String text, required Color color}) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3.5),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+      ),
+      child: Text(
+        text.toUpperCase(),
+        style: TextStyle(
+          color: color,
+          fontSize: 10.5,
+          fontWeight: FontWeight.w800,
+          letterSpacing: 0.8,
+        ),
+      ),
+    );
+  }
+
   Widget _island({
     required IconData icon,
     required Color color,
@@ -206,33 +226,22 @@ class _ClaimFlowState extends State<_ClaimFlow> {
       builder: (context, scale, child) =>
           Transform.scale(scale: scale, child: child),
       child: Container(
-        width: 76,
-        height: 76,
+        width: 64,
+        height: 64,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          gradient: RadialGradient(
-            colors: [
-              color.withValues(alpha: 0.95),
-              color.withValues(alpha: 0.75),
-            ],
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: color.withValues(alpha: 0.40),
-              blurRadius: 44,
-              spreadRadius: -6,
-            ),
-          ],
+          color: color.withValues(alpha: 0.14),
+          border: Border.all(color: color.withValues(alpha: 0.35)),
         ),
         child: spin
-            ? const Padding(
-                padding: EdgeInsets.all(24),
+            ? Padding(
+                padding: const EdgeInsets.all(20),
                 child: CircularProgressIndicator(
-                  strokeWidth: 2.6,
-                  color: Colors.white,
+                  strokeWidth: 2.4,
+                  color: color,
                 ),
               )
-            : Icon(icon, color: Colors.white, size: 34),
+            : Icon(icon, color: color, size: 30),
       ),
     );
   }
@@ -301,49 +310,46 @@ class _ClaimFlowState extends State<_ClaimFlow> {
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
-          width: 76,
-          height: 76,
+          width: 64,
+          height: 64,
           alignment: Alignment.center,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: AppColors.surface,
-            border: Border.all(
-              color: AppColors.primary.withValues(alpha: 0.35),
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.primary.withValues(alpha: 0.28),
-                blurRadius: 44,
-                spreadRadius: -6,
-              ),
-            ],
+            border: Border.all(color: AppColors.border),
           ),
-          child: const ChipStack(count: 3, size: 20),
+          child: const ChipStack(count: 3, size: 18),
         ),
-        const SizedBox(height: 30),
-        Eyebrow(
+        const SizedBox(height: 20),
+        _badge(
           text: _isApp ? 'Secure unlock' : 'Secure claim',
-          color: AppColors.cyan,
+          color: AppColors.primary,
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: 12),
         Text(
           widget.product.name,
           textAlign: TextAlign.center,
           style: const TextStyle(
             fontSize: 22,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w800,
             color: AppColors.text,
             height: 1.2,
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 6),
         Text(
           _isApp ? 'Securing your download…' : 'Securing your key…',
           style: const TextStyle(color: AppColors.textDim, fontSize: 14),
         ),
-        const SizedBox(height: 34),
-        DoubleBezel(
-          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 24),
+        const SizedBox(height: 24),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.fromLTRB(18, 20, 18, 6),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppColors.border),
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -375,14 +381,23 @@ class _ClaimFlowState extends State<_ClaimFlow> {
     final after = (widget.balanceBefore - widget._spent).clamp(0, 1 << 30);
     final column = Column(
       mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _island(icon: Icons.check_rounded, color: AppColors.green, spin: false),
-        const SizedBox(height: 30),
-        Eyebrow(
-          text: _isApp ? 'Download unlocked' : 'Key unlocked',
-          color: AppColors.green,
+        Center(
+          child: _island(
+            icon: Icons.check_rounded,
+            color: AppColors.green,
+            spin: false,
+          ),
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: 20),
+        Center(
+          child: _badge(
+            text: _isApp ? 'Download unlocked' : 'Key unlocked',
+            color: AppColors.green,
+          ),
+        ),
+        const SizedBox(height: 12),
         Text(
           widget.product.name,
           textAlign: TextAlign.center,
@@ -391,13 +406,19 @@ class _ClaimFlowState extends State<_ClaimFlow> {
         const SizedBox(height: 6),
         Text(
           _isApp ? 'Your download is ready' : 'Your license key is ready',
+          textAlign: TextAlign.center,
           style: AppText.caption.copyWith(fontSize: 14),
         ),
-        const SizedBox(height: 28),
+        const SizedBox(height: 22),
 
         // ---- balance delta ---------------------------------------------
-        DoubleBezel(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppColors.border),
+          ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
@@ -413,7 +434,7 @@ class _ClaimFlowState extends State<_ClaimFlow> {
                     AnimatedCounter(
                       value: after,
                       style: monoStyle(
-                        fontSize: 30,
+                        fontSize: 28,
                         fontWeight: FontWeight.w700,
                         letterSpacing: -1,
                         color: AppColors.gold,
@@ -448,151 +469,134 @@ class _ClaimFlowState extends State<_ClaimFlow> {
         // purchases — buyers go through "Download now" instead of copying
         // the file-host link themselves.
         if (!_isApp) ...[
-          const SizedBox(height: AppSpace.lg),
+          const SizedBox(height: 14),
 
-          // ---- key card: hero surface with a gold hairline edge -----------
+          // ---- key card: X Lights Out surface with recessed #000000 box --
           Container(
-            padding: const EdgeInsets.all(1),
+            padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              gradient: kGoldGradient,
-              borderRadius: BorderRadius.circular(AppRadius.hero),
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppColors.border),
             ),
-            child: Container(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpace.xl,
-                AppSpace.lg + 2,
-                AppSpace.lg,
-                AppSpace.md,
-              ),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [Color(0xFF0C1C22), Color(0xFF071317)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.key_rounded,
+                      size: 14,
+                      color: AppColors.gold,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      'YOUR KEY',
+                      style: AppText.label.copyWith(color: AppColors.textDim),
+                    ),
+                  ],
                 ),
-                borderRadius: BorderRadius.circular(AppRadius.hero - 1),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.key_rounded,
-                        size: 14,
-                        color: AppColors.gold,
-                      ),
-                      const SizedBox(width: AppSpace.xs + 2),
-                      Text(
-                        'YOUR KEY',
-                        style: AppText.label.copyWith(color: AppColors.textDim),
-                      ),
-                    ],
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 14,
                   ),
-                  const SizedBox(height: AppSpace.lg),
-                  SelectableText(
+                  decoration: BoxDecoration(
+                    color: Colors.black,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppColors.border),
+                  ),
+                  child: SelectableText(
                     _key,
                     style: monoStyle(
-                      fontSize: 16,
+                      fontSize: 15,
                       fontWeight: FontWeight.w700,
-                      letterSpacing: 2.4,
+                      letterSpacing: 1.8,
                       color: AppColors.text,
-                      height: 1.55,
+                      height: 1.5,
                     ),
                   ),
-                  const SizedBox(height: AppSpace.lg),
-                  Container(
-                    height: 1,
-                    color: Colors.white.withValues(alpha: 0.07),
-                  ),
-                  const SizedBox(height: AppSpace.sm),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      AnimatedOpacity(
-                        opacity: _copied ? 1 : 0,
-                        duration: kMotionFast,
-                        curve: kPremiumCurve,
-                        child: const Text(
-                          'COPIED',
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 2,
-                            color: AppColors.green,
-                          ),
-                        ),
+                ),
+                const SizedBox(height: 12),
+                SizedBox(
+                  height: 40,
+                  child: FilledButton.icon(
+                    onPressed: _copy,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: _copied
+                          ? AppColors.green
+                          : AppColors.primary,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(AppRadius.pill),
                       ),
-                      PressableScale(
-                        onTap: _copy,
-                        child: AnimatedContainer(
-                          duration: kMotionFast,
-                          curve: kPremiumCurve,
-                          width: 38,
-                          height: 38,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: _copied
-                                ? AppColors.green.withValues(alpha: 0.16)
-                                : Colors.white.withValues(alpha: 0.07),
-                            border: Border.all(
-                              color: _copied
-                                  ? AppColors.green.withValues(alpha: 0.55)
-                                  : Colors.white.withValues(alpha: 0.14),
-                            ),
-                          ),
-                          child: AnimatedSwitcher(
-                            duration: kMotionFast,
-                            transitionBuilder: (child, anim) => ScaleTransition(
-                              scale: anim,
-                              child: FadeTransition(
-                                opacity: anim,
-                                child: child,
-                              ),
-                            ),
-                            child: _copied
-                                ? const Icon(
-                                    Icons.check_rounded,
-                                    key: ValueKey('check'),
-                                    size: 17,
-                                    color: AppColors.green,
-                                  )
-                                : const Icon(
-                                    Icons.copy_outlined,
-                                    key: ValueKey('copy'),
-                                    size: 16,
-                                    color: AppColors.text,
-                                  ),
-                          ),
-                        ),
+                    ),
+                    icon: Icon(
+                      _copied ? Icons.check_rounded : Icons.copy_outlined,
+                      size: 16,
+                    ),
+                    label: Text(
+                      _copied ? 'Copied' : 'Copy Key',
+                      style: const TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w800,
                       ),
-                    ],
+                    ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ],
-        const SizedBox(height: 26),
-        IslandButton(
-          label: _isApp ? 'Download now' : 'Done',
-          icon: _isApp ? Icons.download_rounded : CupertinoIcons.checkmark,
-          gradient: const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xFF34D399), Color(0xFF10B981)],
+        const SizedBox(height: 22),
+        SizedBox(
+          height: 48,
+          child: FilledButton.icon(
+            onPressed: () => Navigator.of(context).pop(true),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.green,
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppRadius.pill),
+              ),
+            ),
+            icon: Icon(
+              _isApp ? Icons.download_rounded : CupertinoIcons.checkmark,
+              size: 18,
+            ),
+            label: Text(
+              _isApp ? 'Download now' : 'Done',
+              style: const TextStyle(
+                fontSize: 14.5,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
           ),
-          onPressed: () => Navigator.of(context).pop(true),
         ),
         // Tutorial for app/file products — only when the admin set a link.
         if (_isApp && widget.product.youtubeUrl.trim().isNotEmpty) ...[
-          const SizedBox(height: 14),
-          IslandButton(
-            label: 'Watch tutorial',
-            icon: Icons.play_circle_outline_rounded,
-            outline: true,
-            glow: false,
-            onPressed: _openTutorial,
+          const SizedBox(height: 10),
+          SizedBox(
+            height: 46,
+            child: OutlinedButton.icon(
+              onPressed: _openTutorial,
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.text,
+                side: const BorderSide(color: AppColors.border),
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
+                ),
+              ),
+              icon: const Icon(Icons.play_circle_outline_rounded, size: 18),
+              label: const Text(
+                'Watch tutorial',
+                style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
+              ),
+            ),
           ),
         ],
       ],
@@ -618,25 +622,36 @@ class _ClaimFlowState extends State<_ClaimFlow> {
   Widget _failureView() {
     return Column(
       mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _island(icon: Icons.close_rounded, color: AppColors.red, spin: false),
-        const SizedBox(height: 30),
-        const Eyebrow(text: 'Claim failed', color: AppColors.red),
-        const SizedBox(height: 18),
+        Center(
+          child: _island(
+            icon: Icons.close_rounded,
+            color: AppColors.red,
+            spin: false,
+          ),
+        ),
+        const SizedBox(height: 20),
+        Center(child: _badge(text: 'Claim failed', color: AppColors.red)),
+        const SizedBox(height: 12),
         Text(
           widget.product.name,
           textAlign: TextAlign.center,
           style: const TextStyle(
             fontSize: 22,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w800,
             color: AppColors.text,
             height: 1.2,
           ),
         ),
-        const SizedBox(height: 22),
-        DoubleBezel(
-          padding: const EdgeInsets.all(18),
-          borderColor: AppColors.red.withValues(alpha: 0.35),
+        const SizedBox(height: 20),
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppColors.red.withValues(alpha: 0.4)),
+          ),
           child: Text(
             _error.isEmpty ? 'Something went wrong.' : _error,
             textAlign: TextAlign.center,
@@ -647,15 +662,44 @@ class _ClaimFlowState extends State<_ClaimFlow> {
             ),
           ),
         ),
-        const SizedBox(height: 26),
-        IslandButton(label: 'Try again', onPressed: _retry),
-        const SizedBox(height: 14),
-        IslandButton(
-          label: 'Close',
-          icon: CupertinoIcons.xmark,
-          outline: true,
-          glow: false,
-          onPressed: () => Navigator.of(context).pop(false),
+        const SizedBox(height: 22),
+        SizedBox(
+          height: 48,
+          child: FilledButton(
+            onPressed: _retry,
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppRadius.pill),
+              ),
+            ),
+            child: const Text(
+              'Try again',
+              style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800),
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        SizedBox(
+          height: 46,
+          child: OutlinedButton.icon(
+            onPressed: () => Navigator.of(context).pop(false),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AppColors.text,
+              side: const BorderSide(color: AppColors.border),
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppRadius.pill),
+              ),
+            ),
+            icon: const Icon(CupertinoIcons.xmark, size: 16),
+            label: const Text(
+              'Close',
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+            ),
+          ),
         ),
       ],
     );
