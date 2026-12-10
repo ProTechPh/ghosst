@@ -3,8 +3,10 @@ import 'dart:ui';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../announcement_banner.dart';
+import '../app_dialogs.dart';
 import '../services/direct_chat_service.dart';
 import '../services/worker_backend.dart';
 import '../theme.dart';
@@ -64,6 +66,7 @@ class _InboxScreenState extends State<InboxScreen> {
   bool _loading = true;
   bool _failed = false;
   List<Announcement> _notifications = const [];
+  List<WebAlert> _webAlerts = const [];
   String _notificationsSeenAt = '';
   String _page = 'messages';
   List<ReelNotification> _activity = const [];
@@ -76,7 +79,17 @@ class _InboxScreenState extends State<InboxScreen> {
     super.initState();
     _subscribe();
     unawaited(_loadNotifications());
+    unawaited(_loadWebAlerts());
     unawaited(_loadActivity());
+  }
+
+  Future<void> _loadWebAlerts() async {
+    try {
+      final list = await Backend.webAlerts();
+      if (mounted) setState(() => _webAlerts = list);
+    } catch (_) {
+      // Optional: never block the inbox.
+    }
   }
 
   Future<void> _loadActivity() async {
@@ -662,6 +675,137 @@ class _InboxScreenState extends State<InboxScreen> {
     ),
   );
 
+  Widget _webAlertsSection() => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      const Padding(
+        padding: EdgeInsets.fromLTRB(AppSpace.lg, 14, AppSpace.lg, 8),
+        child: Text(
+          'Top-Ups & Promos',
+          style: TextStyle(
+            color: AppColors.textDim,
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0.4,
+          ),
+        ),
+      ),
+      for (final a in _webAlerts) _webAlertCard(a),
+    ],
+  );
+
+  Widget _webAlertCard(WebAlert a) {
+    final isPromo = a.kind == 'promo_code';
+    final isApproved = a.kind == 'topup_approved';
+    final accent = isPromo
+        ? AppColors.gold
+        : isApproved
+        ? AppColors.green
+        : AppColors.red;
+    final icon = isPromo
+        ? Icons.confirmation_number_rounded
+        : isApproved
+        ? Icons.check_circle_rounded
+        : Icons.cancel_rounded;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(18),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: isPromo && a.code.isNotEmpty
+                ? () {
+                    Clipboard.setData(ClipboardData(text: a.code));
+                    showAppToast(context, 'Promo code ${a.code} copied!');
+                  }
+                : null,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(18),
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    accent.withValues(alpha: 0.16),
+                    accent.withValues(alpha: 0.04),
+                  ],
+                ),
+                border: Border.all(color: accent.withValues(alpha: 0.32)),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: accent.withValues(alpha: 0.16),
+                      shape: BoxShape.circle,
+                      border: Border.all(color: accent.withValues(alpha: 0.34)),
+                    ),
+                    child: Icon(icon, color: accent, size: 18),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          a.title,
+                          style: const TextStyle(
+                            color: AppColors.text,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          a.body,
+                          style: const TextStyle(
+                            color: AppColors.textDim,
+                            fontSize: 12.5,
+                            height: 1.35,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (isPromo && a.code.isNotEmpty) ...[
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(AppRadius.pill),
+                        color: AppColors.gold.withValues(alpha: 0.18),
+                        border: Border.all(
+                          color: AppColors.gold.withValues(alpha: 0.45),
+                        ),
+                      ),
+                      child: const Text(
+                        'Copy',
+                        style: TextStyle(
+                          color: AppColors.gold,
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _announcementSection() => Column(
     key: const ValueKey('inbox-notifications'),
     crossAxisAlignment: CrossAxisAlignment.start,
@@ -925,6 +1069,7 @@ class _InboxScreenState extends State<InboxScreen> {
   Widget _activityContent() {
     if (_activity.isEmpty &&
         _notifications.isEmpty &&
+        _webAlerts.isEmpty &&
         !_activityLoading &&
         !_activityFailed) {
       return EmptyState(
@@ -978,8 +1123,9 @@ class _InboxScreenState extends State<InboxScreen> {
         ),
         Expanded(
           child: ListView(
-            padding: const EdgeInsets.only(bottom: AppSpace.xxl),
+            padding: const EdgeInsets.only(bottom: 104),
             children: [
+              if (_webAlerts.isNotEmpty) _webAlertsSection(),
               if (_notifications.isNotEmpty) _announcementSection(),
               if (_activityLoading && _activity.isEmpty)
                 const Padding(

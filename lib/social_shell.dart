@@ -6,6 +6,9 @@ import 'package:flutter/services.dart';
 import 'theme.dart';
 import 'x_icons.dart';
 
+/// Shared visibility state for the auto-hiding Liquid Glass bottom nav bar.
+final ValueNotifier<bool> bottomNavVisible = ValueNotifier<bool>(true);
+
 enum SocialTab { home, shop, create, inbox, profile }
 
 extension SocialTabPage on SocialTab {
@@ -130,7 +133,7 @@ class _FiveTabBarState extends State<FiveTabBar> {
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(AppRadius.pill),
                 child: BackdropFilter(
-                  filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+                  filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
                   child: Container(
                     height: _barHeight,
                     padding: const EdgeInsets.symmetric(horizontal: _pad),

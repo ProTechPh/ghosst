@@ -431,18 +431,25 @@ class Backend {
   }
 
   /// Website tutorials; a failure reads as "none", never an error screen.
-  static Future<List<Tutorial>> tutorials() async {
-    try {
-      final res = await _api.get('/tutorials');
-      final list = res['tutorials'];
-      if (list is! List) return const [];
-      return [
-        for (final t in list)
-          if (t is Map<String, dynamic>) Tutorial.fromJson(t),
-      ];
-    } catch (_) {
-      return const [];
-    }
+  static Future<List<Tutorial>> tutorials({bool force = false}) {
+    return _cachedRead<List<Tutorial>>(
+      'tutorials',
+      const Duration(minutes: 3),
+      () async {
+        try {
+          final res = await _api.get('/tutorials');
+          final list = res['tutorials'];
+          if (list is! List) return const [];
+          return [
+            for (final t in list)
+              if (t is Map<String, dynamic>) Tutorial.fromJson(t),
+          ];
+        } catch (_) {
+          return const [];
+        }
+      },
+      force: force,
+    );
   }
 
   /// Payment methods available for manual subscription payment.
@@ -987,13 +994,20 @@ class Backend {
       );
 
   /// Website premium shop (read-only; buying finishes on ghossthub.com).
-  static Future<List<ShopGame>> premiumShop() async {
-    final res = await _api.get('/premium-shop');
-    final currency = res['currency'] as String? ?? '₱';
-    return (res['games'] as List? ?? const [])
-        .whereType<Map<String, dynamic>>()
-        .map((j) => ShopGame.fromJson({...j, 'currency': currency}))
-        .toList();
+  static Future<List<ShopGame>> premiumShop({bool force = false}) {
+    return _cachedRead<List<ShopGame>>(
+      'premium_shop',
+      const Duration(minutes: 2),
+      () async {
+        final res = await _api.get('/premium-shop');
+        final currency = res['currency'] as String? ?? '₱';
+        return (res['games'] as List? ?? const [])
+            .whereType<Map<String, dynamic>>()
+            .map((j) => ShopGame.fromJson({...j, 'currency': currency}))
+            .toList();
+      },
+      force: force,
+    );
   }
 
   /// One premium version with its gallery, description and details.
@@ -1075,6 +1089,40 @@ class Backend {
   }
 
   // ---- history ----
+
+  static Future<List<WebAlert>> webAlerts({bool force = false}) async {
+    if (await _session.accessToken() == null) return [];
+    return _cachedRead<List<WebAlert>>(
+      'web_alerts',
+      const Duration(seconds: 60),
+      () async {
+        final data = await _api.get('/me/web-alerts');
+        final list = data['alerts'] as List? ?? const [];
+        return [
+          for (final item in list.whereType<Map<String, dynamic>>())
+            WebAlert.fromJson(item),
+        ];
+      },
+      force: force,
+    );
+  }
+
+  static Future<List<WebsiteOrder>> myOrders({bool force = false}) async {
+    if (await _session.accessToken() == null) return [];
+    return _cachedRead<List<WebsiteOrder>>(
+      'my_orders',
+      const Duration(seconds: 30),
+      () async {
+        final data = await _api.get('/me/orders');
+        final list = data['orders'] as List? ?? const [];
+        return [
+          for (final item in list.whereType<Map<String, dynamic>>())
+            WebsiteOrder.fromJson(item),
+        ];
+      },
+      force: force,
+    );
+  }
 
   static Future<List<Claim>> myClaims() async {
     if (await _session.accessToken() == null) return [];

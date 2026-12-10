@@ -1,7 +1,7 @@
 import 'dart:async';
-import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:share_plus/share_plus.dart';
@@ -187,15 +187,11 @@ class _AppEntryState extends State<_AppEntry> with WidgetsBindingObserver {
     // Fire-and-forget: never delays the splash and never blocks a launch.
     unawaited(_reportPlayIntegrity());
     unawaited(_initializeAds());
+    unawaited(_checkAdblock());
+    unawaited(_checkUpdate());
     try {
-      await Future.wait<void>([
-        _checkSecurity(),
-        _checkAdblock(),
-        _checkUpdate(),
-      ]).timeout(const Duration(seconds: 4));
-    } catch (_) {
-      // Fail open: never strand the splash screen on slow/restricted networks.
-    }
+      await _checkSecurity().timeout(const Duration(seconds: 2));
+    } catch (_) {}
   }
 
   /// Observe-only Play Integrity: the API decodes the token and logs the
@@ -1434,6 +1430,7 @@ class _HomeShellState extends State<HomeShell> {
     final showShellBanners = tab != SocialTab.home;
     return Scaffold(
       backgroundColor: AppColors.bg,
+      extendBody: true,
       body: Column(
         children: [
           if (showShellBanners && announcement != null)
@@ -1459,64 +1456,91 @@ class _HomeShellState extends State<HomeShell> {
               ),
             ),
           Expanded(
-            child: IndexedStack(index: tab.pageIndex, children: pages),
+            child: NotificationListener<UserScrollNotification>(
+              onNotification: (n) {
+                if (n.metrics.axis == Axis.vertical) {
+                  if (n.direction == ScrollDirection.reverse &&
+                      bottomNavVisible.value) {
+                    bottomNavVisible.value = false;
+                  } else if (n.direction == ScrollDirection.forward &&
+                      !bottomNavVisible.value) {
+                    bottomNavVisible.value = true;
+                  }
+                }
+                return false;
+              },
+              child: IndexedStack(index: tab.pageIndex, children: pages),
+            ),
           ),
         ],
       ),
       floatingActionButton: tab == SocialTab.home
-          ? GestureDetector(
-              onTap: _openReelUpload,
-              child: ClipOval(
-                child: BackdropFilter(
-                  filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-                  child: Container(
-                    width: 56,
-                    height: 56,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          Colors.white.withValues(alpha: 0.32),
-                          Colors.white.withValues(alpha: 0.10),
-                          Colors.white.withValues(alpha: 0.20),
-                        ],
-                      ),
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.48),
-                        width: 1.2,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.45),
-                          blurRadius: 18,
-                          offset: const Offset(0, 8),
-                        ),
+          ? RepaintBoundary(
+              child: GestureDetector(
+                onTap: _openReelUpload,
+                child: Container(
+                  width: 56,
+                  height: 56,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        Colors.white.withValues(alpha: 0.30),
+                        const Color(0xCC181B20),
+                        Colors.white.withValues(alpha: 0.16),
                       ],
                     ),
-                    child: const Icon(
-                      Icons.add_rounded,
-                      size: 28,
-                      color: Colors.white,
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.45),
+                      width: 1.2,
                     ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.45),
+                        blurRadius: 16,
+                        offset: const Offset(0, 6),
+                      ),
+                    ],
+                  ),
+                  child: const Icon(
+                    Icons.add_rounded,
+                    size: 28,
+                    color: Colors.white,
                   ),
                 ),
               ),
             )
           : null,
-      bottomNavigationBar: FiveTabBar(
-        selected: tab,
-        onSelected: (next) {
-          if (next == tab || next == SocialTab.create) return;
-          setState(() {
-            _visitedTabs.add(next);
-            tab = next;
-          });
-          _maybeShowInterstitial();
-        },
-        onCreate: _openSearch,
-        unread: {if (_chatUnread > 0) SocialTab.inbox: _chatUnread},
+      bottomNavigationBar: ValueListenableBuilder<bool>(
+        valueListenable: bottomNavVisible,
+        builder: (context, visible, child) => AnimatedSlide(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+          offset: visible ? Offset.zero : const Offset(0, 1.4),
+          child: AnimatedOpacity(
+            duration: const Duration(milliseconds: 180),
+            opacity: visible ? 1 : 0,
+            child: IgnorePointer(ignoring: !visible, child: child),
+          ),
+        ),
+        child: RepaintBoundary(
+          child: FiveTabBar(
+            selected: tab,
+            onSelected: (next) {
+              if (next == tab || next == SocialTab.create) return;
+              bottomNavVisible.value = true;
+              setState(() {
+                _visitedTabs.add(next);
+                tab = next;
+              });
+              _maybeShowInterstitial();
+            },
+            onCreate: _openSearch,
+            unread: {if (_chatUnread > 0) SocialTab.inbox: _chatUnread},
+          ),
+        ),
       ),
     );
   }
