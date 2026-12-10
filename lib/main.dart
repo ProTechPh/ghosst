@@ -62,7 +62,9 @@ Future<void> main() async {
   final chatReady = ChatService.init();
   unawaited(chatReady.then((_) => Push.init()));
   unawaited(chatReady.then((_) => ChatService.warm()));
-  await Distribution.initialize();
+  try {
+    await Distribution.initialize().timeout(const Duration(seconds: 2));
+  } catch (_) {}
   FlutterError.onError = (details) {
     FlutterError.presentError(details);
     debugPrint('FlutterError: ${details.exception}');
@@ -184,12 +186,16 @@ class _AppEntryState extends State<_AppEntry> with WidgetsBindingObserver {
   Future<void> _launchChecks() async {
     // Fire-and-forget: never delays the splash and never blocks a launch.
     unawaited(_reportPlayIntegrity());
-    await Future.wait<void>([
-      _initializeAds(),
-      _checkSecurity(),
-      _checkAdblock(),
-      _checkUpdate(),
-    ]);
+    unawaited(_initializeAds());
+    try {
+      await Future.wait<void>([
+        _checkSecurity(),
+        _checkAdblock(),
+        _checkUpdate(),
+      ]).timeout(const Duration(seconds: 4));
+    } catch (_) {
+      // Fail open: never strand the splash screen on slow/restricted networks.
+    }
   }
 
   /// Observe-only Play Integrity: the API decodes the token and logs the
@@ -446,7 +452,10 @@ class _HomeState extends State<Home> {
 
   Future<void> _load() async {
     try {
-      final user = await Backend.currentUser();
+      final user = await Backend.currentUser().timeout(
+        const Duration(seconds: 4),
+        onTimeout: () => null,
+      );
       if (mounted) setState(() => signedIn = user != null);
       if (user != null) {
         // Pre-authenticate world chat in the background while splash plays:
