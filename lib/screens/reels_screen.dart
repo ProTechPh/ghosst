@@ -1640,13 +1640,7 @@ class _PostCard extends StatelessWidget {
                 ],
                 if (images.isNotEmpty) ...[
                   const SizedBox(height: AppSpace.sm),
-                  GestureDetector(
-                    onDoubleTap: () {
-                      HapticFeedback.mediumImpact().ignore();
-                      if (!liked) onLike();
-                    },
-                    child: _PostCarousel(reel: reel),
-                  ),
+                  _PostCarousel(reel: reel),
                 ],
                 const SizedBox(height: AppSpace.xs),
                 Row(

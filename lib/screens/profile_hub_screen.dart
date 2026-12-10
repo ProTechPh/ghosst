@@ -437,33 +437,40 @@ class _ProfileHubScreenState extends State<ProfileHubScreen>
                         ),
                       ),
                       const SizedBox(width: 8),
-                      GestureDetector(
-                        key: const ValueKey('profile-edit'),
-                        onTap: _openEditSheet,
-                        child: Container(
-                          height: 38,
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(AppRadius.pill),
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: [
-                                Colors.white.withValues(alpha: 0.18),
-                                Colors.white.withValues(alpha: 0.06),
-                              ],
+                      Flexible(
+                        child: GestureDetector(
+                          key: const ValueKey('profile-edit'),
+                          onTap: _openEditSheet,
+                          child: Container(
+                            height: 38,
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(
+                                AppRadius.pill,
+                              ),
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [
+                                  Colors.white.withValues(alpha: 0.18),
+                                  Colors.white.withValues(alpha: 0.06),
+                                ],
+                              ),
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.26),
+                              ),
                             ),
-                            border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.26),
-                            ),
-                          ),
-                          child: const Center(
-                            child: Text(
-                              'Edit profile',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 13.5,
-                                fontWeight: FontWeight.w700,
+                            child: const Center(
+                              widthFactor: 1,
+                              child: Text(
+                                'Edit profile',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
                           ),
