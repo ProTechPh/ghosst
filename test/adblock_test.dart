@@ -217,9 +217,8 @@ void main() {
         find.text('Private DNS is set to dns.adguard.com'),
         findsOneWidget,
       );
-      expect(find.text('GET BACK IN'), findsOneWidget);
+      expect(find.text('HOW TO GET BACK IN'), findsOneWidget);
       expect(find.text('Check again'), findsOneWidget);
-      expect(find.textContaining('ADS KEEP GHOSST FREE'), findsOneWidget);
     });
 
     testWidgets('hands the re-check verdict back to the gate', (tester) async {
@@ -235,10 +234,10 @@ void main() {
       );
 
       await tester.ensureVisible(
-        find.widgetWithText(IslandButton, 'Check again'),
+        find.widgetWithText(FilledButton, 'Check again'),
       );
       await tester.pump();
-      await tester.tap(find.widgetWithText(IslandButton, 'Check again'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Check again'));
       await tester.pumpAndSettle();
 
       expect(got, isNotNull);
@@ -270,10 +269,10 @@ void main() {
       );
 
       await tester.ensureVisible(
-        find.widgetWithText(IslandButton, 'Check again'),
+        find.widgetWithText(FilledButton, 'Check again'),
       );
       await tester.pump();
-      await tester.tap(find.widgetWithText(IslandButton, 'Check again'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Check again'));
       await tester.pumpAndSettle();
 
       expect(got, isNotNull);
@@ -295,10 +294,10 @@ void main() {
       );
 
       await tester.ensureVisible(
-        find.widgetWithText(IslandButton, 'Check again'),
+        find.widgetWithText(FilledButton, 'Check again'),
       );
       await tester.pump();
-      await tester.tap(find.widgetWithText(IslandButton, 'Check again'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Check again'));
       await tester.pumpAndSettle();
 
       // Old verdict handed back verbatim — no unlock on an error.

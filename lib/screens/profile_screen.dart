@@ -346,14 +346,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 padding: const EdgeInsets.all(AppSpace.lg),
                 child: _coinsBanner(),
               ),
-            // Account Row (edge-to-edge)
+            // Account Card (Liquid Glass)
             Container(
+              margin: const EdgeInsets.fromLTRB(12, 12, 12, 10),
               padding: const EdgeInsets.symmetric(
-                horizontal: AppSpace.lg,
+                horizontal: 16,
                 vertical: 14,
               ),
-              decoration: const BoxDecoration(
-                border: Border(bottom: BorderSide(color: AppColors.border)),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(20),
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Colors.white.withValues(alpha: 0.11),
+                    Colors.white.withValues(alpha: 0.035),
+                  ],
+                ),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.16),
+                ),
               ),
               child: Row(
                 children: [
@@ -511,53 +523,84 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
 
             const SizedBox(height: 8),
-            // Danger Zone (edge-to-edge)
-            Material(
-              color: bg,
-              child: InkWell(
-                onTap: _signOut,
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpace.lg,
-                    vertical: 15,
-                  ),
-                  decoration: BoxDecoration(
-                    border: Border(
-                      top: BorderSide(color: border),
-                      bottom: BorderSide(color: border),
-                    ),
-                  ),
-                  child: Text(
-                    'Log out',
-                    style: TextStyle(
-                      color: fg,
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w700,
+            // Danger Zone (Liquid Glass)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(16),
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    onTap: _signOut,
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 15,
+                      ),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(16),
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            Colors.white.withValues(alpha: 0.09),
+                            Colors.white.withValues(alpha: 0.03),
+                          ],
+                        ),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.14),
+                        ),
+                      ),
+                      child: Text(
+                        'Log out',
+                        style: TextStyle(
+                          color: fg,
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
-            Material(
-              color: bg,
-              child: InkWell(
-                onTap: _deleteAccount,
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpace.lg,
-                    vertical: 15,
-                  ),
-                  decoration: BoxDecoration(
-                    border: Border(bottom: BorderSide(color: border)),
-                  ),
-                  child: const Text(
-                    'Delete account',
-                    style: TextStyle(
-                      color: AppColors.red,
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w700,
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(16),
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    onTap: _deleteAccount,
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 15,
+                      ),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(16),
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            AppColors.red.withValues(alpha: 0.14),
+                            AppColors.red.withValues(alpha: 0.04),
+                          ],
+                        ),
+                        border: Border.all(
+                          color: AppColors.red.withValues(alpha: 0.30),
+                        ),
+                      ),
+                      child: const Text(
+                        'Delete account',
+                        style: TextStyle(
+                          color: AppColors.red,
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -592,57 +635,72 @@ class _ProfileScreenState extends State<ProfileScreen> {
     required String subtitle,
     required VoidCallback onTap,
   }) {
-    final bg = Theme.of(context).scaffoldBackgroundColor;
     final fg = Theme.of(context).colorScheme.onSurface;
-    final border = Theme.of(context).dividerColor;
-    return Material(
-      color: bg,
-      child: InkWell(
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpace.lg,
-            vertical: 14,
-          ),
-          decoration: BoxDecoration(
-            border: Border(bottom: BorderSide(color: border)),
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: fg,
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AppColors.textDim,
-                        fontSize: 12,
-                      ),
-                    ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(16),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onTap,
+            child: Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 14,
+              ),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(16),
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Colors.white.withValues(alpha: 0.085),
+                    Colors.white.withValues(alpha: 0.028),
                   ],
                 ),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.14),
+                ),
               ),
-              const SizedBox(width: 8),
-              const Icon(
-                CupertinoIcons.chevron_right,
-                size: 15,
-                color: AppColors.textDim,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: fg,
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          subtitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: AppColors.textDim,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  const Icon(
+                    CupertinoIcons.chevron_right,
+                    size: 15,
+                    color: AppColors.textDim,
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
       ),

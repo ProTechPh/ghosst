@@ -641,9 +641,18 @@ class _ReelCommentsScreenState extends State<ReelCommentsScreen> {
         AppSpace.md,
         AppSpace.sm,
       ),
-      decoration: const BoxDecoration(
-        color: AppColors.bg,
-        border: Border(top: BorderSide(color: AppColors.border)),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Colors.white.withValues(alpha: 0.09),
+            Colors.white.withValues(alpha: 0.03),
+          ],
+        ),
+        border: Border(
+          top: BorderSide(color: Colors.white.withValues(alpha: 0.16)),
+        ),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,

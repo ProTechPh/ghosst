@@ -239,7 +239,7 @@ void main() {
     await tester.tap(find.text('Message'));
     expect(messaged, isTrue);
 
-    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.tap(find.byIcon(Icons.more_horiz_rounded));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Report user'));
     expect(reported, isTrue);
@@ -256,7 +256,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.tap(find.byIcon(Icons.more_horiz_rounded));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Block user'));
     await tester.pumpAndSettle();
@@ -275,7 +275,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.tap(find.byIcon(Icons.more_horiz_rounded));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Unblock user'));
     expect(unblocked, isTrue);
@@ -304,7 +304,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.tap(find.byIcon(Icons.more_horiz_rounded));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Block user'));
     await tester.pumpAndSettle();
@@ -312,7 +312,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Could not block user. Try again.'), findsOneWidget);
-    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.tap(find.byIcon(Icons.more_horiz_rounded));
     await tester.pumpAndSettle();
     expect(find.text('Block user'), findsOneWidget);
   });

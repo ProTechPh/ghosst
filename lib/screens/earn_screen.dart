@@ -506,9 +506,18 @@ class _EarnScreenState extends State<EarnScreen> with WidgetsBindingObserver {
           const SizedBox(height: AppSpace.sm),
           Container(
             decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.border),
+              borderRadius: BorderRadius.circular(18),
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Colors.white.withValues(alpha: 0.09),
+                  Colors.white.withValues(alpha: 0.03),
+                ],
+              ),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.14),
+              ),
             ),
             child: Column(
               children: [
@@ -517,13 +526,13 @@ class _EarnScreenState extends State<EarnScreen> with WidgetsBindingObserver {
                   'Watch an ad',
                   'One rewarded ad pays $_rewardCoins coins.',
                 ),
-                const Divider(height: 1, color: AppColors.border),
+                Divider(height: 1, color: Colors.white.withValues(alpha: 0.08)),
                 _stepRow(
                   '2',
                   'Verified automatically',
                   'SSV checks your reward before crediting.',
                 ),
-                const Divider(height: 1, color: AppColors.border),
+                Divider(height: 1, color: Colors.white.withValues(alpha: 0.08)),
                 _stepRow(
                   '3',
                   'Claim in Shop',
@@ -548,9 +557,18 @@ class _EarnScreenState extends State<EarnScreen> with WidgetsBindingObserver {
               vertical: AppSpace.md,
             ),
             decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.border),
+              borderRadius: BorderRadius.circular(18),
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Colors.white.withValues(alpha: 0.09),
+                  Colors.white.withValues(alpha: 0.03),
+                ],
+              ),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.14),
+              ),
             ),
             child: Row(
               children: [
@@ -617,9 +635,18 @@ class _EarnScreenState extends State<EarnScreen> with WidgetsBindingObserver {
             const SizedBox(height: AppSpace.sm),
             Container(
               decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: AppColors.border),
+                borderRadius: BorderRadius.circular(18),
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Colors.white.withValues(alpha: 0.09),
+                    Colors.white.withValues(alpha: 0.03),
+                  ],
+                ),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.14),
+                ),
               ),
               child: Column(
                 children: [
@@ -715,9 +742,20 @@ class _EarnScreenState extends State<EarnScreen> with WidgetsBindingObserver {
         ? (used / limit).clamp(0.0, 1.0)
         : (inCooldown ? 0.5 : 1.0);
     return Container(
-      padding: const EdgeInsets.only(bottom: AppSpace.lg),
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: AppColors.border)),
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(22),
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Colors.white.withValues(alpha: 0.12),
+            Colors.white.withValues(alpha: 0.035),
+          ],
+        ),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.18),
+        ),
       ),
       child: Row(
         children: [

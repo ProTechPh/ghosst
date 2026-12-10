@@ -620,65 +620,77 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
             ],
           ),
         ),
-        Container(
-          decoration: const BoxDecoration(
-            border: Border(
-              top: BorderSide(color: AppColors.border),
-              bottom: BorderSide(color: AppColors.border),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(AppSpace.lg, 12, AppSpace.lg, 10),
+          child: Container(
+            height: 42,
+            padding: const EdgeInsets.all(3),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(AppRadius.pill),
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Colors.white.withValues(alpha: 0.13),
+                  Colors.white.withValues(alpha: 0.04),
+                ],
+              ),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.20),
+              ),
             ),
-          ),
-          child: Row(
-            children: [
-              for (final (id, label) in const [
-                ('posts', 'Posts'),
-                ('reposts', 'Reposts'),
-                ('likes', 'Likes'),
-              ])
-                Expanded(
-                  child: InkWell(
-                    onTap: () => setState(() => _tab = id),
-                    child: SizedBox(
-                      height: 44,
-                      child: Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          Text(
+            child: Row(
+              children: [
+                for (final (id, label) in const [
+                  ('posts', 'Posts'),
+                  ('reposts', 'Reposts'),
+                  ('likes', 'Likes'),
+                ])
+                  Expanded(
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => setState(() => _tab = id),
+                      child: AnimatedContainer(
+                        key: id == 'posts' && _tab == 'posts'
+                            ? const ValueKey('public-profile-posts-indicator')
+                            : null,
+                        duration: const Duration(milliseconds: 220),
+                        curve: Curves.easeOutCubic,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(AppRadius.pill),
+                          gradient: _tab == id
+                              ? LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  colors: [
+                                    Colors.white.withValues(alpha: 0.28),
+                                    Colors.white.withValues(alpha: 0.10),
+                                  ],
+                                )
+                              : null,
+                          border: _tab == id
+                              ? Border.all(
+                                  color: Colors.white.withValues(alpha: 0.36),
+                                )
+                              : null,
+                        ),
+                        child: Center(
+                          child: Text(
                             label,
                             style: TextStyle(
-                              color: _tab == id
-                                  ? AppColors.text
-                                  : AppColors.textDim,
-                              fontSize: 13.5,
+                              color: _tab == id ? Colors.white : Colors.white60,
+                              fontSize: 13,
                               fontWeight: _tab == id
                                   ? FontWeight.w800
                                   : FontWeight.w600,
                             ),
                           ),
-                          if (_tab == id)
-                            Positioned(
-                              bottom: 0,
-                              child: Container(
-                                key: id == 'posts'
-                                    ? const ValueKey(
-                                        'public-profile-posts-indicator',
-                                      )
-                                    : null,
-                                width: 52,
-                                height: 3,
-                                decoration: BoxDecoration(
-                                  color: AppColors.primary,
-                                  borderRadius: BorderRadius.circular(
-                                    AppRadius.pill,
-                                  ),
-                                ),
-                              ),
-                            ),
-                        ],
+                        ),
                       ),
                     ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
         if (_tab == 'reposts')

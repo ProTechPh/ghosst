@@ -152,12 +152,21 @@ class _ShopHubScreenState extends State<ShopHubScreen> {
                     children: [
                       Expanded(
                         child: Container(
-                          height: 38,
-                          padding: const EdgeInsets.only(left: 12, right: 4),
+                          height: 40,
+                          padding: const EdgeInsets.only(left: 14, right: 4),
                           decoration: BoxDecoration(
-                            color: AppColors.surface,
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: AppColors.border),
+                            borderRadius: BorderRadius.circular(AppRadius.pill),
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                Colors.white.withValues(alpha: 0.11),
+                                Colors.white.withValues(alpha: 0.04),
+                              ],
+                            ),
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.20),
+                            ),
                           ),
                           child: Row(
                             children: [
@@ -218,18 +227,27 @@ class _ShopHubScreenState extends State<ShopHubScreen> {
                           clipBehavior: Clip.none,
                           children: [
                             Container(
-                              width: 38,
-                              height: 38,
+                              width: 40,
+                              height: 40,
                               decoration: BoxDecoration(
-                                color: AppColors.surface,
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(color: AppColors.border),
+                                shape: BoxShape.circle,
+                                gradient: LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  colors: [
+                                    Colors.white.withValues(alpha: 0.15),
+                                    Colors.white.withValues(alpha: 0.05),
+                                  ],
+                                ),
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.22),
+                                ),
                               ),
                               child: const Center(
                                 child: XIcon(
                                   XIconKind.key,
                                   size: 17,
-                                  color: AppColors.text,
+                                  color: Colors.white,
                                 ),
                               ),
                             ),
@@ -264,7 +282,7 @@ class _ShopHubScreenState extends State<ShopHubScreen> {
                     ],
                   ),
                   const SizedBox(height: 10),
-                  // TikTok Shop Category Strip
+                  // Liquid Glass Category Strip
                   SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
                     child: Row(
@@ -276,37 +294,59 @@ class _ShopHubScreenState extends State<ShopHubScreen> {
                           'Top Claimed',
                         ])
                           Padding(
-                            padding: const EdgeInsets.only(right: AppSpace.lg),
+                            padding: const EdgeInsets.only(right: 8),
                             child: GestureDetector(
                               behavior: HitTestBehavior.opaque,
                               onTap: () => setState(() => _category = cat),
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    cat == 'All' ? 'For You' : cat,
-                                    style: TextStyle(
-                                      color: _category == cat
-                                          ? Colors.white
-                                          : AppColors.textDim,
-                                      fontSize: 13,
-                                      fontWeight: _category == cat
-                                          ? FontWeight.w800
-                                          : FontWeight.w600,
-                                    ),
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 200),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 7,
+                                ),
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(
+                                    AppRadius.pill,
                                   ),
-                                  const SizedBox(height: 6),
-                                  Container(
-                                    width: 28,
-                                    height: 2.5,
-                                    decoration: BoxDecoration(
-                                      color: _category == cat
-                                          ? Colors.white
-                                          : Colors.transparent,
-                                      borderRadius: BorderRadius.circular(2),
-                                    ),
+                                  gradient: LinearGradient(
+                                    begin: Alignment.topCenter,
+                                    end: Alignment.bottomCenter,
+                                    colors: _category == cat
+                                        ? [
+                                            Colors.white.withValues(
+                                              alpha: 0.26,
+                                            ),
+                                            Colors.white.withValues(
+                                              alpha: 0.10,
+                                            ),
+                                          ]
+                                        : [
+                                            Colors.white.withValues(
+                                              alpha: 0.08,
+                                            ),
+                                            Colors.white.withValues(
+                                              alpha: 0.03,
+                                            ),
+                                          ],
                                   ),
-                                ],
+                                  border: Border.all(
+                                    color: _category == cat
+                                        ? Colors.white.withValues(alpha: 0.36)
+                                        : Colors.white.withValues(alpha: 0.14),
+                                  ),
+                                ),
+                                child: Text(
+                                  cat == 'All' ? 'For You' : cat,
+                                  style: TextStyle(
+                                    color: _category == cat
+                                        ? Colors.white
+                                        : Colors.white70,
+                                    fontSize: 12.5,
+                                    fontWeight: _category == cat
+                                        ? FontWeight.w800
+                                        : FontWeight.w600,
+                                  ),
+                                ),
                               ),
                             ),
                           ),
@@ -343,9 +383,18 @@ class _ShopHubScreenState extends State<ShopHubScreen> {
                         horizontal: AppSpace.xs,
                       ),
                       decoration: BoxDecoration(
-                        color: AppColors.surface,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: AppColors.border),
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            Colors.white.withValues(alpha: 0.10),
+                            Colors.white.withValues(alpha: 0.04),
+                          ],
+                        ),
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.18),
+                        ),
                       ),
                       child: Row(
                         children: [
@@ -488,9 +537,18 @@ class _ShopHubScreenState extends State<ShopHubScreen> {
                           );
                           return Container(
                             decoration: BoxDecoration(
-                              color: AppColors.surface,
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: AppColors.border),
+                              borderRadius: BorderRadius.circular(18),
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [
+                                  Colors.white.withValues(alpha: 0.09),
+                                  Colors.white.withValues(alpha: 0.03),
+                                ],
+                              ),
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.15),
+                              ),
                             ),
                             clipBehavior: Clip.antiAlias,
                             child: InkWell(

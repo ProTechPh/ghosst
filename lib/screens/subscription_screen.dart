@@ -274,8 +274,15 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
     }
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(20),
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            AppColors.gold.withValues(alpha: 0.16),
+            Colors.white.withValues(alpha: 0.03),
+          ],
+        ),
         border: Border.all(
           color: AppColors.gold.withValues(alpha: 0.45),
           width: 1.5,
