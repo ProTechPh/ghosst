@@ -2,7 +2,6 @@
 
 import 'package:flutter/material.dart';
 
-import '../premium.dart';
 import '../theme.dart';
 
 /// Launch notice: the app and the injector/loader are separate products, and
