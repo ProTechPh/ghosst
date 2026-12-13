@@ -1,0 +1,88 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    // Kinatugma natin sa AGP 8.0.0 standards para iwas sa warning/error
+    compileSdk 34
+    
+    // Siguraduhing installed ang build tools na ito sa AndroidIDE SDK Manager
+    buildToolsVersion "36.0.0"
+    
+    ndkVersion "28.2.13676358" 
+    namespace 'com.exf4ded.mod'
+
+    defaultConfig {
+        applicationId "com.exf4ded.mod"
+        minSdk 24 
+        targetSdk 34
+        versionCode 1
+        versionName "1.0"
+
+        multiDexEnabled false 
+    
+        externalNativeBuild {
+            cmake {
+                // Optimized arguments para sa Performance at AndroidIDE compatibility
+                arguments "-DANDROID_STL=c++_static", 
+                          "-DANDROID_TOOLCHAIN=clang",
+                          "-DANDROID_ARM_NEON=ON",
+                          "-DANDROID_CPP_FEATURES=rtti exceptions"
+                
+                abiFilters 'arm64-v8a'
+                
+                // PERFORMANCE BOOST: 
+                // -O3 at -flto para sa bilis; -fvisibility=hidden para sa security
+                cppFlags "-std=c++17 -O3 -flto -fvisibility=hidden -fexceptions -frtti"
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true 
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            
+            ndk {
+                debugSymbolLevel 'none'
+            }
+        }
+        debug {
+            minifyEnabled false
+            debuggable true
+            jniDebuggable true
+        }
+    }
+
+    // Modernong syntax para sa AGP 8.0+
+    packaging {
+        jniLibs {
+            useLegacyPackaging = false 
+        }
+        resources {
+            excludes += '/META-INF/{AL2.0,LGPL2.1}'
+            pickFirsts += 'lib/arm64-v8a/libc++_shared.so'
+        }
+    }
+
+    compileOptions {
+        // Ang AGP 8.0 ay nangangailangan ng Java 17
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    externalNativeBuild {
+    cmake {
+        path file('src/main/jni/CMakeLists.txt')
+        version "3.22.1" 
+    }
+}
+
+}
+
+dependencies {
+    implementation "com.google.android.material:material:1.9.0"
+    implementation "androidx.appcompat:appcompat:1.6.1"
+    implementation "androidx.constraintlayout:constraintlayout:2.1.4"
+}

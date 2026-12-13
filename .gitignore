@@ -1,0 +1,41 @@
+# Android / Gradle
+*.iml
+.gradle/
+.idea/
+local.properties
+/build/
+/captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+*.ap_
+*.dex
+
+# Native build artifacts
+app/build/
+app/.cxx/
+app/.externalNativeBuild/
+*.so
+*.a
+*.o
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs / reports
+*.log
+build/reports/
+
+# Backups
+*.bak
+
+# Editor
+*.swp
+*.swo
+*~
+
+# Misc large files
+*.mp4

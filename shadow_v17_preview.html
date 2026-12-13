@@ -1,0 +1,3856 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SHADOW MOD MENU v17 — Interactive UI Preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg-main: rgba(13, 10, 7, 0.94);
+    --bg-card: rgba(20, 16, 11, 0.88);
+    --bg-row: rgba(24, 19, 13, 0.92);
+    --bg-row-hover: rgba(42, 33, 20, 0.95);
+    --bg-input: rgba(12, 9, 6, 0.95);
+    --gold-bright: #f2c14e;
+    --gold-mid: #c89636;
+    --gold-dim: rgba(176, 132, 52, 0.55);
+    --gold-border: rgba(196, 148, 58, 0.85);
+    --gold-border-soft: rgba(126, 95, 40, 0.48);
+    --gold-glow: rgba(242, 193, 78, 0.28);
+    --text-main: #efe9dc;
+    --text-muted: #9e8e74;
+    --text-dim: #6f624e;
+    --mythic: #ff4545;
+    --legendary: #f5c342;
+    --epic: #b768ff;
+    --green: #3ee07f;
+    --red: #ff4d4d;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+  }
+
+  body {
+    font-family: 'Rajdhani', 'Inter', sans-serif;
+    background: #090807;
+    color: var(--text-main);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* Simulated tactical CODM lobby backdrop */
+  .game-backdrop {
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(circle at 52% 40%, rgba(168, 122, 55, 0.16) 0%, transparent 55%),
+      radial-gradient(circle at 20% 80%, rgba(120, 80, 30, 0.12) 0%, transparent 45%),
+      linear-gradient(135deg, #12100d 0%, #1c1711 45%, #0e0c0a 100%);
+    z-index: 0;
+  }
+
+  .game-backdrop::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(255, 220, 150, 0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 220, 150, 0.025) 1px, transparent 1px);
+    background-size: 42px 42px;
+    pointer-events: none;
+  }
+
+  /* Preview Banner */
+  .preview-banner {
+    position: fixed;
+    top: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 50;
+    background: rgba(15, 12, 8, 0.9);
+    border: 1px solid var(--gold-border-soft);
+    border-radius: 999px;
+    padding: 6px 18px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 13px;
+    letter-spacing: 0.5px;
+    color: var(--text-muted);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+  }
+  .preview-banner strong {
+    color: var(--gold-bright);
+    letter-spacing: 1px;
+  }
+  .preview-banner .pill-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 8px var(--green);
+  }
+
+  /* Main Overlay Wrapper (Wheel behind Window + Window + Right Rail) */
+  .overlay-stage {
+    position: relative;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: opacity 0.22s ease, transform 0.22s ease;
+    padding-left: 72px; /* room for the spinning wheel peeking out from behind left edge */
+  }
+
+  .overlay-stage.hidden {
+    opacity: 0;
+    transform: scale(0.94);
+    pointer-events: none;
+  }
+
+  /* ================= RADIAL SPINNING WHEEL NAV (BEHIND IMGUI) ================= */
+  .wheel-anchor {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+
+  .wheel-nav-layer {
+    position: absolute;
+    left: -92px; /* wheel center sits 68px behind left edge of ImGui window */
+    top: 50%;
+    width: 320px;
+    height: 320px;
+    transform: translateY(-50%);
+    z-index: 2; /* strictly BEHIND .shadow-window (z-index: 10) */
+    pointer-events: auto;
+    background: transparent;
+    cursor: grab;
+    touch-action: none;
+  }
+
+  .wheel-nav-layer.dragging {
+    cursor: grabbing;
+  }
+
+  /* Subtle transparent gold arc ring peeking from behind ImGui */
+  .wheel-arc-ring {
+    position: absolute;
+    inset: 24px;
+    border-radius: 50%;
+    border: 1px dashed rgba(242, 193, 78, 0.25);
+    pointer-events: none;
+    box-shadow: inset 0 0 28px rgba(242, 193, 78, 0.04);
+  }
+
+  .wheel-arc-ring-inner {
+    position: absolute;
+    inset: 52px;
+    border-radius: 50%;
+    border: 1px solid rgba(196, 148, 58, 0.14);
+    pointer-events: none;
+  }
+
+  .wheel-ticks {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    transform-origin: 50% 50%;
+    will-change: transform;
+  }
+
+  .wheel-focal-glow {
+    position: absolute;
+    left: 0;
+    top: 50%;
+    width: 110px;
+    height: 110px;
+    transform: translateY(-50%);
+    background: radial-gradient(circle at 25% 50%, rgba(242,193,78,0.26) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .wheel-label-chip {
+    position: absolute;
+    left: 8px;
+    top: -26px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: rgba(14, 11, 8, 0.9);
+    border: 1px solid var(--gold-border);
+    color: var(--gold-bright);
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    pointer-events: none;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.6);
+    transition: transform 0.18s ease;
+  }
+
+  /* Center-left active focal bracket */
+  .wheel-focal-marker {
+    position: absolute;
+    left: 2px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 4px;
+    height: 24px;
+    border-radius: 999px;
+    background: var(--gold-bright);
+    box-shadow: 0 0 10px var(--gold-bright);
+    pointer-events: none;
+  }
+
+  .wheel-item {
+    position: absolute;
+    width: 40px;
+    height: 40px;
+    margin-left: -20px;
+    margin-top: -20px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: #c9b99c;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+    filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.9));
+  }
+
+  .wheel-item svg {
+    width: 18px;
+    height: 18px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .wheel-item:hover {
+    color: var(--gold-bright);
+    background: rgba(196, 148, 58, 0.18);
+    border-color: rgba(196, 148, 58, 0.5);
+  }
+
+  .wheel-item.active {
+    background: linear-gradient(145deg, rgba(215, 163, 60, 0.92) 0%, rgba(143, 100, 28, 0.92) 100%);
+    border-color: #ffe08a;
+    color: #fffaf0;
+    box-shadow: 0 0 16px rgba(242, 193, 78, 0.52);
+  }
+
+  .wheel-item::after {
+    content: attr(data-tip);
+    position: absolute;
+    right: calc(100% + 10px);
+    top: 50%;
+    transform: translateY(-50%) translateX(4px);
+    background: rgba(12, 10, 7, 0.96);
+    border: 1px solid var(--gold-border);
+    color: var(--text-main);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 3px 9px;
+    border-radius: 4px;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.14s ease, transform 0.14s ease;
+    z-index: 40;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65);
+  }
+
+  .wheel-item:hover::after {
+    opacity: 1;
+    transform: translateY(-50%) translateX(0);
+  }
+
+  /* Skin Category Pills inside Skins Tab */
+  .skin-cat-pills {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+
+  .skin-pill {
+    height: 26px;
+    padding: 0 11px;
+    border-radius: 5px;
+    border: 1px solid var(--gold-border-soft);
+    background: rgba(20, 16, 11, 0.9);
+    color: var(--text-muted);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .skin-pill:hover {
+    color: var(--gold-bright);
+    border-color: var(--gold-bright);
+  }
+
+  .skin-pill.active {
+    background: linear-gradient(145deg, rgba(215, 163, 60, 0.85), rgba(143, 100, 28, 0.85));
+    border-color: #ffe08a;
+    color: #fff;
+  }
+
+  .rail-btn {
+    position: relative;
+    width: 36px;
+    height: 36px;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: #c9b99c;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.16s ease;
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.85));
+  }
+
+  .rail-btn svg {
+    width: 17px;
+    height: 17px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .rail-btn:hover {
+    color: var(--gold-bright);
+    background: rgba(196, 148, 58, 0.16);
+    border-color: rgba(196, 148, 58, 0.45);
+  }
+
+  .rail-btn.active {
+    background: linear-gradient(145deg, #d7a33c 0%, #8f641c 100%);
+    border-color: #ffe08a;
+    color: #fffaf0;
+    box-shadow: 0 0 12px rgba(242, 193, 78, 0.42);
+  }
+
+  .rail-btn::after {
+    content: attr(data-tip);
+    position: absolute;
+    left: calc(100% + 10px);
+    top: 50%;
+    transform: translateY(-50%) translateX(-4px);
+    background: rgba(12, 10, 7, 0.96);
+    border: 1px solid var(--gold-border);
+    color: var(--text-main);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 3px 9px;
+    border-radius: 4px;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.14s ease, transform 0.14s ease;
+    z-index: 40;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65);
+  }
+
+  .rail-btn:hover::after {
+    opacity: 1;
+    transform: translateY(-50%) translateX(0);
+  }
+
+  /* Main Menu Window (sits in FRONT of the spinning wheel) */
+  .shadow-window {
+    width: 756px;
+    height: 446px;
+    background: var(--bg-main);
+    border: 1.5px solid var(--gold-border);
+    border-radius: 10px;
+    box-shadow:
+      0 20px 60px rgba(0, 0, 0, 0.85),
+      0 0 24px rgba(196, 148, 58, 0.16),
+      inset 0 0 0 1px rgba(255, 224, 138, 0.08);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    backdrop-filter: blur(10px);
+    position: relative;
+    z-index: 10;
+  }
+
+  /* Top Header Bar */
+  .top-header {
+    height: 54px;
+    padding: 0 14px;
+    background: linear-gradient(180deg, rgba(28, 22, 14, 0.92) 0%, rgba(16, 12, 8, 0.92) 100%);
+    border-bottom: 1px solid rgba(196, 148, 58, 0.45);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+
+  .brand-zone {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.15;
+  }
+
+  .brand-title {
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+  }
+
+  .brand-title .gold {
+    color: var(--gold-bright);
+  }
+
+  .brand-sub {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+    letter-spacing: 0.4px;
+  }
+
+  .center-pill {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: rgba(12, 9, 6, 0.92);
+    border: 1px solid var(--gold-border-soft);
+    border-radius: 6px;
+    padding: 5px 14px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #f6e7c4;
+    letter-spacing: 0.6px;
+  }
+
+  .center-pill span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .center-pill svg {
+    width: 14px;
+    height: 14px;
+    stroke: var(--gold-bright);
+    fill: none;
+    stroke-width: 2;
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .hdr-btn {
+    height: 28px;
+    min-width: 34px;
+    padding: 0 8px;
+    border-radius: 5px;
+    background: rgba(24, 19, 13, 0.95);
+    border: 1px solid var(--gold-border-soft);
+    color: #f0d79c;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s ease;
+  }
+
+  .hdr-btn:hover {
+    background: rgba(196, 148, 58, 0.25);
+    border-color: var(--gold-bright);
+    color: #fff;
+  }
+
+  /* Content Container */
+  .content-body {
+    flex: 1;
+    padding: 10px 12px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .tab-pane {
+    display: none;
+    height: 100%;
+    flex-direction: column;
+    animation: tabFade 0.16s ease;
+  }
+
+  .tab-pane.active {
+    display: flex;
+  }
+
+  @keyframes tabFade {
+    from { opacity: 0; transform: translateY(3px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Two-Column Grid */
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    height: 100%;
+    min-height: 0;
+  }
+
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--gold-border-soft);
+    border-radius: 7px;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .card-header {
+    padding: 8px 12px 7px;
+    border-bottom: 1px solid rgba(196, 148, 58, 0.35);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+
+  .card-title {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: var(--gold-bright);
+    text-transform: uppercase;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .card-title svg {
+    width: 14px;
+    height: 14px;
+    stroke: var(--gold-bright);
+    fill: none;
+    stroke-width: 2;
+  }
+
+  .card-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  /* Custom Gold Scrollbar */
+  .card-scroll::-webkit-scrollbar,
+  .skin-list::-webkit-scrollbar,
+  .camo-list::-webkit-scrollbar {
+    width: 5px;
+  }
+  .card-scroll::-webkit-scrollbar-track,
+  .skin-list::-webkit-scrollbar-track,
+  .camo-list::-webkit-scrollbar-track {
+    background: rgba(20, 16, 11, 0.5);
+  }
+  .card-scroll::-webkit-scrollbar-thumb,
+  .skin-list::-webkit-scrollbar-thumb,
+  .camo-list::-webkit-scrollbar-thumb {
+    background: rgba(176, 132, 52, 0.65);
+    border-radius: 4px;
+  }
+  .card-scroll::-webkit-scrollbar-thumb:hover,
+  .skin-list::-webkit-scrollbar-thumb:hover,
+  .camo-list::-webkit-scrollbar-thumb:hover {
+    background: var(--gold-bright);
+  }
+
+  /* Toggle Row (Video Visuals/Aiming/Memory/Settings style) */
+  .toggle-row {
+    background: var(--bg-row);
+    border: 1px solid rgba(126, 95, 40, 0.4);
+    border-radius: 5px;
+    min-height: 34px;
+    padding: 0 11px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    flex-shrink: 0;
+  }
+
+  .toggle-row:hover {
+    background: var(--bg-row-hover);
+    border-color: rgba(212, 162, 62, 0.72);
+  }
+
+  .toggle-row.on {
+    background: rgba(48, 36, 18, 0.92);
+    border-color: var(--gold-bright);
+  }
+
+  .row-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--text-main);
+    letter-spacing: 0.3px;
+  }
+
+  .row-left svg {
+    width: 14px;
+    height: 14px;
+    stroke: var(--gold-bright);
+    fill: none;
+    stroke-width: 1.9;
+    flex-shrink: 0;
+  }
+
+  /* Dot indicator (like Visuals / Aiming / Server Memory in video) */
+  .dot-switch {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: #d8d2c7;
+    border: 1.5px solid rgba(255, 255, 255, 0.25);
+    transition: all 0.16s ease;
+    flex-shrink: 0;
+  }
+
+  .toggle-row.on .dot-switch {
+    background: var(--gold-bright);
+    border-color: #fff4d1;
+    box-shadow: 0 0 10px var(--gold-bright);
+  }
+
+  /* Pill Switch (like Server Config in video 00:16-00:22) */
+  .pill-switch {
+    width: 34px;
+    height: 17px;
+    border-radius: 999px;
+    background: rgba(42, 34, 24, 0.95);
+    border: 1px solid rgba(140, 108, 52, 0.55);
+    position: relative;
+    transition: all 0.18s ease;
+    flex-shrink: 0;
+  }
+
+  .pill-switch::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: #d9cfb8;
+    transition: transform 0.18s ease, background 0.18s ease;
+  }
+
+  .toggle-row.on .pill-switch,
+  .accordion-card.on .pill-switch {
+    background: linear-gradient(90deg, #b88224, #f2c14e);
+    border-color: #ffe294;
+  }
+
+  .toggle-row.on .pill-switch::after,
+  .accordion-card.on .pill-switch::after {
+    transform: translateX(17px);
+    background: #ffffff;
+  }
+
+  /* Expandable Accordion Card (Server Config 00:18-00:21) */
+  .accordion-card {
+    background: var(--bg-row);
+    border: 1px solid rgba(126, 95, 40, 0.42);
+    border-radius: 6px;
+    overflow: hidden;
+    flex-shrink: 0;
+    transition: border-color 0.16s ease;
+  }
+
+  .accordion-card.on {
+    border-color: var(--gold-border);
+    background: rgba(28, 22, 14, 0.94);
+  }
+
+  .accordion-head {
+    height: 36px;
+    padding: 0 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+  }
+
+  .accordion-head:hover {
+    background: rgba(196, 148, 58, 0.08);
+  }
+
+  .accordion-body {
+    display: none;
+    padding: 8px 14px 12px;
+    border-top: 1px solid rgba(126, 95, 40, 0.3);
+    background: rgba(14, 11, 8, 0.65);
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .accordion-card.on .accordion-body {
+    display: flex;
+  }
+
+  /* Inline Sub-options under Visuals/Aiming toggles */
+  .sub-control {
+    display: none;
+    padding: 4px 6px 2px;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .sub-control.visible {
+    display: flex;
+  }
+
+  /* Selector Widget (< HEADS > from video 00:05) */
+  .selector-block {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    margin: 2px 0;
+  }
+
+  .selector-label {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--text-main);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    letter-spacing: 0.4px;
+  }
+
+  .selector-label svg {
+    width: 13px;
+    height: 13px;
+    stroke: var(--gold-bright);
+    fill: none;
+    stroke-width: 2;
+  }
+
+  .selector-bar {
+    width: 100%;
+    height: 30px;
+    background: var(--bg-input);
+    border: 1px solid var(--gold-border-soft);
+    border-radius: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 4px;
+  }
+
+  .sel-arrow {
+    width: 24px;
+    height: 22px;
+    border: none;
+    background: transparent;
+    color: var(--gold-bright);
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .sel-arrow:hover {
+    background: rgba(242, 193, 78, 0.16);
+  }
+
+  .sel-val {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    color: #ffffff;
+    text-transform: uppercase;
+  }
+
+  /* Dropdown Select (Server Config Target) */
+  .gold-select {
+    width: 100%;
+    height: 30px;
+    background: var(--bg-input);
+    border: 1px solid var(--gold-border-soft);
+    border-radius: 5px;
+    color: #fff;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 0 10px;
+    outline: none;
+    cursor: pointer;
+  }
+
+  .gold-select:focus {
+    border-color: var(--gold-bright);
+  }
+
+  /* Slider Widget (FOV Size / Expand Hitbox) */
+  .slider-block {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    width: 100%;
+  }
+
+  .slider-row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .gold-range {
+    -webkit-appearance: none;
+    appearance: none;
+    flex: 1;
+    height: 5px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--gold-bright) var(--pct, 50%), rgba(55, 44, 28, 0.9) var(--pct, 50%));
+    outline: none;
+    cursor: pointer;
+  }
+
+  .gold-range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #ffffff;
+    border: 2px solid var(--gold-bright);
+    box-shadow: 0 0 8px rgba(242, 193, 78, 0.7);
+    cursor: pointer;
+  }
+
+  .slider-val {
+    min-width: 42px;
+    text-align: right;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--gold-bright);
+  }
+
+  /* Server Memory 2-col inside 1 card */
+  .mem-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 10px;
+  }
+
+  /* ================= SKINS TAB ================= */
+  .skins-top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 2px 4px 8px;
+    border-bottom: 1px solid rgba(196, 148, 58, 0.35);
+    margin-bottom: 8px;
+  }
+
+  .skins-cat-title {
+    margin: 0 auto;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+    color: var(--gold-bright);
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .skins-status {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    color: var(--text-muted);
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .skins-status.ready {
+    color: var(--gold-bright);
+  }
+
+  .skins-status.scanning {
+    color: #ffd670;
+  }
+
+  .skins-search {
+    width: 100%;
+    height: 32px;
+    background: var(--bg-input);
+    border: 1px solid var(--gold-border-soft);
+    border-radius: 5px;
+    padding: 0 12px;
+    color: var(--text-main);
+    font-family: inherit;
+    font-size: 13.5px;
+    font-weight: 500;
+    outline: none;
+    margin-bottom: 8px;
+  }
+
+  .skins-search:focus {
+    border-color: var(--gold-bright);
+  }
+
+  .skin-list {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding-right: 3px;
+  }
+
+  .skin-item {
+    min-height: 33px;
+    background: var(--bg-row);
+    border: 1px solid rgba(126, 95, 40, 0.42);
+    border-radius: 5px;
+    padding: 0 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+
+  .skin-item:hover {
+    background: rgba(48, 36, 18, 0.92);
+    border-color: var(--gold-bright);
+  }
+
+  .skin-item-left {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #f6f1e6;
+  }
+
+  .rarity-gem {
+    width: 10px;
+    height: 10px;
+    transform: rotate(45deg);
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+  .rarity-gem.mythic { background: var(--mythic); box-shadow: 0 0 8px rgba(255, 69, 69, 0.7); }
+  .rarity-gem.legendary { background: var(--legendary); box-shadow: 0 0 8px rgba(245, 195, 66, 0.7); }
+  .rarity-gem.epic { background: var(--epic); box-shadow: 0 0 8px rgba(183, 104, 255, 0.7); }
+
+  .skin-info-i {
+    color: var(--gold-mid);
+    font-size: 12px;
+    font-weight: 700;
+    opacity: 0.85;
+  }
+
+  .skins-empty {
+    padding: 26px 14px;
+    color: var(--text-muted);
+    font-size: 13.5px;
+    line-height: 1.6;
+  }
+
+  /* Floating Right-Side LIVE ESP PREVIEW Panel (Visuals Tab) */
+  .esp-preview-panel {
+    width: 224px;
+    height: 446px;
+    background: var(--bg-main);
+    border: 1.5px solid var(--gold-border);
+    border-radius: 10px;
+    box-shadow:
+      0 20px 50px rgba(0, 0, 0, 0.85),
+      0 0 18px rgba(196, 148, 58, 0.14);
+    display: none;
+    flex-direction: column;
+    overflow: hidden;
+    backdrop-filter: blur(10px);
+    animation: fadeSlideInRight 0.18s ease;
+    flex-shrink: 0;
+  }
+
+  .esp-preview-panel.visible {
+    display: flex;
+  }
+
+  .esp-preview-head {
+    height: 42px;
+    padding: 0 12px;
+    background: linear-gradient(180deg, rgba(28, 22, 14, 0.92), rgba(16, 12, 8, 0.92));
+    border-bottom: 1px solid rgba(196, 148, 58, 0.4);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .esp-preview-title {
+    font-size: 12.5px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: var(--gold-bright);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .esp-vis-btn {
+    height: 22px;
+    padding: 0 7px;
+    border-radius: 4px;
+    border: 1px solid rgba(62, 224, 127, 0.55);
+    background: rgba(62, 224, 127, 0.14);
+    color: var(--green);
+    font-family: inherit;
+    font-size: 10.5px;
+    font-weight: 700;
+    cursor: pointer;
+    letter-spacing: 0.4px;
+  }
+
+  .esp-vis-btn.occluded {
+    border-color: rgba(255, 77, 77, 0.65);
+    background: rgba(255, 77, 77, 0.16);
+    color: #ff7a7a;
+  }
+
+  .esp-stage {
+    position: relative;
+    flex: 1;
+    margin: 10px;
+    border-radius: 7px;
+    border: 1px solid rgba(126, 95, 40, 0.38);
+    background:
+      radial-gradient(circle at 50% 48%, rgba(196, 148, 58, 0.1) 0%, rgba(10, 8, 6, 0.95) 75%),
+      repeating-linear-gradient(0deg, rgba(255,220,150,0.025) 0 1px, transparent 1px 22px),
+      repeating-linear-gradient(90deg, rgba(255,220,150,0.025) 0 1px, transparent 1px 22px);
+    overflow: hidden;
+  }
+
+  .esp-stage svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .esp-preview-foot {
+    padding: 0 10px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+
+  /* Floating Right Action & Rarity Rail (Skins Tab only, like video 00:23-01:50) */
+  .right-rail {
+    width: 46px;
+    background: transparent;
+    border: none;
+    border-radius: 8px;
+    padding: 4px 2px;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    align-self: center;
+    animation: fadeSlideInRight 0.18s ease;
+  }
+
+  .right-rail.visible {
+    display: flex;
+  }
+
+  @keyframes fadeSlideInRight {
+    from { opacity: 0; transform: translateX(6px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  .right-rail .rail-btn::after {
+    left: auto;
+    right: calc(100% + 10px);
+    transform: translateY(-50%) translateX(4px);
+  }
+  .right-rail .rail-btn:hover::after {
+    transform: translateY(-50%) translateX(0);
+  }
+
+  .scan-ring-btn {
+    position: relative;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: rgba(20, 16, 11, 0.95);
+    border: 2px solid var(--gold-border);
+    color: var(--gold-bright);
+    font-size: 10px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s ease;
+  }
+
+  .scan-ring-btn:hover {
+    background: rgba(212, 162, 62, 0.2);
+    box-shadow: 0 0 12px rgba(242, 193, 78, 0.45);
+  }
+
+  .scan-ring-btn.scanning {
+    border-color: var(--gold-bright);
+    color: #fff;
+    box-shadow: 0 0 14px rgba(242, 193, 78, 0.6);
+  }
+
+  .rail-divider {
+    width: 24px;
+    height: 1px;
+    background: rgba(196, 148, 58, 0.35);
+    margin: 2px 0;
+  }
+
+  /* ================= CLOUD CONFIG TAB (00:02, 01:56) ================= */
+  .cloud-input-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .cloud-input {
+    flex: 1;
+    height: 34px;
+    background: var(--bg-input);
+    border: 1px solid var(--gold-border-soft);
+    border-radius: 5px;
+    padding: 0 12px;
+    color: #fff;
+    font-family: inherit;
+    font-size: 13.5px;
+    outline: none;
+  }
+
+  .cloud-input:focus {
+    border-color: var(--gold-bright);
+  }
+
+  .gold-btn {
+    height: 34px;
+    padding: 0 14px;
+    border-radius: 5px;
+    background: rgba(28, 22, 14, 0.96);
+    border: 1px solid var(--gold-border-soft);
+    color: #f5e6c5;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    transition: all 0.15s ease;
+  }
+
+  .gold-btn:hover {
+    background: rgba(196, 148, 58, 0.28);
+    border-color: var(--gold-bright);
+    color: #fff;
+  }
+
+  .gold-btn.primary {
+    background: linear-gradient(180deg, rgba(196, 148, 58, 0.36), rgba(120, 86, 26, 0.45));
+    border-color: var(--gold-bright);
+  }
+
+  .cloud-actions-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .saved-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+
+  .saved-table th {
+    text-align: left;
+    padding: 7px 10px;
+    color: var(--text-muted);
+    border-bottom: 1px solid rgba(196, 148, 58, 0.3);
+    font-weight: 700;
+  }
+
+  .saved-table th:last-child,
+  .saved-table td:last-child {
+    text-align: right;
+  }
+
+  .saved-table td {
+    padding: 8px 10px;
+    border-bottom: 1px solid rgba(126, 95, 40, 0.2);
+    font-weight: 600;
+  }
+
+  .mini-btn {
+    height: 24px;
+    padding: 0 10px;
+    border-radius: 4px;
+    border: 1px solid var(--gold-border-soft);
+    background: rgba(24, 19, 13, 0.95);
+    color: #f3e4c2;
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-left: 5px;
+  }
+
+  .mini-btn:hover {
+    border-color: var(--gold-bright);
+    background: rgba(196, 148, 58, 0.25);
+  }
+
+  .mini-btn.danger:hover {
+    border-color: var(--red);
+    background: rgba(255, 77, 77, 0.22);
+    color: #ff9c9c;
+  }
+
+  /* ================= MYTHIC / SKIN CONFIG POPUP (00:52-01:06) ================= */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.58);
+    z-index: 80;
+    display: none;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .modal-backdrop.open {
+    display: flex;
+  }
+
+  .skin-modal {
+    width: 520px;
+    background: rgba(16, 12, 8, 0.98);
+    border: 1.5px solid var(--gold-bright);
+    border-radius: 8px;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.9), 0 0 24px rgba(242, 193, 78, 0.2);
+    overflow: hidden;
+    animation: modalPop 0.16s ease;
+  }
+
+  @keyframes modalPop {
+    from { opacity: 0; transform: scale(0.95); }
+    to { opacity: 1; transform: scale(1); }
+  }
+
+  .modal-head {
+    padding: 10px 14px 8px;
+    border-bottom: 1px solid rgba(196, 148, 58, 0.4);
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+  }
+
+  .modal-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--mythic);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .modal-sub {
+    font-size: 12px;
+    color: var(--gold-bright);
+    margin-top: 2px;
+    font-weight: 600;
+  }
+
+  .modal-body {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    padding: 12px 14px;
+  }
+
+  .upgrade-group {
+    margin-bottom: 10px;
+  }
+
+  .upgrade-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--gold-bright);
+    letter-spacing: 0.7px;
+    margin-bottom: 5px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .seg-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 5px;
+  }
+
+  .seg-btn {
+    height: 28px;
+    border-radius: 4px;
+    border: 1px solid var(--gold-border-soft);
+    background: rgba(24, 19, 13, 0.95);
+    color: var(--text-main);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+
+  .seg-btn.active {
+    background: linear-gradient(180deg, #d9a43b, #9c6e1f);
+    border-color: #ffe399;
+    color: #fff;
+  }
+
+  .camo-box {
+    display: flex;
+    flex-direction: column;
+    height: 190px;
+  }
+
+  .camo-list {
+    flex: 1;
+    overflow-y: auto;
+    border: 1px solid var(--gold-border-soft);
+    border-radius: 5px;
+    background: rgba(11, 9, 6, 0.92);
+    padding: 4px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .camo-opt {
+    padding: 6px 10px;
+    border-radius: 4px;
+    font-size: 12.5px;
+    font-weight: 600;
+    text-align: center;
+    cursor: pointer;
+    color: var(--text-main);
+    border: 1px solid transparent;
+  }
+
+  .camo-opt:hover {
+    background: rgba(196, 148, 58, 0.16);
+  }
+
+  .camo-opt.active {
+    background: linear-gradient(90deg, rgba(212, 162, 62, 0.65), rgba(168, 118, 32, 0.65));
+    border-color: var(--gold-bright);
+    color: #fff;
+  }
+
+  .modal-footer {
+    padding: 0 14px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  /* Floating Draggable Project Logo Icon (Matches Menu.h FloatingCoreClicker) */
+  .floating-orb {
+    position: fixed;
+    left: 28px;
+    top: 86px;
+    z-index: 70;
+    width: 74px;
+    height: 74px;
+    border-radius: 50%;
+    background: #0e0b08;
+    border: 2px solid rgba(196, 148, 58, 0.72);
+    box-shadow: 0 0 18px rgba(0, 0, 0, 0.85), 0 0 14px rgba(242, 193, 78, 0.25);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: grab;
+    transition: transform 0.16s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    touch-action: none;
+  }
+
+  .floating-orb.menu-open {
+    border-color: var(--gold-bright);
+    box-shadow: 0 0 22px rgba(242, 193, 78, 0.55), 0 8px 20px rgba(0, 0, 0, 0.85);
+  }
+
+  .floating-orb.dragging {
+    cursor: grabbing;
+    transform: scale(1.06);
+  }
+
+  .floating-orb:hover:not(.dragging) {
+    transform: scale(1.08);
+    border-color: var(--gold-bright);
+  }
+
+  .floating-orb img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+    pointer-events: none;
+    display: block;
+  }
+
+  .orb-badge-online {
+    position: absolute;
+    left: -12px;
+    top: -6px;
+    background: rgba(15, 17, 23, 0.94);
+    border: 1px solid rgba(62, 224, 127, 0.45);
+    border-radius: 8px;
+    padding: 2px 6px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--green);
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    pointer-events: none;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.65);
+  }
+
+  .orb-badge-fps {
+    position: absolute;
+    right: -8px;
+    top: -6px;
+    min-width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: rgba(15, 17, 23, 0.94);
+    border: 1px solid rgba(242, 193, 78, 0.5);
+    font-size: 11px;
+    font-weight: 700;
+    color: #f5f5fa;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.65);
+  }
+
+  /* Toast Notification (Bottom-Left like video 00:18 / 00:31) */
+  .toast-stack {
+    position: fixed;
+    left: 20px;
+    bottom: 20px;
+    z-index: 90;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    pointer-events: none;
+  }
+
+  .toast-item {
+    background: rgba(14, 11, 8, 0.92);
+    border-left: 3px solid var(--gold-bright);
+    border-top: 1px solid rgba(196, 148, 58, 0.35);
+    border-right: 1px solid rgba(196, 148, 58, 0.35);
+    border-bottom: 1px solid rgba(196, 148, 58, 0.35);
+    color: #fff;
+    padding: 7px 14px;
+    border-radius: 4px;
+    font-size: 13px;
+    font-weight: 600;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.65);
+    animation: toastIn 0.2s ease;
+  }
+
+  @keyframes toastIn {
+    from { opacity: 0; transform: translateX(-16px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  .dump-box {
+    margin-top: 6px;
+    padding: 8px 10px;
+    border-radius: 5px;
+    background: rgba(12, 9, 6, 0.9);
+    border: 1px solid rgba(126, 95, 40, 0.35);
+    font-size: 12.5px;
+    color: var(--text-muted);
+  }
+  .dump-box strong {
+    color: var(--gold-bright);
+    display: block;
+    margin-bottom: 3px;
+  }
+
+  /* ================= DESIGN POLISH PASS ================= */
+
+  /* Glass window with animated shimmering gold edge */
+  .shadow-window {
+    background:
+      linear-gradient(160deg, rgba(34, 26, 15, 0.55) 0%, rgba(10, 8, 5, 0.0) 38%),
+      var(--bg-main);
+  }
+
+  .shadow-window::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 10px;
+    padding: 1.5px;
+    background: linear-gradient(120deg, transparent 0%, rgba(255, 224, 138, 0.9) 18%, transparent 36%, transparent 100%);
+    background-size: 260% 100%;
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    animation: edgeShimmer 5.5s linear infinite;
+    pointer-events: none;
+    z-index: 5;
+  }
+
+  @keyframes edgeShimmer {
+    from { background-position: 160% 0; }
+    to { background-position: -100% 0; }
+  }
+
+  /* Subtle scanline texture */
+  .shadow-window::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.012) 0 1px, transparent 1px 3px);
+    pointer-events: none;
+    z-index: 4;
+    border-radius: 10px;
+  }
+
+  .top-header {
+    position: relative;
+    background:
+      linear-gradient(180deg, rgba(40, 31, 18, 0.95) 0%, rgba(16, 12, 8, 0.95) 100%);
+  }
+
+  .top-header::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--gold-bright), transparent);
+    opacity: 0.8;
+  }
+
+  .brand-title .gold {
+    background: linear-gradient(180deg, #ffe9a8 0%, #d99a2b 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    text-shadow: none;
+    filter: drop-shadow(0 0 6px rgba(242, 193, 78, 0.45));
+  }
+
+  .center-pill {
+    box-shadow: inset 0 0 12px rgba(242, 193, 78, 0.08), 0 0 10px rgba(0, 0, 0, 0.5);
+  }
+
+  /* Cards: gradient header + diamond bullet */
+  .card {
+    background: linear-gradient(180deg, rgba(26, 20, 12, 0.9), rgba(14, 11, 7, 0.9));
+    box-shadow: inset 0 1px 0 rgba(255, 224, 138, 0.06);
+  }
+
+  .card-header {
+    background: linear-gradient(90deg, rgba(196, 148, 58, 0.16), transparent 70%);
+    border-bottom: 1px solid transparent;
+    border-image: linear-gradient(90deg, rgba(242, 193, 78, 0.7), rgba(196, 148, 58, 0.05)) 1;
+  }
+
+  .card-title::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    background: var(--gold-bright);
+    transform: rotate(45deg);
+    box-shadow: 0 0 8px var(--gold-bright);
+  }
+
+  /* Toggle rows: left accent bar, lift on hover, glow when on */
+  .toggle-row, .skin-item, .accordion-card {
+    position: relative;
+  }
+
+  .toggle-row::before, .skin-item::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 22%;
+    bottom: 22%;
+    width: 3px;
+    border-radius: 0 3px 3px 0;
+    background: var(--gold-bright);
+    box-shadow: 0 0 8px var(--gold-bright);
+    transform: scaleY(0);
+    transition: transform 0.18s ease;
+  }
+
+  .toggle-row.on::before, .skin-item:hover::before {
+    transform: scaleY(1);
+  }
+
+  .toggle-row:hover, .skin-item:hover {
+    transform: translateX(2px);
+  }
+
+  .toggle-row.on {
+    background: linear-gradient(90deg, rgba(86, 62, 24, 0.55), rgba(30, 23, 13, 0.92) 70%);
+    box-shadow: 0 0 14px rgba(242, 193, 78, 0.12), inset 0 0 0 1px rgba(255, 224, 138, 0.08);
+  }
+
+  .toggle-row, .skin-item {
+    transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease, box-shadow 0.18s ease;
+  }
+
+  /* Dot switch gets a pulsing halo when on */
+  .toggle-row.on .dot-switch {
+    animation: dotPulse 1.8s ease-in-out infinite;
+  }
+
+  @keyframes dotPulse {
+    0%, 100% { box-shadow: 0 0 6px var(--gold-bright); }
+    50% { box-shadow: 0 0 14px var(--gold-bright), 0 0 4px #fff; }
+  }
+
+  /* Staggered entry for rows when a tab opens */
+  .tab-pane.active .toggle-row,
+  .tab-pane.active .accordion-card,
+  .tab-pane.active .skin-item {
+    animation: rowIn 0.32s ease both;
+  }
+
+  .tab-pane.active .card-scroll > *:nth-child(1) { animation-delay: 0.00s; }
+  .tab-pane.active .card-scroll > *:nth-child(2) { animation-delay: 0.03s; }
+  .tab-pane.active .card-scroll > *:nth-child(3) { animation-delay: 0.06s; }
+  .tab-pane.active .card-scroll > *:nth-child(4) { animation-delay: 0.09s; }
+  .tab-pane.active .card-scroll > *:nth-child(5) { animation-delay: 0.12s; }
+  .tab-pane.active .card-scroll > *:nth-child(6) { animation-delay: 0.15s; }
+  .tab-pane.active .card-scroll > *:nth-child(n+7) { animation-delay: 0.18s; }
+
+  @keyframes rowIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Selector arrows & slider polish */
+  .selector-bar {
+    background: linear-gradient(180deg, rgba(8, 6, 4, 0.98), rgba(18, 14, 9, 0.98));
+    box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.7);
+  }
+
+  .sel-arrow:active {
+    transform: scale(0.85);
+  }
+
+  .gold-range {
+    height: 6px;
+    box-shadow: 0 0 8px rgba(242, 193, 78, 0.18);
+  }
+
+  .gold-range::-webkit-slider-thumb {
+    transition: transform 0.12s ease;
+  }
+
+  .gold-range::-webkit-slider-thumb:hover {
+    transform: scale(1.25);
+  }
+
+  /* Buttons: gradient + sweep shine */
+  .gold-btn {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(180deg, rgba(40, 31, 18, 0.98), rgba(22, 17, 10, 0.98));
+  }
+
+  .gold-btn::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -80%;
+    width: 50%;
+    height: 100%;
+    background: linear-gradient(100deg, transparent, rgba(255, 236, 170, 0.28), transparent);
+    transform: skewX(-20deg);
+    transition: left 0.45s ease;
+  }
+
+  .gold-btn:hover::after {
+    left: 130%;
+  }
+
+  .gold-btn:active {
+    transform: scale(0.97);
+  }
+
+  /* Skin rows: rarity glow tint */
+  .skin-item .rarity-gem.mythic ~ span { text-shadow: 0 0 10px rgba(255, 69, 69, 0.22); }
+
+  /* Wheel icons: stronger active glow ring + soft pulse */
+  .wheel-item.active {
+    animation: wheelPulse 2.2s ease-in-out infinite;
+  }
+
+  @keyframes wheelPulse {
+    0%, 100% { box-shadow: 0 0 14px rgba(242, 193, 78, 0.45); }
+    50% { box-shadow: 0 0 26px rgba(242, 193, 78, 0.8), 0 0 4px #fff3c4; }
+  }
+
+  /* Floating logo orb: slow rotating ring */
+  .floating-orb::before {
+    content: "";
+    position: absolute;
+    inset: -6px;
+    border-radius: 50%;
+    border: 1.5px dashed rgba(242, 193, 78, 0.55);
+    animation: orbSpin 14s linear infinite;
+    pointer-events: none;
+  }
+
+  @keyframes orbSpin {
+    to { transform: rotate(360deg); }
+  }
+
+  /* Toast: gold progress underline */
+  .toast-item {
+    position: relative;
+    overflow: hidden;
+    backdrop-filter: blur(8px);
+  }
+
+  .toast-item::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    height: 2px;
+    width: 100%;
+    background: linear-gradient(90deg, var(--gold-bright), transparent);
+    animation: toastBar 2.4s linear forwards;
+  }
+
+  @keyframes toastBar {
+    from { transform: scaleX(1); transform-origin: left; }
+    to { transform: scaleX(0); transform-origin: left; }
+  }
+
+  /* ESP preview panel: radar sweep */
+  .esp-stage::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, transparent 0%, rgba(242, 193, 78, 0.09) 50%, transparent 100%);
+    height: 40%;
+    animation: radarSweep 3.6s ease-in-out infinite;
+    pointer-events: none;
+  }
+
+  @keyframes radarSweep {
+    0% { transform: translateY(-100%); }
+    100% { transform: translateY(260%); }
+  }
+
+  /* Modal polish */
+  .skin-modal {
+    background: linear-gradient(170deg, rgba(30, 23, 13, 0.99), rgba(12, 9, 6, 0.99));
+  }
+
+  .modal-backdrop {
+    backdrop-filter: blur(3px);
+  }
+
+  .seg-btn.active, .camo-opt.active {
+    box-shadow: 0 0 12px rgba(242, 193, 78, 0.35);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+  }
+
+  /* ===== Wheel centered AROUND the logo orb (fixed, follows orb) ===== */
+  .overlay-stage { padding-left: 0; }
+  .overlay-stage.nav-only { pointer-events: none; }
+  .wheel-item { color: #e3d3b0; }
+
+  .wheel-nav-layer {
+    position: fixed;
+    left: 0;
+    top: 0;
+    transform: scale(0.55);
+    z-index: 60;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.26s ease, transform 0.3s cubic-bezier(.2,.9,.3,1.2);
+  }
+
+  .wheel-nav-layer.visible {
+    opacity: 1;
+    transform: scale(1);
+    pointer-events: auto;
+  }
+
+  /* no hover effects until the wheel has fully opened */
+  .wheel-nav-layer.rolling,
+  .wheel-nav-layer.rolling * {
+    pointer-events: none !important;
+    cursor: default !important;
+  }
+
+  .wheel-nav-layer.rolling .wheel-item::after {
+    display: none;
+  }
+
+  /* roll animation is driven by JS (rollP) */
+  .wheel-nav-layer,
+  .wheel-nav-layer.visible {
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .wheel-nav-layer .nav-hint {
+    opacity: 0;
+    bottom: -22px;
+  }
+
+  .wheel-nav-layer.nav-mode .nav-hint {
+    opacity: 0.9;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+  }
+
+  /* ===== Menu states: closed / nav-only (wheel from logo) / open ===== */
+  .shadow-window,
+  .esp-preview-panel,
+  .right-rail {
+    transition: opacity 0.26s ease, transform 0.26s ease;
+  }
+
+  .overlay-stage.nav-only .shadow-window,
+  .overlay-stage.nav-only .esp-preview-panel,
+  .overlay-stage.nav-only .right-rail {
+    opacity: 0;
+    transform: translateX(-34px) scale(0.97);
+    pointer-events: none;
+  }
+
+  .overlay-stage.nav-only .wheel-nav-layer {
+    filter: drop-shadow(0 0 18px rgba(242, 193, 78, 0.18));
+  }
+
+  .nav-hint {
+    position: absolute;
+    left: 50%;
+    bottom: -34px;
+    transform: translateX(-50%);
+    white-space: nowrap;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    color: var(--gold-bright);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+  }
+
+  .overlay-stage.nav-only .nav-hint {
+    opacity: 0.85;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+  }
+
+  /* ===== Wheel centered AROUND the logo orb (fixed, follows orb) ===== */
+  .overlay-stage { padding-left: 0; }
+  .overlay-stage.nav-only { pointer-events: none; }
+  .wheel-item { color: #e3d3b0; }
+
+  .wheel-nav-layer {
+    position: fixed;
+    left: 0;
+    top: 0;
+    transform: scale(0.55);
+    z-index: 60;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.26s ease, transform 0.3s cubic-bezier(.2,.9,.3,1.2);
+  }
+
+  .wheel-nav-layer.visible {
+    opacity: 1;
+    transform: scale(1);
+    pointer-events: auto;
+  }
+
+  /* no hover effects until the wheel has fully opened */
+  .wheel-nav-layer.rolling,
+  .wheel-nav-layer.rolling * {
+    pointer-events: none !important;
+    cursor: default !important;
+  }
+
+  .wheel-nav-layer.rolling .wheel-item::after {
+    display: none;
+  }
+
+  /* roll animation is driven by JS (rollP) */
+  .wheel-nav-layer,
+  .wheel-nav-layer.visible {
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .wheel-nav-layer .nav-hint {
+    opacity: 0;
+    bottom: -22px;
+  }
+
+  .wheel-nav-layer.nav-mode .nav-hint {
+    opacity: 0.9;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+  }
+
+  /* ================= NEW LAYOUT: TILE DASHBOARD ================= */
+  .shadow-window { height: 486px; }
+  .esp-preview-panel { height: 486px; }
+
+  .card-scroll {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: min-content;
+    gap: 8px;
+    padding: 10px;
+    align-content: start;
+  }
+
+  .card-scroll > .sub-control,
+  .card-scroll > .accordion-card,
+  .card-scroll > .mem-grid,
+  .card-scroll > .selector-block,
+  .card-scroll > .slider-block,
+  .card-scroll > .dump-box,
+  .card-scroll > div[style*="font-size"],
+  .card-scroll > .cloud-input-row,
+  .card-scroll > .cloud-actions-row,
+  .card-scroll > .saved-table,
+  .card-scroll > .skin-item {
+    grid-column: 1 / -1;
+  }
+
+  .mem-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .card-scroll .toggle-row,
+  .mem-grid .toggle-row {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-end;
+    min-height: 62px;
+    padding: 10px 12px;
+    gap: 6px;
+    border-radius: 8px;
+    background:
+      radial-gradient(circle at 100% 0%, rgba(196, 148, 58, 0.10), transparent 55%),
+      var(--bg-row);
+  }
+
+  .card-scroll .toggle-row::before,
+  .mem-grid .toggle-row::before {
+    left: 0;
+    top: auto;
+    bottom: 0;
+    width: 100%;
+    height: 2px;
+    border-radius: 0;
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+
+  .card-scroll .toggle-row.on::before,
+  .mem-grid .toggle-row.on::before {
+    transform: scaleX(1);
+  }
+
+  .card-scroll .toggle-row:hover,
+  .mem-grid .toggle-row:hover {
+    transform: translateY(-2px);
+  }
+
+  .toggle-row .row-left {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    font-size: 13px;
+    line-height: 1.15;
+  }
+
+  .toggle-row .row-left svg {
+    width: 26px;
+    height: 26px;
+    padding: 5px;
+    border-radius: 7px;
+    background: rgba(196, 148, 58, 0.14);
+    border: 1px solid rgba(196, 148, 58, 0.35);
+  }
+
+  .toggle-row.on .row-left svg {
+    background: rgba(242, 193, 78, 0.28);
+    border-color: var(--gold-bright);
+    box-shadow: 0 0 10px rgba(242, 193, 78, 0.35);
+  }
+
+  .toggle-row > .dot-switch,
+  .toggle-row > .pill-switch {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+  }
+
+  .accordion-card.on {
+    box-shadow: 0 0 16px rgba(242, 193, 78, 0.12);
+  }
+
+  .vip-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 28px;
+    padding: 0 10px 0 4px;
+    border-radius: 999px;
+    background: rgba(12, 9, 6, 0.92);
+    border: 1px solid var(--gold-border-soft);
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    color: #f6e7c4;
+  }
+
+  .vip-chip img {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 1px solid var(--gold-bright);
+  }
+
+  .vip-chip em {
+    font-style: normal;
+    color: var(--gold-bright);
+  }
+
+  .status-bar {
+    height: 26px;
+    flex-shrink: 0;
+    padding: 0 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: linear-gradient(180deg, rgba(16, 12, 8, 0.95), rgba(8, 6, 4, 0.98));
+    border-top: 1px solid rgba(196, 148, 58, 0.35);
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+    color: var(--text-muted);
+    position: relative;
+    z-index: 6;
+  }
+
+  .status-bar .sb-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .status-bar .sb-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 8px var(--green);
+  }
+
+  .status-bar b {
+    color: var(--gold-bright);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+  }
+
+  /* ===== Wheel centered AROUND the logo orb (fixed, follows orb) ===== */
+  .overlay-stage { padding-left: 0; }
+  .overlay-stage.nav-only { pointer-events: none; }
+  .wheel-item { color: #e3d3b0; }
+
+  .wheel-nav-layer {
+    position: fixed;
+    left: 0;
+    top: 0;
+    transform: scale(0.55);
+    z-index: 60;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.26s ease, transform 0.3s cubic-bezier(.2,.9,.3,1.2);
+  }
+
+  .wheel-nav-layer.visible {
+    opacity: 1;
+    transform: scale(1);
+    pointer-events: auto;
+  }
+
+  /* no hover effects until the wheel has fully opened */
+  .wheel-nav-layer.rolling,
+  .wheel-nav-layer.rolling * {
+    pointer-events: none !important;
+    cursor: default !important;
+  }
+
+  .wheel-nav-layer.rolling .wheel-item::after {
+    display: none;
+  }
+
+  /* roll animation is driven by JS (rollP) */
+  .wheel-nav-layer,
+  .wheel-nav-layer.visible {
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .wheel-nav-layer .nav-hint {
+    opacity: 0;
+    bottom: -22px;
+  }
+
+  .wheel-nav-layer.nav-mode .nav-hint {
+    opacity: 0.9;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+  }
+
+  /* ===== Menu states: closed / nav-only (wheel from logo) / open ===== */
+  .shadow-window,
+  .esp-preview-panel,
+  .right-rail {
+    transition: opacity 0.26s ease, transform 0.26s ease;
+  }
+
+  .overlay-stage.nav-only .shadow-window,
+  .overlay-stage.nav-only .esp-preview-panel,
+  .overlay-stage.nav-only .right-rail {
+    opacity: 0;
+    transform: translateX(-34px) scale(0.97);
+    pointer-events: none;
+  }
+
+  .overlay-stage.nav-only .wheel-nav-layer {
+    filter: drop-shadow(0 0 18px rgba(242, 193, 78, 0.18));
+  }
+
+  .nav-hint {
+    position: absolute;
+    left: 50%;
+    bottom: -34px;
+    transform: translateX(-50%);
+    white-space: nowrap;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    color: var(--gold-bright);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+  }
+
+  .overlay-stage.nav-only .nav-hint {
+    opacity: 0.85;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+  }
+
+  /* ===== Wheel centered AROUND the logo orb (fixed, follows orb) ===== */
+  .overlay-stage { padding-left: 0; }
+  .overlay-stage.nav-only { pointer-events: none; }
+  .wheel-item { color: #e3d3b0; }
+
+  .wheel-nav-layer {
+    position: fixed;
+    left: 0;
+    top: 0;
+    transform: scale(0.55);
+    z-index: 60;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.26s ease, transform 0.3s cubic-bezier(.2,.9,.3,1.2);
+  }
+
+  .wheel-nav-layer.visible {
+    opacity: 1;
+    transform: scale(1);
+    pointer-events: auto;
+  }
+
+  /* no hover effects until the wheel has fully opened */
+  .wheel-nav-layer.rolling,
+  .wheel-nav-layer.rolling * {
+    pointer-events: none !important;
+    cursor: default !important;
+  }
+
+  .wheel-nav-layer.rolling .wheel-item::after {
+    display: none;
+  }
+
+  /* roll animation is driven by JS (rollP) */
+  .wheel-nav-layer,
+  .wheel-nav-layer.visible {
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .wheel-nav-layer .nav-hint {
+    opacity: 0;
+    bottom: -22px;
+  }
+
+  .wheel-nav-layer.nav-mode .nav-hint {
+    opacity: 0.9;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="game-backdrop"></div>
+
+<div class="preview-banner">
+  <span class="pill-dot"></span>
+  <span><strong>HTML PREVIEW</strong> — Shadow Mod Menu v17 (Wheel Spin Nav Behind ImGui)</span>
+  <span style="color:#d6b267">Click the logo → nav wheel appears → tap a tab to open it</span>
+</div>
+
+<!-- Floating Draggable Project Logo Icon (GHOSST PREMIUM) -->
+<div class="floating-orb menu-open" id="floatingOrb" title="Drag to move · Click to open/close menu">
+  <span class="orb-badge-online">&#9679; 2</span>
+  <span class="orb-badge-fps">60</span>
+  <img src="preview_logo.png" alt="GHOSST Logo" />
+</div>
+
+<!-- Main Overlay Stage -->
+<div class="overlay-stage hidden" id="overlayStage">
+
+  <div class="wheel-anchor">
+    <!-- TRANSPARENT SPINNING WHEEL NAV BEHIND IMGUI (Center-Left) -->
+    <div class="wheel-nav-layer" id="wheelNav" title="Scroll or click to spin wheel">
+      <div class="wheel-arc-ring"></div>
+      <div class="wheel-arc-ring-inner"></div>
+      <div class="wheel-focal-glow"></div>
+      <svg class="wheel-ticks" id="wheelTicks" viewBox="0 0 320 320">
+        <circle cx="160" cy="160" r="156" fill="none" stroke="rgba(242,193,78,0.38)" stroke-width="6" stroke-dasharray="1.4 11.2"/>
+        <circle cx="160" cy="160" r="112" fill="none" stroke="rgba(196,148,58,0.2)" stroke-width="1"/>
+      </svg>
+      <div class="wheel-focal-marker"></div>
+      <div class="wheel-label-chip" id="wheelLabel">VISUALS</div>
+      <div class="nav-hint">TAP A TAB TO OPEN</div>
+
+      <button class="wheel-item active" data-tab="visuals" data-index="0" data-tip="Visuals">
+        <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+      </button>
+      <button class="wheel-item" data-tab="aiming" data-index="1" data-tip="Aiming">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/></svg>
+      </button>
+      <button class="wheel-item" data-tab="memory" data-index="2" data-tip="Server Memory">
+        <svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+      </button>
+      <button class="wheel-item" data-tab="config" data-index="3" data-tip="Server Config">
+        <svg viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+      </button>
+      <button class="wheel-item" data-tab="skins" data-index="4" data-tip="Skins">
+        <svg viewBox="0 0 24 24"><path d="M20.38 3.46L16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/></svg>
+      </button>
+      <button class="wheel-item" data-tab="favorites" data-index="5" data-tip="Favorites">
+        <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+      </button>
+      <button class="wheel-item" data-tab="settings" data-index="6" data-tip="Settings">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </button>
+      <button class="wheel-item" data-tab="cloud" data-index="7" data-tip="Cloud Config">
+        <svg viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+      </button>
+    </div>
+
+    <!-- MAIN WINDOW -->
+  <div class="shadow-window">
+    <!-- Top Header -->
+    <div class="top-header">
+      <div class="brand-zone">
+        <div class="brand-title"><span class="gold">SHADOW</span> MOD MENU v17</div>
+        <div class="brand-sub" id="sessionTimer">Session 00h 00m 45s</div>
+      </div>
+
+      <div class="center-pill">
+        <span>
+          <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span id="onlineCount">2</span>
+        </span>
+        <span>
+          <svg viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          <span id="fpsCounter">60 FPS</span>
+        </span>
+      </div>
+
+      <div class="header-actions">
+        <span class="vip-chip"><img src="preview_logo.png" alt="" /> VIP <em>29d left</em></span>
+        <button class="hdr-btn" id="langBtn" title="Switch Language">EN</button>
+        <button class="hdr-btn" id="minimizeBtn" title="Minimize to Floating Icon">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="2" y="6" width="14" height="12" rx="2"/><polygon points="22 8 16 12 22 16 22 8"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Content Body -->
+    <div class="content-body">
+
+      <!-- TAB 0: VISUALS -->
+      <div class="tab-pane active" id="tab-visuals">
+        <div class="two-col">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">VISUALS</div>
+            </div>
+            <div class="card-scroll">
+              <div class="toggle-row on" data-toast="Esp Enable">
+                <span class="row-left">
+                  <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                  Esp Enable
+                </span>
+                <span class="dot-switch"></span>
+              </div>
+
+              <div class="toggle-row" data-toast="Esp Box" data-sub="sub-esp-box">
+                <span class="row-left">
+                  <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="1"/></svg>
+                  Esp Box
+                </span>
+                <span class="dot-switch"></span>
+              </div>
+              <div class="sub-control" id="sub-esp-box">
+                <div class="selector-bar" data-options="Corner Box,Full Box,Target Lock" data-idx="0">
+                  <button class="sel-arrow" data-dir="-1">&#9664;</button>
+                  <span class="sel-val">Corner Box</span>
+                  <button class="sel-arrow" data-dir="1">&#9654;</button>
+                </div>
+              </div>
+
+              <div class="toggle-row" data-toast="Esp Line" data-sub="sub-esp-line">
+                <span class="row-left">
+                  <svg viewBox="0 0 24 24"><line x1="4" y1="20" x2="20" y2="4"/><circle cx="4" cy="20" r="2"/><circle cx="20" cy="4" r="2"/></svg>
+                  Esp Line
+                </span>
+                <span class="dot-switch"></span>
+              </div>
+              <div class="sub-control" id="sub-esp-line">
+                <div class="selector-bar" data-options="Top,Bot,Center" data-idx="0">
+                  <button class="sel-arrow" data-dir="-1">&#9664;</button>
+                  <span class="sel-val">Top</span>
+                  <button class="sel-arrow" data-dir="1">&#9654;</button>
+                </div>
+              </div>
+
+              <div class="toggle-row" data-toast="Esp Skeleton">
+                <span class="row-left">
+                  <svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.5"/><path d="M12 7.5v7M8 10h8M12 14.5l-3.5 5.5M12 14.5l3.5 5.5"/></svg>
+                  Esp Skeleton
+                </span>
+                <span class="dot-switch"></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">VISUALS</div>
+            </div>
+            <div class="card-scroll">
+              <div class="toggle-row" data-toast="Esp Name + Health" data-sub="sub-esp-name">
+                <span class="row-left">
+                  <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M14 10h4M14 14h4"/></svg>
+                  Esp Name + Health
+                </span>
+                <span class="dot-switch"></span>
+              </div>
+              <div class="sub-control" id="sub-esp-name">
+                <div class="selector-bar" data-options="Top,Left Side,Right Side" data-idx="0">
+                  <button class="sel-arrow" data-dir="-1">&#9664;</button>
+                  <span class="sel-val">Top</span>
+                  <button class="sel-arrow" data-dir="1">&#9654;</button>
+                </div>
+              </div>
+
+              <div class="toggle-row" data-toast="Esp Health Bar">
+                <span class="row-left">
+                  <svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                  Esp Health Bar
+                </span>
+                <span class="dot-switch"></span>
+              </div>
+
+              <div class="toggle-row" data-toast="Esp Distance">
+                <span class="row-left">
+                  <svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/><path d="M17 7h4v4"/></svg>
+                  Esp Distance
+                </span>
+                <span class="dot-switch"></span>
+              </div>
+
+              <div class="toggle-row" data-toast="Esp Count">
+                <span class="row-left">
+                  <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+                  Esp Count
+                </span>
+                <span class="dot-switch"></span>
+              </div>
+
+              <div class="toggle-row" data-toast="Custom Crosshair">
+                <span class="row-left">
+                  <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><line x1="12" y1="2" x2="12" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/></svg>
+                  Custom Crosshair
+                </span>
+                <span class="dot-switch"></span>
+              </div>
+
+              <div class="toggle-row" data-toast="Visible Checker">
+                <span class="row-left">
+                  <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                  Visible Checker
+                </span>
+                <span class="dot-switch"></span>
+              </div>
+
+              <div class="toggle-row" data-toast="Spectate Warning">
+                <span class="row-left">
+                  <svg viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                  Spectate Warning
+                </span>
+                <span class="dot-switch"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 1: AIMING -->
+      <div class="tab-pane" id="tab-aiming">
+        <div class="two-col">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">AIMING</div>
+            </div>
+            <div class="card-scroll">
+              <div class="toggle-row" data-toast="Bullet Track">
+                <span class="row-left">
+                  <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>
+                  Enable Bullet Track
+                </span>
+                <span class="dot-switch"></span>
+              </div>
+              <div class="toggle-row" data-toast="Aimbot" data-sub="sub-aim-speed">
+                <span class="row-left">
+                  <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                  Enable Aimbot
+                </span>
+                <span class="dot-switch"></span>
+              </div>
+              <div class="sub-control" id="sub-aim-speed">
+                <div class="slider-block">
+                  <div class="selector-label">Speed Aim</div>
+                  <div class="slider-row">
+                    <input type="range" class="gold-range" min="0" max="0.30" step="0.01" value="0.12" data-dec="2" />
+                    <span class="slider-val">0.12</span>
+                  </div>
+                </div>
+              </div>
+              <div class="toggle-row" data-toast="Hide FOV">
+                <span class="row-left">
+                  <svg viewBox="0 0 24 24"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                  Hide FOV
+                </span>
+                <span class="dot-switch"></span>
+              </div>
+              <div class="toggle-row" data-toast="Hide FOV Aim">
+                <span class="row-left">
+                  <svg viewBox="0 0 24 24"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                  Hide FOV Aim
+                </span>
+                <span class="dot-switch"></span>
+              </div>
+              <div class="toggle-row" data-toast="Visible Check">
+                <span class="row-left">
+                  <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                  Visible Check
+                </span>
+                <span class="dot-switch"></span>
+              </div>
+              <div class="toggle-row" data-toast="Multi Target">
+                <span class="row-left">
+                  <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>
+                  Multi Target
+                </span>
+                <span class="dot-switch"></span>
+              </div>
+              <div class="toggle-row" data-toast="Wallshot">
+                <span class="row-left">
+                  <svg viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                  Wallshot
+                </span>
+                <span class="dot-switch"></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">AIMING</div>
+            </div>
+            <div class="card-scroll" style="gap: 12px; padding-top: 12px;">
+              <div class="selector-block">
+                <div class="selector-label">
+                  <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>
+                  Target
+                </div>
+                <div class="selector-bar" data-options="HEADS,CHESTS,BODY" data-idx="0">
+                  <button class="sel-arrow" data-dir="-1">&#9664;</button>
+                  <span class="sel-val">HEADS</span>
+                  <button class="sel-arrow" data-dir="1">&#9654;</button>
+                </div>
+              </div>
+
+              <div class="selector-block">
+                <div class="selector-label">
+                  <svg viewBox="0 0 24 24"><path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/><circle cx="12" cy="12" r="2"/></svg>
+                  Nearby
+                </div>
+                <div class="selector-bar" data-options="DISTANCE,CIRCLE FOV" data-idx="1">
+                  <button class="sel-arrow" data-dir="-1">&#9664;</button>
+                  <span class="sel-val">CIRCLE FOV</span>
+                  <button class="sel-arrow" data-dir="1">&#9654;</button>
+                </div>
+              </div>
+
+              <div class="slider-block">
+                <div class="selector-label">
+                  <svg viewBox="0 0 24 24"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+                  FOV Size
+                </div>
+                <div class="slider-row">
+                  <input type="range" class="gold-range" min="0" max="500" step="5" value="160" data-dec="0" />
+                  <span class="slider-val">160</span>
+                </div>
+              </div>
+
+              <div class="selector-block">
+                <div class="selector-label">
+                  <svg viewBox="0 0 24 24"><path d="M18 11V6a2 2 0 0 0-4 0v5"/><path d="M14 10V4a2 2 0 0 0-4 0v6"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M6 14v2a6 6 0 0 0 12 0v-5"/></svg>
+                  Trigger
+                </div>
+                <div class="selector-bar" data-options="NONE,SHOOTING,SCOPING" data-idx="0">
+                  <button class="sel-arrow" data-dir="-1">&#9664;</button>
+                  <span class="sel-val">NONE</span>
+                  <button class="sel-arrow" data-dir="1">&#9654;</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: SERVER MEMORY -->
+      <div class="tab-pane" id="tab-memory">
+        <div class="card" style="height:100%;">
+          <div class="card-header">
+            <div class="card-title">SERVER MEMORY</div>
+          </div>
+          <div class="card-scroll">
+            <div class="mem-grid" id="memoryGrid"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: SERVER CONFIG (Expandable Accordion Cards like Video 00:16-00:22) -->
+      <div class="tab-pane" id="tab-config">
+        <div class="card" style="height:100%;">
+          <div class="card-header">
+            <div class="card-title">SERVER CONFIG</div>
+          </div>
+          <div class="card-scroll" style="gap: 8px;">
+
+            <div class="accordion-card on">
+              <div class="accordion-head">
+                <span class="row-left">
+                  <svg viewBox="0 0 24 24"><path d="M15 4V2M15 16v-2M8 9h2M20 9h2M17.8 11.8L19 13M17.8 6.2L19 5M3 21l9-9M12.2 6.2L11 5"/></svg>
+                  Magic Bullet ++
+                </span>
+                <span class="pill-switch"></span>
+              </div>
+              <div class="accordion-body">
+                <div class="selector-block">
+                  <div class="selector-label">Target</div>
+                  <select class="gold-select">
+                    <option>Head</option>
+                    <option>Upbody</option>
+                    <option>Body</option>
+                    <option>Off</option>
+                  </select>
+                </div>
+                <div class="slider-block">
+                  <div class="selector-label">Expand Hitbox</div>
+                  <div class="slider-row">
+                    <input type="range" class="gold-range" min="0" max="10" step="0.05" value="1.50" data-dec="2" />
+                    <span class="slider-val">1.50</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="accordion-card">
+              <div class="accordion-head">
+                <span class="row-left">
+                  <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>
+                  Smooth Aimbot
+                </span>
+                <span class="pill-switch"></span>
+              </div>
+              <div class="accordion-body">
+                <div class="slider-block">
+                  <div class="selector-label">Strength</div>
+                  <div class="slider-row">
+                    <input type="range" class="gold-range" min="0" max="100" step="1" value="45" data-dec="0" />
+                    <span class="slider-val">45</span>
+                  </div>
+                </div>
+                <div class="slider-block">
+                  <div class="selector-label">Aimbot FOV XY</div>
+                  <div class="slider-row">
+                    <input type="range" class="gold-range" min="0" max="100" step="1" value="60" data-dec="0" />
+                    <span class="slider-val">60</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="accordion-card">
+              <div class="accordion-head">
+                <span class="row-left">
+                  <svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+                  BR Pickup Range
+                </span>
+                <span class="pill-switch"></span>
+              </div>
+              <div class="accordion-body">
+                <div class="slider-block">
+                  <div class="selector-label">Pickup Range</div>
+                  <div class="slider-row">
+                    <input type="range" class="gold-range" min="1" max="500" step="1" value="120" data-dec="0" />
+                    <span class="slider-val">120</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="accordion-card">
+              <div class="accordion-head">
+                <span class="row-left">
+                  <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 10 10"/><path d="M12 12l6-4"/></svg>
+                  Speedhack / Movement Boost
+                </span>
+                <span class="pill-switch"></span>
+              </div>
+              <div class="accordion-body">
+                <div class="slider-block">
+                  <div class="selector-label">Speed Multiplier</div>
+                  <div class="slider-row">
+                    <input type="range" class="gold-range" min="1" max="10" step="1" value="3" data-dec="0" />
+                    <span class="slider-val">3</span>
+                  </div>
+                </div>
+                <div class="slider-block">
+                  <div class="selector-label">Long Slide</div>
+                  <div class="slider-row">
+                    <input type="range" class="gold-range" min="0" max="100" step="1" value="40" data-dec="0" />
+                    <span class="slider-val">40</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="accordion-card">
+              <div class="accordion-head">
+                <span class="row-left">
+                  <svg viewBox="0 0 24 24"><path d="M2 18l5-5 4 4 8-8 3 3"/></svg>
+                  Snowboard Speed
+                </span>
+                <span class="pill-switch"></span>
+              </div>
+              <div class="accordion-body">
+                <div class="slider-block">
+                  <div class="selector-label">Snow Speed</div>
+                  <div class="slider-row">
+                    <input type="range" class="gold-range" min="0" max="100" step="1" value="50" data-dec="0" />
+                    <span class="slider-val">50</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="accordion-card">
+              <div class="accordion-head">
+                <span class="row-left">
+                  <svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+                  High Jump
+                </span>
+                <span class="pill-switch"></span>
+              </div>
+              <div class="accordion-body">
+                <div class="slider-block">
+                  <div class="selector-label">Jump Power</div>
+                  <div class="slider-row">
+                    <input type="range" class="gold-range" min="1" max="3" step="0.1" value="1.8" data-dec="1" />
+                    <span class="slider-val">1.8</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="toggle-row" data-toast="Silent Steps"><span class="row-left">Silent Steps</span><span class="pill-switch"></span></div>
+            <div class="toggle-row" data-toast="Fog Remover"><span class="row-left">Fog Remover</span><span class="pill-switch"></span></div>
+            <div class="toggle-row" data-toast="Cold-Blooded"><span class="row-left">Cold-Blooded</span><span class="pill-switch"></span></div>
+            <div class="toggle-row" data-toast="Always Sprint"><span class="row-left">Always Sprint</span><span class="pill-switch"></span></div>
+            <div class="toggle-row" data-toast="Rapid Fire"><span class="row-left">Rapid Fire</span><span class="pill-switch"></span></div>
+            <div class="toggle-row" data-toast="No Flinch"><span class="row-left">No Flinch</span><span class="pill-switch"></span></div>
+            <div class="toggle-row" data-toast="Anti Report"><span class="row-left">Anti Report</span><span class="pill-switch"></span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: SKINS (Exact Video Layout 00:23-01:50) -->
+      <div class="tab-pane" id="tab-skins">
+        <div class="skins-top-bar">
+          <div style="width:76px"></div>
+          <div class="skins-cat-title" id="skinCatTitle">WEAPONS</div>
+          <div class="skins-status ready" id="skinStatusText">&#9679; READY</div>
+        </div>
+
+        <div class="skin-cat-pills" id="skinCatPills">
+          <button class="skin-pill active" data-skincat="weapons">Weapons</button>
+          <button class="skin-pill" data-skincat="characters">Characters</button>
+          <button class="skin-pill" data-skincat="camo">Camo</button>
+          <button class="skin-pill" data-skincat="deadbox">Deadbox</button>
+        </div>
+
+        <input type="text" class="skins-search" id="skinSearch" placeholder="Search weapon..." />
+
+        <div class="skin-list" id="skinList"></div>
+      </div>
+
+      <!-- TAB 5: FAVORITES -->
+      <div class="tab-pane" id="tab-favorites">
+        <div class="card" style="height:100%;">
+          <div class="card-header">
+            <div class="card-title">FAVORITES</div>
+          </div>
+          <div class="card-scroll">
+            <div class="toggle-row on" data-toast="Show Favorites">
+              <span class="row-left">Show Favorites</span>
+              <span class="dot-switch"></span>
+            </div>
+            <div class="skin-item" onclick="openSkinModal('DL Q33 - Lotus Flames', 'mythic')">
+              <span class="skin-item-left"><span class="rarity-gem mythic"></span> DL Q33 - Lotus Flames</span>
+              <span class="skin-info-i">&#9733;</span>
+            </div>
+            <div class="skin-item" onclick="openSkinModal('AK-47 - Radiance', 'mythic')">
+              <span class="skin-item-left"><span class="rarity-gem mythic"></span> AK-47 - Radiance</span>
+              <span class="skin-info-i">&#9733;</span>
+            </div>
+            <div class="skin-item" onclick="openSkinModal('Ghost - Eternal Siege', 'mythic')">
+              <span class="skin-item-left"><span class="rarity-gem mythic"></span> Ghost - Eternal Siege</span>
+              <span class="skin-info-i">&#9733;</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 6: SETTINGS (Video 01:51-01:52) -->
+      <div class="tab-pane" id="tab-settings">
+        <div class="two-col">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">SETTINGS</div>
+            </div>
+            <div class="card-scroll">
+              <div class="toggle-row" data-toast="Framerate Unlock">
+                <span class="row-left">Framerate Unlock</span>
+                <span class="dot-switch"></span>
+              </div>
+              <div class="toggle-row on" data-toast="Unlock Blueprints">
+                <span class="row-left">Unlock Blueprints</span>
+                <span class="dot-switch"></span>
+              </div>
+              <div class="toggle-row" data-toast="Show Blueprint Chars">
+                <span class="row-left">Show Blueprint Chars</span>
+                <span class="dot-switch"></span>
+              </div>
+              <div class="toggle-row" data-toast="Legendary Snowboard">
+                <span class="row-left">Legendary Snowboard</span>
+                <span class="dot-switch"></span>
+              </div>
+              <div class="toggle-row" data-toast="Hide Floating Icon">
+                <span class="row-left">Hide Floating Icon</span>
+                <span class="dot-switch"></span>
+              </div>
+
+              <div class="selector-block" style="margin-top:6px;">
+                <div class="selector-label">Adjust FPS</div>
+                <div class="selector-bar" data-options="0,60,90,120,200,500" data-idx="3">
+                  <button class="sel-arrow" data-dir="-1">&#9664;</button>
+                  <span class="sel-val">120</span>
+                  <button class="sel-arrow" data-dir="1">&#9654;</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">ACCOUNT &amp; TOOLS</div>
+            </div>
+            <div class="card-scroll">
+              <div class="toggle-row" data-toast="Reset Guest"><span class="row-left">Reset Guest</span><span class="dot-switch"></span></div>
+              <div class="toggle-row" data-toast="Backup Guest"><span class="row-left">Backup Guest</span><span class="dot-switch"></span></div>
+              <div class="toggle-row" data-toast="Restore Guest"><span class="row-left">Restore Guest</span><span class="dot-switch"></span></div>
+              <div class="toggle-row" data-toast="Clear Key"><span class="row-left">Clear Key</span><span class="dot-switch"></span></div>
+              <div class="toggle-row" data-toast="Disable Kill"><span class="row-left">Disable Kill</span><span class="dot-switch"></span></div>
+              <div class="toggle-row" data-toast="Random Kill"><span class="row-left">Random Kill</span><span class="dot-switch"></span></div>
+              <div class="dump-box">
+                <strong>DUMP CACHE</strong>
+                Garena.json : 14.82 MB (Loaded)
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 7: CLOUD CONFIG (Video 00:02, 01:56) -->
+      <div class="tab-pane" id="tab-cloud">
+        <div class="card" style="height:100%;">
+          <div class="card-header">
+            <div class="card-title">CLOUD CONFIG</div>
+            <span style="font-size:12.5px; color:var(--text-muted); font-weight:600;">User: <strong style="color:var(--text-main);">GHOSST_VIP</strong></span>
+          </div>
+          <div class="card-scroll">
+            <div style="font-size:12.5px; color:var(--text-muted); font-weight:600;">Config name:</div>
+            <div class="cloud-input-row">
+              <input type="text" class="cloud-input" id="cloudConfigInput" placeholder="Enter config name (e.g. MP_LEGIT)..." />
+              <button class="gold-btn" onclick="showToast('Virtual Keyboard Toggled')">Show KB</button>
+            </div>
+            <div class="cloud-actions-row">
+              <button class="gold-btn primary" onclick="saveCloudConfig()">SAVE</button>
+              <button class="gold-btn" onclick="showToast('Cloud configs refreshed!')">REFRESH</button>
+            </div>
+            <div style="font-size:12.5px; font-weight:700; color:var(--gold-bright); letter-spacing:0.8px; margin-bottom:4px;" id="savedFilesTitle">SAVED FILES (2)</div>
+            <table class="saved-table">
+              <thead>
+                <tr><th>Name</th><th>Actions</th></tr>
+              </thead>
+              <tbody id="cloudTableBody">
+                <tr>
+                  <td>CZK_BR_MAIN</td>
+                  <td>
+                    <button class="mini-btn" onclick="showToast('Loaded CZK_BR_MAIN')">LOAD</button>
+                    <button class="mini-btn danger" onclick="this.closest('tr').remove(); showToast('Deleted config')">DEL</button>
+                  </td>
+                </tr>
+                <tr>
+                  <td>MP_LEGIT_V17</td>
+                  <td>
+                    <button class="mini-btn" onclick="showToast('Loaded MP_LEGIT_V17')">LOAD</button>
+                    <button class="mini-btn danger" onclick="this.closest('tr').remove(); showToast('Deleted config')">DEL</button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="status-bar">
+      <span class="sb-item"><span class="sb-dot"></span> CONNECTED</span>
+      <span class="sb-item">TAB: <b id="sbTab">VISUALS</b></span>
+      <span class="sb-item">GHOSST PREMIUM &middot; v17</span>
+    </div>
+  </div>
+  </div> <!-- end .wheel-anchor -->
+
+  <!-- FLOATING RIGHT LIVE ESP PREVIEW PANEL (Visible on Visuals tab) -->
+  <div class="esp-preview-panel visible" id="espPreviewPanel">
+    <div class="esp-preview-head">
+      <span class="esp-preview-title">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
+        </svg>
+        ESP PREVIEW
+      </span>
+      <button class="esp-vis-btn" id="espVisToggle" title="Simulate Visible vs Behind Wall">VISIBLE</button>
+    </div>
+
+    <div class="esp-stage">
+      <svg id="espSvg" viewBox="0 0 200 340" xmlns="http://www.w3.org/2000/svg">
+        <!-- Subtle floor shadow -->
+        <ellipse cx="100" cy="272" rx="34" ry="7" fill="rgba(0,0,0,0.55)" />
+
+        <!-- Tactical Soldier Silhouette -->
+        <g id="espSoldier" fill="rgba(185, 165, 130, 0.22)" stroke="rgba(242, 193, 78, 0.28)" stroke-width="1">
+          <!-- Head / Helmet -->
+          <circle cx="100" cy="96" r="14" />
+          <!-- Neck & Torso -->
+          <path d="M84 114 Q100 109 116 114 L122 152 L114 184 L86 184 L78 152 Z" />
+          <!-- Left Arm -->
+          <path d="M83 116 L68 148 L72 182 L80 180 L78 152 L87 132 Z" />
+          <!-- Right Arm -->
+          <path d="M117 116 L132 148 L128 182 L120 180 L122 152 L113 132 Z" />
+          <!-- Left Leg -->
+          <path d="M86 184 L81 228 L78 266 L89 266 L93 228 L98 192 Z" />
+          <!-- Right Leg -->
+          <path d="M114 184 L119 228 L122 266 L111 266 L107 228 L102 192 Z" />
+        </g>
+
+        <!-- Dynamic ESP Overlays rendered by JS -->
+        <g id="espOverlayLayer"></g>
+      </svg>
+    </div>
+
+    <div class="esp-preview-foot">
+      <span id="espStateLabel">ESP: ACTIVE</span>
+      <span style="color:var(--gold-bright);">LIVE SYNC</span>
+    </div>
+  </div>
+
+  <!-- FLOATING RIGHT RAIL (Scan + Rarity Filters — shown on Skins tab like video!) -->
+  <div class="right-rail" id="rightSkinRail">
+    <button class="scan-ring-btn" id="scanBtn" title="Scan Skins">SCAN</button>
+    <div class="rail-divider"></div>
+    <button class="rail-btn active" data-rarity="mythic" data-tip="Mythic" style="color:var(--mythic);">
+      <svg viewBox="0 0 24 24"><polygon points="12 2 22 12 12 22 2 12 12 2"/></svg>
+    </button>
+    <button class="rail-btn" data-rarity="legendary" data-tip="Legendary" style="color:var(--legendary);">
+      <svg viewBox="0 0 24 24"><polygon points="12 2 22 12 12 22 2 12 12 2"/></svg>
+    </button>
+    <button class="rail-btn" data-rarity="epic" data-tip="Epic" style="color:var(--epic);">
+      <svg viewBox="0 0 24 24"><polygon points="12 2 22 12 12 22 2 12 12 2"/></svg>
+    </button>
+    <button class="rail-btn" data-rarity="all" data-tip="All Rarities">
+      <svg viewBox="0 0 24 24"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
+    </button>
+  </div>
+
+</div>
+
+<!-- MYTHIC / SKIN CUSTOMIZE POPUP (Exact Video 00:52-01:06) -->
+<div class="modal-backdrop" id="skinModal">
+  <div class="skin-modal">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title" id="modalSkinName">DL Q33 - Lotus Flames</div>
+        <div class="modal-sub" id="modalSummary">Sight Auto &middot; Armor Auto &middot; Kill I</div>
+      </div>
+      <button class="hdr-btn" onclick="closeSkinModal()">&#10005;</button>
+    </div>
+
+    <div class="modal-body">
+      <div>
+        <div class="upgrade-group">
+          <div class="upgrade-label">SIGHT</div>
+          <div class="seg-row" data-group="sight">
+            <button class="seg-btn active">Auto</button>
+            <button class="seg-btn">II</button>
+            <button class="seg-btn">III</button>
+          </div>
+        </div>
+        <div class="upgrade-group">
+          <div class="upgrade-label">ARMOR</div>
+          <div class="seg-row" data-group="armor">
+            <button class="seg-btn active">Auto</button>
+            <button class="seg-btn">1</button>
+            <button class="seg-btn">2</button>
+          </div>
+        </div>
+        <div class="upgrade-group" style="margin-bottom:0;">
+          <div class="upgrade-label">KILL EFFECT</div>
+          <div class="seg-row" data-group="kill">
+            <button class="seg-btn active">I</button>
+            <button class="seg-btn">II</button>
+            <button class="seg-btn">III</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="camo-box">
+        <div class="upgrade-label">CAMO <span style="color:var(--text-muted); font-weight:500;">(Optional)</span></div>
+        <div class="camo-list" id="camoList">
+          <div class="camo-opt active">None (no camo)</div>
+          <div class="camo-opt">Water</div>
+          <div class="camo-opt">Lightning</div>
+          <div class="camo-opt">AtheriumCrystals</div>
+          <div class="camo-opt">Diamond</div>
+          <div class="camo-opt">RedArmor</div>
+          <div class="camo-opt">Mystics</div>
+          <div class="camo-opt">PowerNova</div>
+          <div class="camo-opt">Stars</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="gold-btn primary" onclick="applySkinModal('APPLY MYTHIC + EXECUTE')">APPLY MYTHIC + EXECUTE</button>
+      <button class="gold-btn" onclick="applySkinModal('EXECUTE ONLY')">EXECUTE ONLY (no armor/sight)</button>
+      <button class="gold-btn" onclick="closeSkinModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast Stack -->
+<div class="toast-stack" id="toastStack"></div>
+
+<script>
+  // ===== 1. Session Timer =====
+  let secondsElapsed = 45;
+  setInterval(() => {
+    secondsElapsed++;
+    const h = String(Math.floor(secondsElapsed / 3600)).padStart(2, '0');
+    const m = String(Math.floor((secondsElapsed % 3600) / 60)).padStart(2, '0');
+    const s = String(secondsElapsed % 60).padStart(2, '0');
+    document.getElementById('sessionTimer').textContent = `Session ${h}h ${m}m ${s}s`;
+  }, 1000);
+
+  // ===== 2. Toast Notifications =====
+  function showToast(msg) {
+    const stack = document.getElementById('toastStack');
+    const el = document.createElement('div');
+    el.className = 'toast-item';
+    el.textContent = msg;
+    stack.appendChild(el);
+    setTimeout(() => {
+      el.style.opacity = '0';
+      el.style.transition = 'opacity 0.25s ease';
+      setTimeout(() => el.remove(), 260);
+    }, 2400);
+  }
+
+  // ===== 3. Smooth Draggable Radial Spinning Wheel Nav (Behind ImGui, Center-Left) =====
+  const wheelItems = Array.from(document.querySelectorAll('#wheelNav .wheel-item'));
+  const wheelNav = document.getElementById('wheelNav');
+  const rightSkinRail = document.getElementById('rightSkinRail');
+  const espPreviewPanel = document.getElementById('espPreviewPanel');
+
+  const WHEEL_COUNT = wheelItems.length;
+  const WHEEL_RADIUS = 136;
+  const WHEEL_CX = 160; // center of 320px container (tucked 68px behind left edge of ImGui)
+  const WHEEL_CY = 160;
+  const STEP_ANGLE = (2 * Math.PI) / WHEEL_COUNT; // 45 deg per item
+
+  let activeWheelIdx = 0;
+  let rollP = 0;
+  let rollTarget = 0;
+  let currentWheelAngle = 0;
+  let targetWheelAngle = 0;
+  let wheelVelocity = 0;
+  let isDraggingWheel = false;
+  let isCoasting = false;
+  let dragLastY = 0;
+  let dragTotalDist = 0;
+  let lastDragTime = 0;
+  let suppressNextClick = false;
+
+  function shortestAngleDiff(from, to) {
+    let diff = ((to - from + Math.PI) % (2 * Math.PI)) - Math.PI;
+    if (diff < -Math.PI) diff += 2 * Math.PI;
+    return diff;
+  }
+
+  function applyActiveTab(idx) {
+    const normIdx = ((idx % WHEEL_COUNT) + WHEEL_COUNT) % WHEEL_COUNT;
+    if (normIdx === activeWheelIdx && document.getElementById(`tab-${wheelItems[normIdx].dataset.tab}`).classList.contains('active')) {
+      return;
+    }
+    activeWheelIdx = normIdx;
+    wheelItems.forEach((b, i) => b.classList.toggle('active', i === activeWheelIdx));
+    const tabId = wheelItems[activeWheelIdx].dataset.tab;
+    document.getElementById('wheelLabel').textContent = wheelItems[activeWheelIdx].dataset.tip;
+    document.getElementById('sbTab').textContent = wheelItems[activeWheelIdx].dataset.tip.toUpperCase();
+    document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+    document.getElementById(`tab-${tabId}`).classList.add('active');
+    rightSkinRail.classList.toggle('visible', tabId === 'skins');
+    espPreviewPanel.classList.toggle('visible', tabId === 'visuals');
+  }
+
+  function selectWheelTab(idx) {
+    const normIdx = ((idx % WHEEL_COUNT) + WHEEL_COUNT) % WHEEL_COUNT;
+    applyActiveTab(normIdx);
+    const desired = -normIdx * STEP_ANGLE;
+    targetWheelAngle = currentWheelAngle + shortestAngleDiff(currentWheelAngle, desired);
+    isCoasting = false;
+    wheelVelocity = 0;
+  }
+
+  function snapToNearestSlot() {
+    const nearestStep = Math.round(-currentWheelAngle / STEP_ANGLE);
+    targetWheelAngle = -nearestStep * STEP_ANGLE;
+    applyActiveTab(nearestStep);
+  }
+
+  function animateWheel() {
+    if (isDraggingWheel) {
+      // Live update active tab while smoothly dragging past slots
+      const liveIdx = Math.round(-currentWheelAngle / STEP_ANGLE);
+      applyActiveTab(liveIdx);
+    } else if (isCoasting) {
+      currentWheelAngle += wheelVelocity;
+      wheelVelocity *= 0.91; // smooth friction decay
+      const liveIdx = Math.round(-currentWheelAngle / STEP_ANGLE);
+      applyActiveTab(liveIdx);
+      if (Math.abs(wheelVelocity) < 0.004) {
+        isCoasting = false;
+        snapToNearestSlot();
+      }
+    } else {
+      // Silky spring-lerp to target slot
+      currentWheelAngle += (targetWheelAngle - currentWheelAngle) * 0.16;
+      if (Math.abs(targetWheelAngle - currentWheelAngle) < 0.0006) {
+        currentWheelAngle = targetWheelAngle;
+      }
+    }
+
+    // Roll open / close progress (items roll out from the logo and roll back in)
+    rollP += (rollTarget - rollP) * 0.1;
+    if (Math.abs(rollTarget - rollP) < 0.002) rollP = rollTarget;
+    const rollE = rollP * rollP * (3 - 2 * rollP); // smoothstep
+    wheelNav.style.opacity = Math.min(1, rollP * 1.6).toFixed(3);
+    wheelNav.classList.toggle('rolling', rollP !== rollTarget);
+    document.getElementById('wheelTicks').style.transform = `rotate(${(currentWheelAngle * 180 / Math.PI - (1 - rollE) * 270).toFixed(2)}deg)`;
+
+    wheelItems.forEach((btn, i) => {
+      // Base angle PI = exact center-left (9 o'clock)
+      const baseAngle = Math.PI + i * STEP_ANGLE + currentWheelAngle;
+      // While rolling, items also spin around the logo and travel out from its center
+      const angle = baseAngle - (1 - rollE) * Math.PI * 2.25;
+      const r = WHEEL_RADIUS * rollE;
+      const x = WHEEL_CX + Math.cos(angle) * r;
+      const y = WHEEL_CY + Math.sin(angle) * r;
+
+      const leftness = (-Math.cos(baseAngle) + 1) * 0.5;
+      const scale = (0.9 + leftness * 0.14) * (0.35 + 0.65 * rollE);
+      const spin = -(1 - rollE) * 540; // each icon also rolls on its own axis
+
+      btn.style.left = `${x.toFixed(1)}px`;
+      btn.style.top = `${y.toFixed(1)}px`;
+      btn.style.transform = `rotate(${spin.toFixed(1)}deg) scale(${scale.toFixed(3)})`;
+      btn.style.opacity = Math.min(1, rollE * 1.4).toFixed(3);
+      btn.style.pointerEvents = rollP === 1 && rollTarget === 1 ? 'auto' : 'none';
+    });
+
+    requestAnimationFrame(animateWheel);
+  }
+  animateWheel();
+
+  wheelItems.forEach((btn, idx) => {
+    btn.addEventListener('click', (e) => {
+      if (suppressNextClick) {
+        suppressNextClick = false;
+        e.preventDefault();
+        return;
+      }
+      selectWheelTab(idx);
+      if (menuState === 'nav') setMenuState('open');
+    });
+  });
+
+  // Keyboard navigation (Up/Down arrows)
+  window.addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+    if (e.key === 'ArrowUp') { selectWheelTab(activeWheelIdx - 1); e.preventDefault(); }
+    if (e.key === 'ArrowDown') { selectWheelTab(activeWheelIdx + 1); e.preventDefault(); }
+    if (e.key === 'Enter' && menuState === 'nav') { setMenuState('open'); e.preventDefault(); }
+  });
+
+  // Mouse wheel spin on the nav wheel
+  wheelNav.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const dir = e.deltaY > 0 ? 1 : -1;
+    selectWheelTab(activeWheelIdx + dir);
+  }, { passive: false });
+
+  // Continuous 1:1 smooth drag (works anywhere on wheel, including on icons!)
+  wheelNav.addEventListener('pointerdown', (e) => {
+    isDraggingWheel = true;
+    isCoasting = false;
+    wheelVelocity = 0;
+    dragLastY = e.clientY;
+    dragTotalDist = 0;
+    lastDragTime = performance.now();
+    wheelNav.classList.add('dragging');
+  });
+
+  window.addEventListener('pointermove', (e) => {
+    if (!isDraggingWheel) return;
+    const now = performance.now();
+    const dy = e.clientY - dragLastY;
+    dragLastY = e.clientY;
+    dragTotalDist += Math.abs(dy);
+
+    // Dragging down spins wheel counter-clockwise (items move down); dragging up moves items up
+    const dAngle = -dy / WHEEL_RADIUS;
+    currentWheelAngle += dAngle;
+
+    const dt = Math.max(8, now - lastDragTime);
+    wheelVelocity = (dAngle / dt) * 16.6;
+    lastDragTime = now;
+  });
+
+  window.addEventListener('pointerup', () => {
+    if (!isDraggingWheel) return;
+    isDraggingWheel = false;
+    wheelNav.classList.remove('dragging');
+
+    if (dragTotalDist > 6) {
+      suppressNextClick = true;
+      setTimeout(() => { suppressNextClick = false; }, 50);
+      if (Math.abs(wheelVelocity) > 0.015) {
+        isCoasting = true;
+      } else {
+        snapToNearestSlot();
+      }
+    }
+  });
+
+  // ===== 4. Toggle Rows & Sub-controls =====
+  function bindToggleRow(row) {
+    row.addEventListener('click', () => {
+      row.classList.toggle('on');
+      const isOn = row.classList.contains('on');
+      const subId = row.dataset.sub;
+      if (subId) {
+        document.getElementById(subId).classList.toggle('visible', isOn);
+      }
+      if (row.dataset.toast) {
+        showToast(`${row.dataset.toast} ${isOn ? 'Activated!' : 'Disabled'}`);
+      }
+      if (typeof renderEspPreview === 'function') renderEspPreview();
+    });
+  }
+  document.querySelectorAll('.toggle-row').forEach(bindToggleRow);
+
+  // ===== 5. Accordion Cards (Server Config) =====
+  document.querySelectorAll('.accordion-head').forEach(head => {
+    head.addEventListener('click', () => {
+      const card = head.closest('.accordion-card');
+      card.classList.toggle('on');
+      const name = head.querySelector('.row-left').textContent.trim();
+      showToast(`${name} ${card.classList.contains('on') ? 'Activated!' : 'Disabled'}`);
+    });
+  });
+
+  // ===== 6. Selector Bars (< HEADS >) =====
+  document.querySelectorAll('.selector-bar').forEach(bar => {
+    const opts = bar.dataset.options.split(',');
+    const valEl = bar.querySelector('.sel-val');
+    bar.querySelectorAll('.sel-arrow').forEach(arrow => {
+      arrow.addEventListener('click', (e) => {
+        e.stopPropagation();
+        let idx = parseInt(bar.dataset.idx, 10) || 0;
+        idx = (idx + parseInt(arrow.dataset.dir, 10) + opts.length) % opts.length;
+        bar.dataset.idx = idx;
+        valEl.textContent = opts[idx];
+        if (typeof renderEspPreview === 'function') renderEspPreview();
+      });
+    });
+  });
+
+  // ===== 7. Gold Sliders =====
+  function updateRangeVisual(input) {
+    const min = parseFloat(input.min);
+    const max = parseFloat(input.max);
+    const val = parseFloat(input.value);
+    const pct = ((val - min) / (max - min)) * 100;
+    input.style.setProperty('--pct', pct + '%');
+    const dec = parseInt(input.dataset.dec || '0', 10);
+    input.nextElementSibling.textContent = val.toFixed(dec);
+  }
+  document.querySelectorAll('.gold-range').forEach(inp => {
+    updateRangeVisual(inp);
+    inp.addEventListener('input', () => updateRangeVisual(inp));
+  });
+
+  // ===== 8. Populate Server Memory Grid (From Menu.h) =====
+  const memoryFeatures = [
+    'Wallhack', 'No Sprint-Fire Delay',
+    'Red Wallhack', 'No OverHeat',
+    'Advance Uav', 'Weapon Range++',
+    'No Recoil', 'Speedhack x2',
+    'No Reload', 'Fast Swim',
+    'No Spread', 'Auto Parachute',
+    'No Shake', 'Weapon Kinetic Armor',
+    'Shot Cost Gun', 'FHJ',
+    'Unli Ammo', 'Under Water',
+    'No Consume', 'BlackSky',
+    'Fast Scope', 'No Crosshair',
+    'Fast Shot Sniper', 'Jet + Boost Slide',
+    'Fast Switch', 'Jet + Jump Time',
+    'Auto Fire 0 Cd', 'Esp Name v1'
+  ];
+  const memGrid = document.getElementById('memoryGrid');
+  memoryFeatures.forEach(name => {
+    const div = document.createElement('div');
+    div.className = 'toggle-row';
+    div.dataset.toast = name;
+    div.innerHTML = `<span class="row-left">${name}</span><span class="dot-switch"></span>`;
+    bindToggleRow(div);
+    memGrid.appendChild(div);
+  });
+
+  // ===== 9. Skins Database & Filter / Scan Simulation =====
+  const skinDb = {
+    weapons: [
+      { name: 'DL Q33 - Lotus Flames', rarity: 'mythic' },
+      { name: 'AGR 556 - Flying Dutchman', rarity: 'mythic' },
+      { name: 'AK-47 - Radiance', rarity: 'mythic' },
+      { name: 'AK117 - Lava Remix', rarity: 'mythic' },
+      { name: 'AK117 - Memento Mori', rarity: 'mythic' },
+      { name: 'AS VAL - Double Edge', rarity: 'mythic' },
+      { name: 'BP50 - Ion Eruption', rarity: 'mythic' },
+      { name: 'CBR4 - Amoeba', rarity: 'mythic' },
+      { name: 'CX-9 - Lethal Hollow', rarity: 'mythic' },
+      { name: 'Oden - Divine Smite', rarity: 'mythic' },
+      { name: 'QQ9 - Dual Kinetics', rarity: 'mythic' },
+      { name: '.50 GS - Calamity', rarity: 'legendary' },
+      { name: 'AK117 - Meltdown Prestige', rarity: 'legendary' },
+      { name: 'AGR 556 - Durandal', rarity: 'legendary' },
+      { name: 'Kali Sticks - Lion Ward', rarity: 'epic' },
+      { name: 'Thumper - Neon Oni', rarity: 'epic' }
+    ],
+    characters: [
+      { name: 'Ghost - Eternal Siege', rarity: 'mythic' },
+      { name: 'Siren - Synesthesia A+', rarity: 'mythic' },
+      { name: 'Templar - Couteau\'s Oath', rarity: 'mythic' },
+      { name: 'Spectre - T-3', rarity: 'mythic' },
+      { name: 'Dark Shepherd - Astral Marauder A+', rarity: 'legendary' },
+      { name: 'Alias - Roboticist', rarity: 'legendary' },
+      { name: 'Cipher - Absolute Resolution', rarity: 'legendary' },
+      { name: 'Urban Tracker - Bakunawa', rarity: 'epic' }
+    ],
+    camo: [
+      { name: 'Diamond', rarity: 'legendary' },
+      { name: 'AtheriumCrystals', rarity: 'epic' },
+      { name: 'RedArmor', rarity: 'mythic' },
+      { name: 'PowerNova', rarity: 'legendary' }
+    ],
+    deadbox: [
+      { name: 'Ghost - Eternal Siege Deadbox', rarity: 'mythic' },
+      { name: 'Siren - Siren Song Deadbox', rarity: 'mythic' },
+      { name: 'Dark Shepherd - Phantom Deadbox', rarity: 'legendary' }
+    ]
+  };
+
+  let curSkinCat = 'weapons';
+  let curRarity = 'mythic';
+
+  function renderSkins() {
+    const list = document.getElementById('skinList');
+    const q = document.getElementById('skinSearch').value.trim().toLowerCase();
+    const items = (skinDb[curSkinCat] || []).filter(item => {
+      if (curRarity !== 'all' && item.rarity !== curRarity) return false;
+      if (q && !item.name.toLowerCase().includes(q)) return false;
+      return true;
+    });
+    list.innerHTML = '';
+    if (!items.length) {
+      list.innerHTML = `<div class="skins-empty">No skins match this filter.<br/>Press <strong>SCAN</strong> on the right rail or widen the rarity filter.</div>`;
+      return;
+    }
+    items.forEach(item => {
+      const row = document.createElement('div');
+      row.className = 'skin-item';
+      row.innerHTML = `
+        <span class="skin-item-left">
+          <span class="rarity-gem ${item.rarity}"></span>
+          <span>${item.name}</span>
+        </span>
+        <span class="skin-info-i">i</span>
+      `;
+      row.addEventListener('click', () => openSkinModal(item.name, item.rarity));
+      list.appendChild(row);
+    });
+  }
+  renderSkins();
+
+  document.getElementById('skinSearch').addEventListener('input', renderSkins);
+
+  document.querySelectorAll('#skinCatPills .skin-pill').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#skinCatPills .skin-pill').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      curSkinCat = btn.dataset.skincat;
+      document.getElementById('skinCatTitle').textContent = curSkinCat.toUpperCase();
+      document.getElementById('skinSearch').placeholder = `Search ${curSkinCat}...`;
+      renderSkins();
+    });
+  });
+
+  document.querySelectorAll('#rightSkinRail .rail-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#rightSkinRail .rail-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      curRarity = btn.dataset.rarity;
+      renderSkins();
+    });
+  });
+
+  // Scan button animation
+  let scanInterval = null;
+  const scanBtn = document.getElementById('scanBtn');
+  const skinStatusText = document.getElementById('skinStatusText');
+  scanBtn.addEventListener('click', () => {
+    if (scanInterval) return;
+    let pct = 0;
+    scanBtn.classList.add('scanning');
+    skinStatusText.className = 'skins-status scanning';
+    showToast('InitializeSkin Activated!');
+    scanInterval = setInterval(() => {
+      pct += 14;
+      if (pct >= 100) {
+        clearInterval(scanInterval);
+        scanInterval = null;
+        scanBtn.classList.remove('scanning');
+        scanBtn.textContent = 'SCAN';
+        skinStatusText.className = 'skins-status ready';
+        skinStatusText.innerHTML = '&#9679; READY';
+        showToast('SkinValuesScan Complete!');
+      } else {
+        scanBtn.textContent = pct + '%';
+        skinStatusText.innerHTML = `&#9679; SCANNING ${pct}%`;
+      }
+    }, 180);
+  });
+
+  // ===== 10. Mythic / Skin Modal =====
+  let activeSkinName = '';
+  const modalState = { sight: 'Auto', armor: 'Auto', kill: 'I', camo: 'None (no camo)' };
+
+  function updateModalSummary() {
+    document.getElementById('modalSummary').textContent =
+      `Sight ${modalState.sight} · Armor ${modalState.armor} · Kill ${modalState.kill}`;
+  }
+
+  function openSkinModal(name, rarity) {
+    activeSkinName = name;
+    const titleEl = document.getElementById('modalSkinName');
+    titleEl.textContent = name;
+    titleEl.style.color = rarity === 'mythic' ? 'var(--mythic)' : (rarity === 'legendary' ? 'var(--legendary)' : 'var(--epic)');
+    updateModalSummary();
+    document.getElementById('skinModal').classList.add('open');
+  }
+
+  function closeSkinModal() {
+    document.getElementById('skinModal').classList.remove('open');
+  }
+
+  function applySkinModal(mode) {
+    closeSkinModal();
+    showToast(`${activeSkinName} (${mode}) Applied!`);
+  }
+
+  document.querySelectorAll('.seg-row').forEach(row => {
+    const grp = row.dataset.group;
+    row.querySelectorAll('.seg-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        row.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        modalState[grp] = btn.textContent.trim();
+        updateModalSummary();
+      });
+    });
+  });
+
+  document.querySelectorAll('.camo-opt').forEach(opt => {
+    opt.addEventListener('click', () => {
+      document.querySelectorAll('.camo-opt').forEach(o => o.classList.remove('active'));
+      opt.classList.add('active');
+      modalState.camo = opt.textContent.trim();
+    });
+  });
+
+  // ===== 11. Cloud Config Save =====
+  function saveCloudConfig() {
+    const inp = document.getElementById('cloudConfigInput');
+    const name = inp.value.trim() || 'NEW_CONFIG';
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${name}</td>
+      <td>
+        <button class="mini-btn" onclick="showToast('Loaded ${name}')">LOAD</button>
+        <button class="mini-btn danger" onclick="this.closest('tr').remove(); showToast('Deleted config')">DEL</button>
+      </td>
+    `;
+    document.getElementById('cloudTableBody').prepend(tr);
+    inp.value = '';
+    const count = document.querySelectorAll('#cloudTableBody tr').length;
+    document.getElementById('savedFilesTitle').textContent = `SAVED FILES (${count})`;
+    showToast(`Saved config "${name}"`);
+  }
+
+  // ===== 12. Floating Draggable Logo Orb + Minimize / Restore & Language Toggle =====
+  const overlayStage = document.getElementById('overlayStage');
+  const floatingOrb = document.getElementById('floatingOrb');
+
+  // States: 'closed' (logo only) -> 'nav' (logo + nav wheel, no tab open) -> 'open' (window)
+  let menuState = 'closed';
+  document.body.appendChild(wheelNav); // wheel lives outside the window, centered on the logo
+
+  function positionWheel() {
+    const r = floatingOrb.getBoundingClientRect();
+    wheelNav.style.left = (r.left + r.width / 2 - 160) + 'px';
+    wheelNav.style.top = (r.top + r.height / 2 - 160) + 'px';
+  }
+  window.addEventListener('resize', positionWheel);
+
+  function setMenuState(s) {
+    menuState = s;
+    overlayStage.classList.toggle('hidden', s === 'closed');
+    overlayStage.classList.toggle('nav-only', s === 'nav');
+    floatingOrb.classList.toggle('menu-open', s !== 'closed');
+    wheelNav.classList.toggle('visible', s !== 'closed');
+    wheelNav.classList.toggle('nav-mode', s === 'nav');
+    rollTarget = s === 'closed' ? 0 : 1;
+    positionWheel();
+  }
+  setMenuState('closed');
+
+  document.getElementById('minimizeBtn').addEventListener('click', () => {
+    setMenuState('closed');
+  });
+
+  // Draggable floating logo orb (click = toggle menu, drag = move anywhere)
+  let orbDragging = false;
+  let orbStartX = 0, orbStartY = 0;
+  let orbOrigLeft = 28, orbOrigTop = 86;
+  let orbMovedDist = 0;
+
+  floatingOrb.addEventListener('pointerdown', (e) => {
+    orbDragging = true;
+    orbMovedDist = 0;
+    orbStartX = e.clientX;
+    orbStartY = e.clientY;
+    const rect = floatingOrb.getBoundingClientRect();
+    orbOrigLeft = rect.left;
+    orbOrigTop = rect.top;
+    floatingOrb.classList.add('dragging');
+    floatingOrb.setPointerCapture(e.pointerId);
+  });
+
+  floatingOrb.addEventListener('pointermove', (e) => {
+    if (!orbDragging) return;
+    const dx = e.clientX - orbStartX;
+    const dy = e.clientY - orbStartY;
+    orbMovedDist = Math.hypot(dx, dy);
+    if (orbMovedDist > 3) {
+      const nextLeft = Math.max(8, Math.min(window.innerWidth - 82, orbOrigLeft + dx));
+      const nextTop = Math.max(8, Math.min(window.innerHeight - 82, orbOrigTop + dy));
+      floatingOrb.style.left = `${nextLeft}px`;
+      floatingOrb.style.top = `${nextTop}px`;
+      positionWheel();
+    }
+  });
+
+  floatingOrb.addEventListener('pointerup', (e) => {
+    if (!orbDragging) return;
+    orbDragging = false;
+    floatingOrb.classList.remove('dragging');
+    try { floatingOrb.releasePointerCapture(e.pointerId); } catch (_) {}
+    if (orbMovedDist <= 5) {
+      // closed -> nav wheel only; nav/open -> close everything
+      setMenuState(menuState === 'closed' ? 'nav' : 'closed');
+    }
+  });
+
+  const langs = ['EN', 'PH', 'ID'];
+  let langIdx = 0;
+  document.getElementById('langBtn').addEventListener('click', (e) => {
+    langIdx = (langIdx + 1) % langs.length;
+    e.target.textContent = langs[langIdx];
+    showToast(`Language: ${langs[langIdx]}`);
+  });
+
+  // ===== 13. Live Interactive ESP Preview Renderer =====
+  let espTargetVisible = true;
+  const espVisToggle = document.getElementById('espVisToggle');
+  espVisToggle.addEventListener('click', () => {
+    espTargetVisible = !espTargetVisible;
+    espVisToggle.textContent = espTargetVisible ? 'VISIBLE' : 'BEHIND WALL';
+    espVisToggle.classList.toggle('occluded', !espTargetVisible);
+    renderEspPreview();
+  });
+
+  function isVisualOn(toastName) {
+    const el = document.querySelector(`#tab-visuals .toggle-row[data-toast="${toastName}"]`);
+    return el ? el.classList.contains('on') : false;
+  }
+
+  function getSubSelectorVal(subId) {
+    const el = document.querySelector(`#${subId} .sel-val`);
+    return el ? el.textContent.trim() : '';
+  }
+
+  function renderEspPreview() {
+    const layer = document.getElementById('espOverlayLayer');
+    const stateLabel = document.getElementById('espStateLabel');
+    if (!layer) return;
+
+    const espEnable = isVisualOn('Esp Enable');
+    const espBox = isVisualOn('Esp Box');
+    const espLine = isVisualOn('Esp Line');
+    const espSkel = isVisualOn('Esp Skeleton');
+    const espName = isVisualOn('Esp Name + Health');
+    const espHealth = isVisualOn('Esp Health Bar');
+    const espDist = isVisualOn('Esp Distance');
+    const espCount = isVisualOn('Esp Count');
+    const espCross = isVisualOn('Custom Crosshair');
+    const visCheck = isVisualOn('Visible Checker');
+    const specWarn = isVisualOn('Spectate Warning');
+
+    stateLabel.textContent = espEnable ? 'ESP: ACTIVE' : 'ESP: OFF';
+    stateLabel.style.color = espEnable ? 'var(--green)' : 'var(--text-muted)';
+
+    let svg = '';
+
+    // Custom Crosshair (independent or always visible when enabled)
+    if (espCross) {
+      svg += `
+        <g stroke="#f2c14e" stroke-width="1.4" opacity="0.9">
+          <line x1="100" y1="154" x2="100" y2="164"/>
+          <line x1="100" y1="176" x2="100" y2="186"/>
+          <line x1="84" y1="170" x2="94" y2="170"/>
+          <line x1="106" y1="170" x2="116" y2="170"/>
+          <circle cx="100" cy="170" r="1.5" fill="#ff4d4d" stroke="none"/>
+        </g>`;
+    }
+
+    if (!espEnable) {
+      svg += `<text x="100" y="324" text-anchor="middle" fill="#7c6e58" font-size="11" font-weight="700">ENABLE ESP TO PREVIEW</text>`;
+      layer.innerHTML = svg;
+      return;
+    }
+
+    // Color based on Visible Checker
+    const col = visCheck ? (espTargetVisible ? '#3ee07f' : '#ff4d4d') : '#f2c14e';
+    const bx = 58, by = 78, bw = 84, bh = 194;
+
+    // Enemy Count Badge (top-center)
+    if (espCount) {
+      svg += `
+        <rect x="64" y="10" width="72" height="20" rx="4" fill="rgba(14,11,8,0.9)" stroke="${col}" stroke-width="1"/>
+        <text x="100" y="24" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">ENEMIES: 1</text>`;
+    }
+
+    // Snapline (Top / Bot / Center)
+    if (espLine) {
+      const style = getSubSelectorVal('sub-esp-line');
+      const sy = style === 'Bot' ? 334 : (style === 'Center' ? 170 : 6);
+      const ty = style === 'Bot' ? (by + bh) : by;
+      svg += `<line x1="100" y1="${sy}" x2="100" y2="${ty}" stroke="${col}" stroke-width="1.3" stroke-dasharray="4 2" opacity="0.9"/>`;
+    }
+
+    // ESP Box (Corner Box / Full Box / Target Lock)
+    if (espBox) {
+      const bStyle = getSubSelectorVal('sub-esp-box');
+      if (bStyle === 'Full Box') {
+        svg += `<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" fill="${col}" fill-opacity="0.06" stroke="${col}" stroke-width="1.6"/>`;
+      } else if (bStyle === 'Target Lock') {
+        svg += `
+          <rect x="${bx}" y="${by}" width="${bw}" height="${bh}" fill="none" stroke="${col}" stroke-width="1.1" stroke-dasharray="6 4"/>
+          <circle cx="100" cy="96" r="18" fill="none" stroke="#ff4d4d" stroke-width="1.5"/>
+          <line x1="100" y1="74" x2="100" y2="82" stroke="#ff4d4d" stroke-width="1.4"/>
+          <line x1="100" y1="110" x2="100" y2="118" stroke="#ff4d4d" stroke-width="1.4"/>`;
+      } else {
+        // Corner Box
+        const c = 16;
+        svg += `
+          <path d="M${bx} ${by+c} V${by} H${bx+c}
+                   M${bx+bw-c} ${by} H${bx+bw} V${by+c}
+                   M${bx} ${by+bh-c} V${by+bh} H${bx+c}
+                   M${bx+bw-c} ${by+bh} H${bx+bw} V${by+bh-c}"
+                fill="none" stroke="${col}" stroke-width="2" stroke-linecap="square"/>`;
+      }
+    }
+
+    // ESP Skeleton
+    if (espSkel) {
+      svg += `
+        <g stroke="${col}" stroke-width="1.8" stroke-linecap="round" fill="none" opacity="0.95">
+          <circle cx="100" cy="96" r="7"/>
+          <line x1="100" y1="103" x2="100" y2="178"/>
+          <line x1="80" y1="122" x2="120" y2="122"/>
+          <line x1="80" y1="122" x2="72" y2="152"/>
+          <line x1="72" y1="152" x2="76" y2="180"/>
+          <line x1="120" y1="122" x2="128" y2="152"/>
+          <line x1="128" y1="152" x2="124" y2="180"/>
+          <line x1="100" y1="178" x2="88" y2="224"/>
+          <line x1="88" y1="224" x2="84" y2="264"/>
+          <line x1="100" y1="178" x2="112" y2="224"/>
+          <line x1="112" y1="224" x2="116" y2="264"/>
+        </g>`;
+    }
+
+    // ESP Name + Health / Health Bar
+    const hpStyle = getSubSelectorVal('sub-esp-name');
+    if (espName) {
+      svg += `
+        <rect x="52" y="54" width="96" height="16" rx="3" fill="rgba(12,9,6,0.88)" stroke="rgba(196,148,58,0.55)" stroke-width="0.9"/>
+        <text x="100" y="65" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">[VIP] GHOST_01</text>`;
+    }
+
+    if (espHealth || espName) {
+      if (hpStyle === 'Left Side') {
+        svg += `
+          <rect x="${bx - 9}" y="${by}" width="4" height="${bh}" rx="2" fill="rgba(0,0,0,0.75)"/>
+          <rect x="${bx - 9}" y="${by + 36}" width="4" height="${bh - 36}" rx="2" fill="#3ee07f"/>`;
+      } else if (hpStyle === 'Right Side') {
+        svg += `
+          <rect x="${bx + bw + 5}" y="${by}" width="4" height="${bh}" rx="2" fill="rgba(0,0,0,0.75)"/>
+          <rect x="${bx + bw + 5}" y="${by + 36}" width="4" height="${bh - 36}" rx="2" fill="#3ee07f"/>`;
+      } else {
+        svg += `
+          <rect x="${bx}" y="${by - 6}" width="${bw}" height="4" rx="2" fill="rgba(0,0,0,0.75)"/>
+          <rect x="${bx}" y="${by - 6}" width="${Math.round(bw * 0.82)}" height="4" rx="2" fill="#3ee07f"/>`;
+      }
+    }
+
+    // Distance tag
+    if (espDist) {
+      svg += `<text x="100" y="${by + bh + 15}" text-anchor="middle" fill="${col}" font-size="11.5" font-weight="700">42m</text>`;
+    }
+
+    // Spectate Warning
+    if (specWarn) {
+      svg += `
+        <rect x="26" y="308" width="148" height="22" rx="4" fill="rgba(160,24,24,0.88)" stroke="#ff6b6b" stroke-width="1"/>
+        <text x="100" y="323" text-anchor="middle" fill="#fff" font-size="10.5" font-weight="700">! SPECTATING: 1 !</text>`;
+    }
+
+    layer.innerHTML = svg;
+  }
+
+  // Turn on Esp Box + Skeleton by default so preview looks awesome right away
+  document.querySelector('#tab-visuals .toggle-row[data-toast="Esp Box"]').classList.add('on');
+  document.getElementById('sub-esp-box').classList.add('visible');
+  document.querySelector('#tab-visuals .toggle-row[data-toast="Esp Skeleton"]').classList.add('on');
+  document.querySelector('#tab-visuals .toggle-row[data-toast="Esp Name + Health"]').classList.add('on');
+  document.getElementById('sub-esp-name').classList.add('visible');
+  document.querySelector('#tab-visuals .toggle-row[data-toast="Esp Distance"]').classList.add('on');
+  renderEspPreview();
+</script>
+</body>
+</html>
