@@ -1439,6 +1439,200 @@ void RenderMenu() {
         ImGui::SetNextWindowSize(ImVec2(winW, winH), ImGuiCond_FirstUseEver);
         ImGui::SetNextWindowSizeConstraints(ImVec2(580, 340), ImVec2(1080, 760));
 
+        // === RADIAL SPINNING WHEEL NAV (behind window, matches shadow_v17_preview.html) ===
+        {
+            static int activeWheelIdx = 0;
+            static float currentWheelAngle = 0.0f;
+            static float targetWheelAngle = 0.0f;
+            static float wheelVelocity = 0.0f;
+            static bool isDraggingWheel = false;
+            static bool isCoasting = false;
+            static float dragTotalDist = 0.0f;
+            static bool suppressNextClick = false;
+            static float suppressTimer = 0.0f;
+            static float rollP = 0.0f;
+            static float rollTarget = showMenu ? 1.0f : 0.0f;
+            // (unused)
+            // shadowTabs is defined later; forward-declare via lambda capture of global? We'll define tabs here.
+            // (shadowTabs defined below in original code; replicate minimal list here)
+            struct WTab { const char* icon; const char* tooltip; int id; };
+            static const WTab wTabs[] = {
+                { ICON_EYE,        "Visuals",       0 },
+                { ICON_CROSSHAIRS, "Aiming",        1 },
+                { ICON_DATABASE,   "Server Memory", 2 },
+                { ICON_SLIDERS,    "Server Config", 3 },
+                { ICON_PALETTE,    "Skins",         4 },
+                { ICON_STAR,       "Favorites",     5 },
+                { ICON_GEAR,       "Settings",      6 },
+                { ICON_BARS,       "Feed",          8 },
+                { ICON_SAVE,       "Cloud Config",  9 },
+            };
+            const int WHEEL_COUNT = 9;
+            const float WHEEL_RADIUS = 136.0f;
+            const float WHEEL_CX = 160.0f;
+            const float WHEEL_CY = 160.0f;
+            const float STEP_ANGLE = (2.0f * 3.14159265f) / (float)WHEEL_COUNT;
+
+            rollTarget = showMenu ? 1.0f : 0.0f;
+            rollP += (rollTarget - rollP) * 0.1f;
+            if (fabsf(rollTarget - rollP) < 0.002f) rollP = rollTarget;
+            float rollE = rollP * rollP * (3.0f - 2.0f * rollP);
+
+            ImVec2 wPos = ImVec2((io.DisplaySize.x - winW) * 0.5f + 26.0f, (io.DisplaySize.y - winH) * 0.5f);
+            ImVec2 wheelCenter = ImVec2(wPos.x - 68.0f, wPos.y + winH * 0.5f);
+            ImVec2 wheelContainerPos = ImVec2(wheelCenter.x - 160.0f, wheelCenter.y - 160.0f);
+
+            // animation update
+            if (isDraggingWheel) {
+                int liveIdx = (int)roundf(-currentWheelAngle / STEP_ANGLE);
+                int normIdx = ((liveIdx % WHEEL_COUNT) + WHEEL_COUNT) % WHEEL_COUNT;
+                if (normIdx != activeWheelIdx) {
+                    activeWheelIdx = normIdx;
+                    tab = wTabs[normIdx].id;
+                    tabAnim = 0.0f;
+                }
+            } else if (isCoasting) {
+                currentWheelAngle += wheelVelocity;
+                wheelVelocity *= 0.91f;
+                int liveIdx = (int)roundf(-currentWheelAngle / STEP_ANGLE);
+                int normIdx = ((liveIdx % WHEEL_COUNT) + WHEEL_COUNT) % WHEEL_COUNT;
+                if (normIdx != activeWheelIdx) {
+                    activeWheelIdx = normIdx;
+                    tab = wTabs[normIdx].id;
+                    tabAnim = 0.0f;
+                }
+                if (fabsf(wheelVelocity) < 0.004f) {
+                    isCoasting = false;
+                    int nearestStep = (int)roundf(-currentWheelAngle / STEP_ANGLE);
+                    targetWheelAngle = -nearestStep * STEP_ANGLE;
+                    int nidx = ((nearestStep % WHEEL_COUNT) + WHEEL_COUNT) % WHEEL_COUNT;
+                    activeWheelIdx = nidx;
+                    tab = wTabs[nidx].id;
+                    tabAnim = 0.0f;
+                }
+            } else {
+                currentWheelAngle += (targetWheelAngle - currentWheelAngle) * 0.16f;
+                if (fabsf(targetWheelAngle - currentWheelAngle) < 0.0006f) currentWheelAngle = targetWheelAngle;
+            }
+
+            // drag input
+            ImVec2 mouse = io.MousePos;
+            bool inWheel = (mouse.x >= wheelContainerPos.x && mouse.x <= wheelContainerPos.x + 320.0f &&
+                            mouse.y >= wheelContainerPos.y && mouse.y <= wheelContainerPos.y + 320.0f);
+            if (isDraggingWheel) {
+                if (!io.MouseDown[0]) {
+                    isDraggingWheel = false;
+                    if (dragTotalDist > 6.0f) {
+                        suppressNextClick = true;
+                        suppressTimer = 0.05f;
+                        if (fabsf(wheelVelocity) > 0.015f) isCoasting = true;
+                        else {
+                            int nearestStep = (int)roundf(-currentWheelAngle / STEP_ANGLE);
+                            targetWheelAngle = -nearestStep * STEP_ANGLE;
+                            int nidx = ((nearestStep % WHEEL_COUNT) + WHEEL_COUNT) % WHEEL_COUNT;
+                            activeWheelIdx = nidx;
+                            tab = wTabs[nidx].id;
+                            tabAnim = 0.0f;
+                        }
+                    }
+                } else {
+                    float dy = io.MouseDelta.y;
+                    dragTotalDist += fabsf(dy);
+                    float dAngle = -dy / WHEEL_RADIUS;
+                    currentWheelAngle += dAngle;
+                    float dt = io.DeltaTime > 0.0f ? io.DeltaTime : 0.016f;
+                    wheelVelocity = (dAngle / dt) * 0.016f;
+                }
+            } else if (inWheel && io.MouseClicked[0]) {
+                isDraggingWheel = true;
+                isCoasting = false;
+                wheelVelocity = 0.0f;
+                dragTotalDist = 0.0f;
+            }
+
+            if (suppressNextClick) {
+                suppressTimer -= io.DeltaTime;
+                if (suppressTimer <= 0.0f) { suppressNextClick = false; suppressTimer = 0.0f; }
+            }
+
+            // draw wheel window
+            if (rollP > 0.01f) {
+                ImGui::SetNextWindowPos(wheelContainerPos);
+                ImGui::SetNextWindowSize(ImVec2(320, 320));
+                ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0,0,0,0));
+                ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0,0));
+                ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
+                ImGui::Begin("##WheelNav", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBackground);
+                {
+                    ImDrawList* wDraw = ImGui::GetWindowDrawList();
+                    float op = ImClamp(rollP * 1.6f, 0.0f, 1.0f);
+                    // arc rings
+                    wDraw->AddCircle(wheelCenter, 160.0f - 24.0f, IM_COL32(196,148,58, (int)(64*op)), 64, 1.0f);
+                    wDraw->AddCircle(wheelCenter, 160.0f - 52.0f, IM_COL32(196,148,58, (int)(36*op)), 64, 1.0f);
+                    // ticks (rotating) - simple
+                    // focal glow
+                    // focal marker
+                    ImVec2 markerPos = ImVec2(wheelContainerPos.x + 2.0f, wheelCenter.y - 12.0f);
+                    wDraw->AddRectFilled(markerPos, ImVec2(markerPos.x + 4.0f, markerPos.y + 24.0f), IM_COL32(242,193,78, (int)(255*op)), 2.0f);
+                    // items
+                    for (int i = 0; i < WHEEL_COUNT; i++) {
+                        const float PI_VAL = 3.14159265f;
+                        float baseAngle = PI_VAL + i * STEP_ANGLE + currentWheelAngle;
+                        float angle = baseAngle - (1.0f - rollE) * PI_VAL * 2.25f;
+                        float r = WHEEL_RADIUS * rollE;
+                        float x = WHEEL_CX + cosf(angle) * r;
+                        float y = WHEEL_CY + sinf(angle) * r;
+                        ImVec2 itemPos = ImVec2(wheelContainerPos.x + x - 20.0f, wheelContainerPos.y + y - 20.0f);
+                        bool isSel = (i == activeWheelIdx);
+                        int bgA = (int)(235 * op * (isSel ? 1.0f : 0.2f));
+                        ImU32 bg = isSel ? IM_COL32(215,163,60, (int)(235*op)) : IM_COL32(196,148,58, (int)(46*op));
+                        wDraw->AddRectFilled(itemPos, ImVec2(itemPos.x + 40.0f, itemPos.y + 40.0f), bg, 8.0f);
+                        if (isSel) wDraw->AddRect(itemPos, ImVec2(itemPos.x + 40.0f, itemPos.y + 40.0f), IM_COL32(255,224,138, (int)(255*op)), 8.0f, 0, 1.2f);
+                        const char* icon = wTabs[i].icon;
+                        ImVec2 iSz = ImGui::CalcTextSize(icon);
+                        ImU32 iCol = isSel ? IM_COL32(255,250,240, (int)(255*op)) : IM_COL32(201,185,156, (int)(200*op));
+                        wDraw->AddText(ImVec2(itemPos.x + (40.0f - iSz.x)*0.5f, itemPos.y + (40.0f - iSz.y)*0.5f), iCol, icon);
+                        // invisible button for click
+                        ImGui::SetCursorScreenPos(itemPos);
+                        ImGui::PushID(i + 9000);
+                        if (ImGui::InvisibleButton("##wheelitem", ImVec2(40.0f, 40.0f))) {
+                            if (!suppressNextClick) {
+                                activeWheelIdx = i;
+                                tab = wTabs[i].id;
+                                tabAnim = 0.0f;
+                                targetWheelAngle = currentWheelAngle + 0; // will snap via select logic
+                                // compute target angle to bring item to focal
+                                float desired = -(float)i * STEP_ANGLE;
+                                targetWheelAngle = currentWheelAngle + (desired - (fmodf(currentWheelAngle, (2.0f*3.14159265f)) )); 
+                                // simpler: set target to -i*step, adjusted
+                                targetWheelAngle = - (float)i * STEP_ANGLE;
+                                // adjust by nearest full turn
+                                float diff = targetWheelAngle - currentWheelAngle;
+                                // normalize to shortest
+                                while (diff > 3.14159265f) diff -= 2.0f*3.14159265f;
+                                while (diff < -3.14159265f) diff += 2.0f*3.14159265f;
+                                targetWheelAngle = currentWheelAngle + diff;
+                                isCoasting = false;
+                                wheelVelocity = 0.0f;
+                            }
+                        }
+                        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", wTabs[i].tooltip);
+                        ImGui::PopID();
+                    }
+                    // label chip
+                    const char* label = wTabs[activeWheelIdx].tooltip;
+                    ImVec2 lSz = ImGui::CalcTextSize(label);
+                    ImVec2 chipPos = ImVec2(wheelContainerPos.x + 8.0f, wheelContainerPos.y - 26.0f);
+                    wDraw->AddRectFilled(chipPos, ImVec2(chipPos.x + lSz.x + 20.0f, chipPos.y + 20.0f), IM_COL32(14,11,8, (int)(230*op)), 999.0f);
+                    wDraw->AddRect(chipPos, ImVec2(chipPos.x + lSz.x + 20.0f, chipPos.y + 20.0f), IM_COL32(196,148,58, (int)(255*op)), 999.0f, 0, 1.0f);
+                    wDraw->AddText(ImVec2(chipPos.x + 10.0f, chipPos.y + (20.0f - lSz.y)*0.5f), IM_COL32(242,193,78, (int)(255*op)), label);
+                }
+                ImGui::End();
+                ImGui::PopStyleVar(2);
+                ImGui::PopStyleColor();
+            }
+        }
+
         ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.055f, 0.047f, 0.038f, 0.96f * menuAnim));
         ImGui::PushStyleColor(ImGuiCol_Border, ImVec4(0.55f, 0.42f, 0.18f, 0.90f * menuAnim));
         ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.080f, 0.068f, 0.052f, 0.92f));
@@ -1457,7 +1651,7 @@ void RenderMenu() {
         winDraw->AddRect(wPos, ImVec2(wPos.x + wSize.x, wPos.y + wSize.y), IM_COL32(195, 150, 58, (int)(230 * menuAnim)), 10.0f, 0, 1.5f);
 
         // --- TOP HEADER BAR (No scrollbar, clean 3-zone layout like Picture 1) ---
-        ImGui::BeginChild("ShadowTopHeader", ImVec2(0, 50), true, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
+        ImGui::BeginChild("ShadowTopHeader", ImVec2(0, 54), true, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
         {
             ImVec2 hPos = ImGui::GetWindowPos();
             float hW = ImGui::GetWindowWidth();
@@ -1480,7 +1674,7 @@ void RenderMenu() {
             ImVec2 stSz = ImGui::CalcTextSize(hdrStats);
             float pillW = stSz.x + 28.0f;
             float pillH = 28.0f;
-            ImVec2 pillMin(hPos.x + (hW - pillW) * 0.5f, hPos.y + (50.0f - pillH) * 0.5f);
+            ImVec2 pillMin(hPos.x + (hW - pillW) * 0.5f, hPos.y + (54.0f - pillH) * 0.5f);
             ImVec2 pillMax(pillMin.x + pillW, pillMin.y + pillH);
             hDraw->AddRectFilled(pillMin, pillMax, IM_COL32(16, 13, 10, 235), 6.0f);
             hDraw->AddRect(pillMin, pillMax, IM_COL32(120, 92, 42, 200), 6.0f, 0, 1.0f);
@@ -2054,59 +2248,7 @@ void RenderMenu() {
         ImGui::PopStyleColor(6);
         ImGui::PopStyleVar(3);
 
-        // --- FLOATING OUTSIDE LEFT ICON RAIL (Exact Picture 1 style!) ---
-        struct ShadowTabDef { const char* icon; const char* tooltip; int id; };
-        static const ShadowTabDef shadowTabs[] = {
-            { ICON_EYE,        "Visuals",       0 },
-            { ICON_CROSSHAIRS, "Aiming",        1 },
-            { ICON_DATABASE,   "Server Memory", 2 },
-            { ICON_SLIDERS,    "Server Config", 3 },
-            { ICON_PALETTE,    "Skins",         4 },
-            { ICON_STAR,       "Favorites",     5 },
-            { ICON_GEAR,       "Settings",      6 },
-            { ICON_BARS,       "Feed",          8 },
-            { ICON_SAVE,       "Cloud Config",  9 },
-        };
-        float railW = 54.0f;
-        float railH = wSize.y;
-        ImGui::SetNextWindowPos(ImVec2(wPos.x - railW - 6.0f, wPos.y), ImGuiCond_Always);
-        ImGui::SetNextWindowSize(ImVec2(railW, railH), ImGuiCond_Always);
-        ImGui::PushStyleVar(ImGuiStyleVar_Alpha, menuAnim);
-        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(6, 12));
-        ImGui::Begin("##ShadowFloatingRail", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoSavedSettings);
-        {
-            ImDrawList* railDraw = ImGui::GetWindowDrawList();
-            for (int ti = 0; ti < (int)(sizeof(shadowTabs) / sizeof(shadowTabs[0])); ti++) {
-                bool isSel = (tab == shadowTabs[ti].id);
-                ImVec2 bPos = ImGui::GetCursorScreenPos();
-                ImVec2 bSize(40.0f, 38.0f);
-                ImGui::PushID(ti + 500);
-                bool clicked = ImGui::InvisibleButton("##rail_tab", bSize);
-                bool hov = ImGui::IsItemHovered();
-                ImGuiStorage* st = ImGui::GetStateStorage();
-                float tAnim = st->GetFloat(ImGui::GetID("##r_anim"), isSel ? 1.0f : 0.0f);
-                tAnim = ImLerp(tAnim, isSel ? 1.0f : (hov ? 0.45f : 0.0f), io.DeltaTime * 14.0f);
-                st->SetFloat(ImGui::GetID("##r_anim"), tAnim);
-
-                if (tAnim > 0.05f) {
-                    ImU32 bgCol = ImGui::GetColorU32(ImVec4(0.68f, 0.52f, 0.22f, 0.85f * tAnim));
-                    ImU32 bdCol = ImGui::GetColorU32(ImVec4(0.98f, 0.82f, 0.42f, 0.95f * tAnim));
-                    railDraw->AddRectFilled(bPos, ImVec2(bPos.x + bSize.x, bPos.y + bSize.y), bgCol, 6.0f);
-                    railDraw->AddRect(bPos, ImVec2(bPos.x + bSize.x, bPos.y + bSize.y), bdCol, 6.0f, 0, 1.2f);
-                }
-
-                ImVec2 iSz = ImGui::CalcTextSize(shadowTabs[ti].icon);
-                ImU32 iCol = isSel ? IM_COL32(255, 248, 225, 255) : IM_COL32(190, 175, 140, 200);
-                railDraw->AddText(ImVec2(bPos.x + (bSize.x - iSz.x) * 0.5f, bPos.y + (bSize.y - iSz.y) * 0.5f), iCol, shadowTabs[ti].icon);
-
-                if (hov) ImGui::SetTooltip("%s", shadowTabs[ti].tooltip);
-                if (clicked) { tab = shadowTabs[ti].id; tabAnim = 0.0f; }
-                ImGui::PopID();
-                ImGui::Dummy(ImVec2(0, 4));
-            }
-        }
-        ImGui::End();
-        ImGui::PopStyleVar(2);
+        // (radial wheel nav now rendered behind window above)
     }
 
     if (showConfigPopup) {
