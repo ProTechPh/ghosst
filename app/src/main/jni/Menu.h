@@ -1433,8 +1433,8 @@ void RenderMenu() {
     if (bValid && !err1.empty() && err1 == token && g_IsHeartbeatActive && !ExpirationLong.empty() && !CurrentTimeLong.empty() && menuAnim > 0.02f) {
         tabAnim = ImLerp(tabAnim, 1.0f, io.DeltaTime * 12.0f);
 
-        float winW = 760.0f;
-        float winH = 440.0f;
+        float winW = 756.0f;
+        float winH = 446.0f;
         ImGui::SetNextWindowPos(ImVec2((io.DisplaySize.x - winW) * 0.5f + 26.0f, (io.DisplaySize.y - winH) * 0.5f), ImGuiCond_FirstUseEver);
         ImGui::SetNextWindowSize(ImVec2(winW, winH), ImGuiCond_FirstUseEver);
         ImGui::SetNextWindowSizeConstraints(ImVec2(580, 340), ImVec2(1080, 760));
