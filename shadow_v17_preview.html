@@ -9,22 +9,24 @@
 <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
 <style>
   :root {
-    --bg-main: rgba(13, 10, 7, 0.94);
-    --bg-card: rgba(20, 16, 11, 0.88);
-    --bg-row: rgba(24, 19, 13, 0.92);
-    --bg-row-hover: rgba(42, 33, 20, 0.95);
-    --bg-input: rgba(12, 9, 6, 0.95);
-    --gold-bright: #f2c14e;
-    --gold-mid: #c89636;
-    --gold-dim: rgba(176, 132, 52, 0.55);
-    --gold-border: rgba(196, 148, 58, 0.85);
-    --gold-border-soft: rgba(126, 95, 40, 0.48);
-    --gold-glow: rgba(242, 193, 78, 0.28);
-    --text-main: #efe9dc;
-    --text-muted: #9e8e74;
-    --text-dim: #6f624e;
+    /* Dr. Strange portal palette */
+    --bg-main: rgba(4, 2, 12, 0.94);
+    --bg-card: rgba(10, 6, 24, 0.88);
+    --bg-row: rgba(14, 8, 32, 0.92);
+    --bg-row-hover: rgba(40, 20, 70, 0.95);
+    --bg-input: rgba(6, 4, 16, 0.95);
+    --gold-bright: #ff8c28;       /* portal orange energy */
+    --gold-mid: #c8641e;
+    --gold-dim: rgba(255, 140, 40, 0.55);
+    --gold-border: rgba(255, 140, 40, 0.85);
+    --gold-border-soft: rgba(80, 220, 255, 0.35);
+    --gold-glow: rgba(255, 140, 40, 0.35);
+    --text-main: #e0e8ff;         /* cosmic white-blue */
+    --text-muted: #8a9ac8;
+    --text-dim: #5a6a9a;
+    --cyan-spark: #50dcff;
     --mythic: #ff4545;
-    --legendary: #f5c342;
+    --legendary: #ff8c28;
     --epic: #b768ff;
     --green: #3ee07f;
     --red: #ff4d4d;
@@ -55,9 +57,10 @@
     position: fixed;
     inset: 0;
     background:
-      radial-gradient(circle at 52% 40%, rgba(168, 122, 55, 0.16) 0%, transparent 55%),
-      radial-gradient(circle at 20% 80%, rgba(120, 80, 30, 0.12) 0%, transparent 45%),
-      linear-gradient(135deg, #12100d 0%, #1c1711 45%, #0e0c0a 100%);
+      radial-gradient(circle at 50% 50%, rgba(255, 140, 40, 0.18) 0%, transparent 40%),
+      radial-gradient(circle at 30% 70%, rgba(80, 220, 255, 0.10) 0%, transparent 50%),
+      radial-gradient(circle at 70% 30%, rgba(120, 60, 200, 0.14) 0%, transparent 55%),
+      linear-gradient(135deg, #04020c 0%, #0a0418 45%, #020108 100%);
     z-index: 0;
   }
 
