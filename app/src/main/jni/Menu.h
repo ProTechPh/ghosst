@@ -1124,8 +1124,8 @@ void RenderMenu() {
 
     ImGuiStyle& style = ImGui::GetStyle();
     style.WindowRounding = 10.0f;
-    style.ChildRounding = 6.0f;
-    style.ScrollbarSize = 6.0f;
+    style.ChildRounding = 7.0f;
+    style.ScrollbarSize = 5.0f;
     style.ScrollbarRounding = 4.0f;
 
     CheckAndShowToasts();
