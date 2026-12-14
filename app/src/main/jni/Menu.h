@@ -1454,7 +1454,22 @@ void RenderMenu() {
     }
 
     if (bValid && !err1.empty() && err1 == token && g_IsHeartbeatActive && !ExpirationLong.empty() && !CurrentTimeLong.empty() && menuAnim > 0.02f) {
-        tabAnim = ImLerp(tabAnim, 1.0f, io.DeltaTime * 12.0f);
+        // Two-phase tab transition: fade OUT current, then fade IN new (Dr. Strange portal feel)
+        static int pendingTab = -1;
+        static int tabPhase = 0; // 0=stable, 1=fading out
+        if (tabPhase == 1) {
+            tabAnim = ImLerp(tabAnim, 0.0f, io.DeltaTime * 14.0f);
+            if (tabAnim < 0.05f) {
+                tabAnim = 0.0f;
+                if (pendingTab >= 0) { tab = pendingTab; pendingTab = -1; }
+                tabPhase = 2;
+            }
+        } else if (tabPhase == 2) {
+            tabAnim = ImLerp(tabAnim, 1.0f, io.DeltaTime * 14.0f);
+            if (tabAnim > 0.95f) { tabAnim = 1.0f; tabPhase = 0; }
+        } else {
+            tabAnim = 1.0f;
+        }
 
         float winW = 756.0f;
         float winH = 446.0f;
@@ -1512,7 +1527,9 @@ void RenderMenu() {
                 if (normIdx != activeWheelIdx) {
                     activeWheelIdx = normIdx;
                     tab = wTabs[normIdx].id;
-                    tabAnim = 0.0f;
+                    tabAnim = 1.0f;
+                    tabPhase = 0;
+                    pendingTab = -1;
                 }
             } else if (isCoasting) {
                 currentWheelAngle += wheelVelocity;
@@ -1522,7 +1539,9 @@ void RenderMenu() {
                 if (normIdx != activeWheelIdx) {
                     activeWheelIdx = normIdx;
                     tab = wTabs[normIdx].id;
-                    tabAnim = 0.0f;
+                    tabAnim = 1.0f;
+                    tabPhase = 0;
+                    pendingTab = -1;
                 }
                 if (fabsf(wheelVelocity) < 0.004f) {
                     isCoasting = false;
@@ -1531,7 +1550,9 @@ void RenderMenu() {
                     int nidx = ((nearestStep % WHEEL_COUNT) + WHEEL_COUNT) % WHEEL_COUNT;
                     activeWheelIdx = nidx;
                     tab = wTabs[nidx].id;
-                    tabAnim = 0.0f;
+                    tabAnim = 1.0f;
+                    tabPhase = 0;
+                    pendingTab = -1;
                 }
             } else {
                 currentWheelAngle += (targetWheelAngle - currentWheelAngle) * 0.16f;
@@ -1621,8 +1642,16 @@ void RenderMenu() {
                         if (ImGui::InvisibleButton("##wheelitem", ImVec2(40.0f, 40.0f))) {
                             if (!suppressNextClick) {
                                 activeWheelIdx = i;
-                                tab = wTabs[i].id;
-                                tabAnim = 0.0f;
+                                // Two-phase transition: fade out current, then fade in new
+                                if (wTabs[i].id != tab && tabPhase == 0) {
+                                    pendingTab = wTabs[i].id;
+                                    tabPhase = 1;
+                                } else {
+                                    tab = wTabs[i].id;
+                                    tabAnim = 1.0f;
+                                    tabPhase = 0;
+                                    pendingTab = -1;
+                                }
                                 targetWheelAngle = currentWheelAngle + 0; // will snap via select logic
                                 // compute target angle to bring item to focal
                                 float desired = -(float)i * STEP_ANGLE;
