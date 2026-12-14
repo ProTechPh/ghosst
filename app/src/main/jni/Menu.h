@@ -1117,9 +1117,12 @@ void RenderMenu() {
 
     ImGui::UpdateGlobalColor(io.DeltaTime);
 
-    ImU32 animColU32 = IM_COL32(240, 185, 65, 255);
-    ImVec4 rebColor = ImVec4(0.94f, 0.73f, 0.25f, 1.0f);
-    ImU32 glowColU32 = IM_COL32(212, 162, 62, 255);
+    // Dr. Strange portal palette: orange energy + cyan sparks + deep cosmic
+    ImU32 animColU32 = IM_COL32(255, 140, 40, 255);   // portal orange energy
+    ImVec4 rebColor = ImVec4(1.0f, 0.55f, 0.15f, 1.0f); // portal orange
+    ImU32 glowColU32 = IM_COL32(255, 120, 30, 255);    // portal glow
+    ImU32 cyanSpark = IM_COL32(80, 220, 255, 255);     // cyan sparks
+    ImU32 cosmicPurple = IM_COL32(60, 20, 120, 255);   // cosmic purple
     LiteMenuInitOnce();
 
     ImGuiStyle& style = ImGui::GetStyle();
@@ -1213,6 +1216,18 @@ void RenderMenu() {
     ImGui::Begin("##RadialSystemOverlay", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoInputs | ImGuiWindowFlags_NoMove);
 
     ImDrawList* draw = ImGui::GetWindowDrawList();
+    // Dr. Strange cosmic starfield background
+    {
+        static float starSeed = 0.0f;
+        starSeed += io.DeltaTime * 0.05f;
+        for (int s = 0; s < 60; s++) {
+            float sx = fmodf(s * 137.5f + starSeed * 3.0f, io.DisplaySize.x);
+            float sy = fmodf(s * 97.3f + starSeed * 1.7f, io.DisplaySize.y);
+            float twinkle = 0.5f + 0.5f * sinf(starSeed * 2.0f + s);
+            int alpha = (int)(180 * twinkle);
+            draw->AddCircleFilled(ImVec2(sx, sy), 1.0f + (s % 3) * 0.5f, IM_COL32(200, 220, 255, alpha));
+        }
+    }
     ImVec2 center = ImVec2(iconPos.x + 55.0f, iconPos.y + 55.0f);
 
     float target = showMenu ? 1.0f : 0.0f;
@@ -1290,9 +1305,17 @@ void RenderMenu() {
     ImU32 imgCol = IM_COL32(255, 255, 255, hideopacity);
 
     if (!sBool["Hide ICON"]) {
-        ImU32 centerBgColor = (tab == 2 && subMenuState > 0) ? animColU32 : IM_COL32(14, 16, 22, 255);
-        draw->AddCircleFilled(center, finalRadius, centerBgColor, 64);
-        draw->AddCircle(center, finalRadius + 2.0f, showMenu ? animColU32 : IM_COL32(40, 45, 55, 255), 64, 1.8f);
+        // Dr. Strange portal icon: concentric energy rings + dark cosmic center
+        // outer energy ring (orange)
+        draw->AddCircle(center, finalRadius + 4.0f, IM_COL32(255, 140, 40, 220), 64, 2.0f);
+        // mid ring (cyan spark)
+        draw->AddCircle(center, finalRadius + 1.0f, IM_COL32(80, 220, 255, 160), 64, 1.2f);
+        // inner dark cosmic center
+        draw->AddCircleFilled(center, finalRadius - 2.0f, IM_COL32(8, 4, 20, 240), 64);
+        // core glow (pulsing)
+        draw->AddCircleFilled(center, finalRadius * 0.35f, IM_COL32(255, 140, 40, (int)(120 * corePulse)), 32);
+        // border
+        draw->AddCircle(center, finalRadius, showMenu ? IM_COL32(255, 140, 40, 255) : IM_COL32(80, 220, 255, 200), 64, 1.8f);
     }
 
     if (!bValid || err1.empty() || err1 != token || !g_IsHeartbeatActive || ExpirationLong.empty() || CurrentTimeLong.empty()) {
@@ -1334,8 +1357,8 @@ void RenderMenu() {
         ImGui::PushStyleVar(ImGuiStyleVar_Alpha, menuAnim);
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(8, 8));
         ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 8.0f);
-        ImGui::PushStyleColor(ImGuiCol_WindowBg, IM_COL32(14, 16, 22, alphaVal));
-        ImGui::PushStyleColor(ImGuiCol_Border, IM_COL32(38, 45, 56, borderAlpha));
+        ImGui::PushStyleColor(ImGuiCol_WindowBg, IM_COL32(8, 4, 20, alphaVal));
+        ImGui::PushStyleColor(ImGuiCol_Border, IM_COL32(255, 140, 40, borderAlpha));
 
         ImGui::Begin("##MiniLoginPanelSide", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoSavedSettings);
         {
@@ -1567,13 +1590,13 @@ void RenderMenu() {
                     ImDrawList* wDraw = ImGui::GetWindowDrawList();
                     float op = ImClamp(rollP * 1.6f, 0.0f, 1.0f);
                     // arc rings
-                    wDraw->AddCircle(wheelCenter, 160.0f - 24.0f, IM_COL32(196,148,58, (int)(64*op)), 64, 1.0f);
-                    wDraw->AddCircle(wheelCenter, 160.0f - 52.0f, IM_COL32(196,148,58, (int)(36*op)), 64, 1.0f);
+                    wDraw->AddCircle(wheelCenter, 160.0f - 24.0f, IM_COL32(255,140,40, (int)(64*op)), 64, 1.0f);
+                    wDraw->AddCircle(wheelCenter, 160.0f - 52.0f, IM_COL32(80, 220, 255, (int)(36*op)), 64, 1.0f);
                     // ticks (rotating) - simple
                     // focal glow
                     // focal marker
                     ImVec2 markerPos = ImVec2(wheelContainerPos.x + 2.0f, wheelCenter.y - 12.0f);
-                    wDraw->AddRectFilled(markerPos, ImVec2(markerPos.x + 4.0f, markerPos.y + 24.0f), IM_COL32(242,193,78, (int)(255*op)), 2.0f);
+                    wDraw->AddRectFilled(markerPos, ImVec2(markerPos.x + 4.0f, markerPos.y + 24.0f), IM_COL32(255,140,40, (int)(255*op)), 2.0f);
                     // items
                     for (int i = 0; i < WHEEL_COUNT; i++) {
                         const float PI_VAL = 3.14159265f;
@@ -1585,9 +1608,9 @@ void RenderMenu() {
                         ImVec2 itemPos = ImVec2(wheelContainerPos.x + x - 20.0f, wheelContainerPos.y + y - 20.0f);
                         bool isSel = (i == activeWheelIdx);
                         int bgA = (int)(235 * op * (isSel ? 1.0f : 0.2f));
-                        ImU32 bg = isSel ? IM_COL32(215,163,60, (int)(235*op)) : IM_COL32(196,148,58, (int)(46*op));
+                        ImU32 bg = isSel ? IM_COL32(255,140,40, (int)(235*op)) : IM_COL32(80, 40, 120, (int)(46*op));
                         wDraw->AddRectFilled(itemPos, ImVec2(itemPos.x + 40.0f, itemPos.y + 40.0f), bg, 8.0f);
-                        if (isSel) wDraw->AddRect(itemPos, ImVec2(itemPos.x + 40.0f, itemPos.y + 40.0f), IM_COL32(255,224,138, (int)(255*op)), 8.0f, 0, 1.2f);
+                        if (isSel) wDraw->AddRect(itemPos, ImVec2(itemPos.x + 40.0f, itemPos.y + 40.0f), IM_COL32(80,220,255, (int)(255*op)), 8.0f, 0, 1.2f);
                         const char* icon = wTabs[i].icon;
                         ImVec2 iSz = ImGui::CalcTextSize(icon);
                         ImU32 iCol = isSel ? IM_COL32(255,250,240, (int)(255*op)) : IM_COL32(201,185,156, (int)(200*op));
@@ -1623,9 +1646,9 @@ void RenderMenu() {
                     const char* label = wTabs[activeWheelIdx].tooltip;
                     ImVec2 lSz = ImGui::CalcTextSize(label);
                     ImVec2 chipPos = ImVec2(wheelContainerPos.x + 8.0f, wheelContainerPos.y - 26.0f);
-                    wDraw->AddRectFilled(chipPos, ImVec2(chipPos.x + lSz.x + 20.0f, chipPos.y + 20.0f), IM_COL32(14,11,8, (int)(230*op)), 999.0f);
-                    wDraw->AddRect(chipPos, ImVec2(chipPos.x + lSz.x + 20.0f, chipPos.y + 20.0f), IM_COL32(196,148,58, (int)(255*op)), 999.0f, 0, 1.0f);
-                    wDraw->AddText(ImVec2(chipPos.x + 10.0f, chipPos.y + (20.0f - lSz.y)*0.5f), IM_COL32(242,193,78, (int)(255*op)), label);
+                    wDraw->AddRectFilled(chipPos, ImVec2(chipPos.x + lSz.x + 20.0f, chipPos.y + 20.0f), IM_COL32(12, 8, 24, (int)(230*op)), 999.0f);
+                    wDraw->AddRect(chipPos, ImVec2(chipPos.x + lSz.x + 20.0f, chipPos.y + 20.0f), IM_COL32(255, 140, 40, (int)(255*op)), 999.0f, 0, 1.0f);
+                    wDraw->AddText(ImVec2(chipPos.x + 10.0f, chipPos.y + (20.0f - lSz.y)*0.5f), IM_COL32(80, 220, 255, (int)(255*op)), label);
                 }
                 ImGui::End();
                 ImGui::PopStyleVar(2);
@@ -1633,12 +1656,12 @@ void RenderMenu() {
             }
         }
 
-        ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.055f, 0.047f, 0.038f, 0.96f * menuAnim));
-        ImGui::PushStyleColor(ImGuiCol_Border, ImVec4(0.55f, 0.42f, 0.18f, 0.90f * menuAnim));
-        ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.080f, 0.068f, 0.052f, 0.92f));
-        ImGui::PushStyleColor(ImGuiCol_ScrollbarBg, IM_COL32(20, 17, 13, 120));
-        ImGui::PushStyleColor(ImGuiCol_ScrollbarGrab, IM_COL32(140, 115, 65, 180));
-        ImGui::PushStyleColor(ImGuiCol_ScrollbarGrabHovered, IM_COL32(212, 162, 62, 240));
+        ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.04f, 0.02f, 0.10f, 0.96f * menuAnim));   // cosmic dark purple
+        ImGui::PushStyleColor(ImGuiCol_Border, ImVec4(0.95f, 0.50f, 0.12f, 0.90f * menuAnim));   // portal orange
+        ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.06f, 0.03f, 0.14f, 0.92f));             // cosmic
+        ImGui::PushStyleColor(ImGuiCol_ScrollbarBg, IM_COL32(12, 8, 24, 120));
+        ImGui::PushStyleColor(ImGuiCol_ScrollbarGrab, IM_COL32(200, 100, 30, 180));
+        ImGui::PushStyleColor(ImGuiCol_ScrollbarGrabHovered, IM_COL32(255, 140, 40, 240));
         ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 10.0f);
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(12, 10));
         ImGui::PushStyleVar(ImGuiStyleVar_Alpha, menuAnim);
@@ -1648,7 +1671,7 @@ void RenderMenu() {
         ImVec2 wPos = ImGui::GetWindowPos();
         ImVec2 wSize = ImGui::GetWindowSize();
         ImDrawList* winDraw = ImGui::GetWindowDrawList();
-        winDraw->AddRect(wPos, ImVec2(wPos.x + wSize.x, wPos.y + wSize.y), IM_COL32(195, 150, 58, (int)(230 * menuAnim)), 10.0f, 0, 1.5f);
+        winDraw->AddRect(wPos, ImVec2(wPos.x + wSize.x, wPos.y + wSize.y), IM_COL32(255, 140, 40, (int)(230 * menuAnim)), 10.0f, 0, 1.5f);
 
         // --- TOP HEADER BAR (No scrollbar, clean 3-zone layout like Picture 1) ---
         ImGui::BeginChild("ShadowTopHeader", ImVec2(0, 54), true, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
@@ -1659,9 +1682,9 @@ void RenderMenu() {
 
             // Left: SHADOW MOD MENU v17 + Session timer
             ImGui::SetCursorPos(ImVec2(12, 7));
-            ImGui::TextColored(ImVec4(0.95f, 0.75f, 0.28f, 1.0f), "SHADOW");
+            ImGui::TextColored(ImVec4(1.0f, 0.55f, 0.15f, 1.0f), "SHADOW");          // portal orange
             ImGui::SameLine(0, 6);
-            ImGui::TextColored(ImVec4(0.88f, 0.85f, 0.78f, 0.95f), "MOD MENU v17");
+            ImGui::TextColored(ImVec4(0.85f, 0.90f, 1.0f, 0.95f), "MOD MENU v17");   // cosmic cyan-white
 
             ImGui::SetCursorPos(ImVec2(12, 26));
             ImGui::TextColored(ImVec4(0.62f, 0.56f, 0.44f, 0.95f), "Session %02dh %02dm %02ds", onlineHours, onlineMinutes, onlineSeconds);
@@ -1676,9 +1699,9 @@ void RenderMenu() {
             float pillH = 28.0f;
             ImVec2 pillMin(hPos.x + (hW - pillW) * 0.5f, hPos.y + (54.0f - pillH) * 0.5f);
             ImVec2 pillMax(pillMin.x + pillW, pillMin.y + pillH);
-            hDraw->AddRectFilled(pillMin, pillMax, IM_COL32(16, 13, 10, 235), 6.0f);
-            hDraw->AddRect(pillMin, pillMax, IM_COL32(120, 92, 42, 200), 6.0f, 0, 1.0f);
-            hDraw->AddText(ImVec2(pillMin.x + 14.0f, pillMin.y + (pillH - stSz.y) * 0.5f), IM_COL32(245, 220, 150, 255), hdrStats);
+            hDraw->AddRectFilled(pillMin, pillMax, IM_COL32(12, 8, 24, 235), 6.0f);
+            hDraw->AddRect(pillMin, pillMax, IM_COL32(255, 140, 40, 200), 6.0f, 0, 1.0f);
+            hDraw->AddText(ImVec2(pillMin.x + 14.0f, pillMin.y + (pillH - stSz.y) * 0.5f), IM_COL32(200, 230, 255, 255), hdrStats);
 
             // Right: EN + Minimize button
             ImGui::SetCursorPos(ImVec2(hW - 82.0f, 11.0f));
@@ -2255,12 +2278,12 @@ void RenderMenu() {
         ImGui::SetNextWindowSize(ImVec2(750.0f, 480.0f), ImGuiCond_Always);
         ImGuiWindowFlags flags = ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoTitleBar;
 
-        ImU32 COLOR_NEON_CYAN  = IM_COL32(212, 162, 62, 255);
-        ImU32 COLOR_NEON_PINK  = IM_COL32(240, 185, 65, 255);
-        ImU32 COLOR_DARK_PANEL = IM_COL32(14, 12, 10, 252);
-        ImU32 COLOR_SUB_BG     = IM_COL32(24, 20, 15, 255);
-        ImU32 COLOR_GRAY_BTN   = IM_COL32(55, 45, 28, 255);
-        ImU32 COLOR_GREEN_TEXT = IM_COL32(240, 200, 110, 255);
+        ImU32 COLOR_NEON_CYAN  = IM_COL32(80, 220, 255, 255);   // cyan sparks
+        ImU32 COLOR_NEON_PINK  = IM_COL32(255, 140, 40, 255);   // portal orange
+        ImU32 COLOR_DARK_PANEL = IM_COL32(12, 8, 24, 252);       // cosmic
+        ImU32 COLOR_SUB_BG     = IM_COL32(20, 12, 40, 255);      // cosmic
+        ImU32 COLOR_GRAY_BTN   = IM_COL32(40, 20, 60, 255);      // cosmic
+        ImU32 COLOR_GREEN_TEXT = IM_COL32(80, 220, 255, 255);    // cyan
 
         ImGui::PushStyleColor(ImGuiCol_WindowBg, COLOR_DARK_PANEL);
         ImGui::PushStyleColor(ImGuiCol_Border, COLOR_NEON_CYAN);
