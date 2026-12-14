@@ -1329,15 +1329,31 @@ void RenderMenu() {
         ImGui::SetWindowFontScale(1.0f);
     }
     else {
-        ImTextureID activeIconId = (ImTextureID)(intptr_t)Icon_1.id;
-        if (getVip.find("CT") != std::string::npos) activeIconId = (ImTextureID)(intptr_t)Icon_2.id;
-        else if (getVip.find("XYLO") != std::string::npos) activeIconId = (ImTextureID)(intptr_t)icon_3.id;
-        else if (getVip.find("ZERO") != std::string::npos) activeIconId = (ImTextureID)(intptr_t)icon_4.id;
-        else if (getVip.find("NXS") != std::string::npos) activeIconId = (ImTextureID)(intptr_t)icon_5.id;
-        else if (getVip.find("SYL") != std::string::npos) activeIconId = (ImTextureID)(intptr_t)icon_6.id;
-        else if (getVip.find("ASH") != std::string::npos) activeIconId = (ImTextureID)(intptr_t)icon_7.id;
-
-        draw->AddImageRounded(activeIconId, ImVec2(center.x - finalRadius, center.y - finalRadius), ImVec2(center.x + finalRadius, center.y + finalRadius), ImVec2(0,0), ImVec2(1,1), imgCol, finalRadius);
+        // Dr. Strange portal logo (drawn, not image): concentric rings + central swirl + sparks
+        float r = finalRadius - 4.0f;
+        // outer ring (orange energy)
+        draw->AddCircle(center, r, IM_COL32(255, 140, 40, 230), 64, 2.2f);
+        // mid ring (cyan)
+        draw->AddCircle(center, r * 0.72f, IM_COL32(80, 220, 255, 200), 64, 1.6f);
+        // inner ring (purple)
+        draw->AddCircle(center, r * 0.45f, IM_COL32(160, 100, 255, 180), 48, 1.2f);
+        // central core glow (pulsing)
+        draw->AddCircleFilled(center, r * 0.18f, IM_COL32(255, 140, 40, (int)(180 * corePulse)), 24);
+        // swirl arcs (portal opening effect)
+        for (int i = 0; i < 3; i++) {
+            float a0 = (corePulse * 6.28f) + i * 2.09f;
+            float a1 = a0 + 1.2f;
+            ImVec2 p0 = ImVec2(center.x + cosf(a0) * r * 0.85f, center.y + sinf(a0) * r * 0.85f);
+            ImVec2 p1 = ImVec2(center.x + cosf((a0+a1)*0.5f) * r * 0.55f, center.y + sinf((a0+a1)*0.5f) * r * 0.55f);
+            ImVec2 p2 = ImVec2(center.x + cosf(a1) * r * 0.85f, center.y + sinf(a1) * r * 0.85f);
+            draw->AddBezierCubic(p0, p1, p1, p2, IM_COL32(80, 220, 255, 160), 1.4f, 0);
+        }
+        // sparkle dots
+        for (int i = 0; i < 6; i++) {
+            float a = (corePulse * 6.28f) * 0.5f + i * 1.05f;
+            ImVec2 sp = ImVec2(center.x + cosf(a) * r * 0.95f, center.y + sinf(a) * r * 0.95f);
+            draw->AddCircleFilled(sp, 1.5f, IM_COL32(255, 220, 150, 220));
+        }
     }
     ImGui::End();
 
