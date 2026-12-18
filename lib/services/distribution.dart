@@ -16,10 +16,9 @@ class Distribution {
   static bool get isPlay => _isPlay;
   static bool get isDirect => !_isPlay;
 
-  /// Both distributions show downloadable products. Play saves APKs to the
-  /// public Downloads folder for manual installation; only Direct can launch
-  /// Android's installer from inside the app.
-  static bool get showsDownloadStore => true;
+  /// APK/file downloads are disabled across all builds to comply with Google
+  /// Play's Device and Network Abuse policy.
+  static bool get showsDownloadStore => false;
 
   static Future<void> initialize() async {
     if (!Platform.isAndroid) {

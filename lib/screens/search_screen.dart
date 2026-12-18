@@ -68,7 +68,7 @@ class _SearchScreenState extends State<SearchScreen> {
       if (mounted) {
         setState(() {
           _suggested = creators;
-          _storeProducts = products;
+          _storeProducts = products.where((p) => p.isKey).toList();
           _loadingSuggested = false;
         });
       }
@@ -398,7 +398,7 @@ class _SearchScreenState extends State<SearchScreen> {
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
-                                    '${p.isKey ? 'License Key' : 'Direct APK'} · ${p.claimedCount} claimed',
+                                    'License Key · ${p.claimedCount} claimed',
                                     style: AppText.caption.copyWith(
                                       fontSize: 11.5,
                                     ),

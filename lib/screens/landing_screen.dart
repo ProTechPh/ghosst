@@ -245,7 +245,7 @@ class LandingScreen extends StatelessWidget {
                                         CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        'Direct APKs',
+                                        'License Keys',
                                         style: TextStyle(
                                           color: AppColors.textDim,
                                           fontSize: 10.5,
@@ -282,7 +282,7 @@ class LandingScreen extends StatelessWidget {
                               children: [
                                 TextSpan(text: 'Earn coins.\nUnlock '),
                                 TextSpan(
-                                  text: 'keys & apps',
+                                  text: 'license keys',
                                   style: TextStyle(color: AppColors.primary),
                                 ),
                                 TextSpan(text: '.'),
@@ -291,7 +291,7 @@ class LandingScreen extends StatelessWidget {
                           ),
                           const SizedBox(height: 10),
                           const Text(
-                            'Watch rewarded ads, join the community feed, and claim instant license keys & direct APKs.',
+                            'Watch rewarded ads, join the community feed, and claim instant license keys.',
                             style: TextStyle(
                               color: AppColors.textDim,
                               fontSize: 14,

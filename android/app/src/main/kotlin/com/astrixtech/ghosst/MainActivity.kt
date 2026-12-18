@@ -1,11 +1,9 @@
 package com.astrixtech.ghosst
 
-import android.app.DownloadManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
-import android.content.Context
 import android.graphics.drawable.Icon
 import android.content.Intent
 import android.content.pm.ApplicationInfo
@@ -13,7 +11,6 @@ import android.content.pm.PackageManager
 import android.content.pm.Signature
 import android.net.Uri
 import android.os.Build
-import android.os.Environment
 import android.provider.Settings
 import android.util.Base64
 import com.google.android.play.core.integrity.IntegrityManagerFactory
@@ -74,54 +71,6 @@ class MainActivity : FlutterActivity() {
                             call.argument<String>("body") ?: "",
                         )
                         result.success(null)
-                    }
-                    else -> result.notImplemented()
-                }
-            }
-
-        // Official-APK download: the system DownloadManager writes straight
-        // into public Downloads, so the file outlives this (modified) copy
-        // and survives the uninstall step of the recovery flow.
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, APK_CHANNEL)
-            .setMethodCallHandler { call, result ->
-                when (call.method) {
-                    "start" -> {
-                        val url = call.argument<String>("url")
-                        val name = call.argument<String>("name")
-                        if (url.isNullOrBlank() || name.isNullOrBlank()) {
-                            result.error("bad-args", "url and name are required", null)
-                        } else {
-                            try {
-                                result.success(startApkDownload(url, name))
-                            } catch (e: Exception) {
-                                result.error(
-                                    "download-failed",
-                                    e.message ?: "Could not start the download",
-                                    null,
-                                )
-                            }
-                        }
-                    }
-                    "status" -> {
-                        val id = call.argument<Number>("id")?.toLong()
-                        if (id == null) {
-                            result.error("bad-args", "id is required", null)
-                        } else {
-                            try {
-                                result.success(apkDownloadStatus(id))
-                            } catch (e: Exception) {
-                                result.error("status-failed", e.message ?: "Unknown error", null)
-                            }
-                        }
-                    }
-                    "cancel" -> {
-                        val id = call.argument<Number>("id")?.toLong()
-                        if (id == null) {
-                            result.error("bad-args", "id is required", null)
-                        } else {
-                            val dm = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
-                            result.success(dm.remove(id) > 0)
-                        }
                     }
                     else -> result.notImplemented()
                 }
@@ -224,68 +173,6 @@ class MainActivity : FlutterActivity() {
                 null,
             )
         }
-    }
-
-    // ------------------------------------------------------------- download
-
-    // Enqueues the official APK with the system DownloadManager: no storage
-    // permission (targetSdk ≥ Q), progress comes from the system notification
-    // too, and the file lands in public Downloads where it survives the
-    // uninstall this screen is about to ask for.
-    private fun startApkDownload(url: String, fileName: String): Long {
-        val dm = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
-        val request = DownloadManager.Request(Uri.parse(url))
-            .setTitle(fileName)
-            .setDescription("Saving APK to your Downloads folder…")
-            .setMimeType(APK_MIME)
-            // Visible while it runs AND after it finishes: the completion
-            // notification is what the user taps to install once this copy
-            // has been removed.
-            .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-            .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName)
-        return dm.enqueue(request)
-    }
-
-    private fun apkDownloadStatus(id: Long): Map<String, Any> {
-        val dm = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
-        val cursor = dm.query(DownloadManager.Query().setFilterById(id))
-            ?: return mapOf("state" to "missing")
-        return cursor.use {
-            if (!it.moveToFirst()) return@use mapOf<String, Any>("state" to "missing")
-            val status = it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
-            val received =
-                it.getLong(it.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR))
-            val total =
-                it.getLong(it.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES))
-            val reason = it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON))
-            val localUri = it.getString(it.getColumnIndexOrThrow(DownloadManager.COLUMN_LOCAL_URI))
-                ?: ""
-            val state = when (status) {
-                DownloadManager.STATUS_SUCCESSFUL -> "successful"
-                DownloadManager.STATUS_FAILED -> "failed"
-                DownloadManager.STATUS_PENDING -> "pending"
-                DownloadManager.STATUS_PAUSED -> "paused"
-                else -> "running"
-            }
-            mapOf<String, Any>(
-                "state" to state,
-                "received" to received,
-                "total" to if (total > 0) total else 0L,
-                "message" to if (state == "failed") downloadErrorText(reason) else "",
-                "uri" to localUri,
-            )
-        }
-    }
-
-    private fun downloadErrorText(reason: Int): String = when (reason) {
-        DownloadManager.ERROR_INSUFFICIENT_SPACE -> "Not enough storage space"
-        DownloadManager.ERROR_DEVICE_NOT_FOUND -> "Storage is not available"
-        DownloadManager.ERROR_FILE_ERROR -> "Could not save the file"
-        DownloadManager.ERROR_CANNOT_RESUME -> "The download could not be resumed"
-        DownloadManager.ERROR_UNHANDLED_HTTP_CODE,
-        DownloadManager.ERROR_HTTP_DATA_ERROR,
-        -> "The download server returned an error"
-        else -> "Download failed (error $reason)"
     }
 
     // ---------------------------------------------------------------- verdict
@@ -416,10 +303,8 @@ class MainActivity : FlutterActivity() {
     companion object {
         private const val CHANNEL = "com.astrixtech.ghosst/security"
         private const val BUILD_CHANNEL = "com.astrixtech.ghosst/build"
-        private const val APK_CHANNEL = "com.astrixtech.ghosst/apk"
         private const val NOTIFY_CHANNEL = "com.astrixtech.ghosst/notify"
         private const val PUSH_CHANNEL_ID = "ghosst_push"
-        private const val APK_MIME = "application/vnd.android.package-archive"
 
         // Cloud project that owns the Play Integrity API (`ghosst-6f23e`,
         // see google-services.json). Must match the project where the API is

@@ -226,9 +226,7 @@ class _StoreScreenState extends State<StoreScreen> {
       final mine = results.last as Set<String>;
       if (!mounted) return;
       setState(() {
-        products = !Distribution.showsDownloadStore
-            ? ps.where((product) => product.isKey).toList()
-            : ps;
+        products = ps.where((product) => product.isKey).toList();
         stock = counts;
         owned = mine;
         if (!silent) loading = false;
@@ -858,8 +856,6 @@ class _StoreScreenState extends State<StoreScreen> {
                     child: Text(
                       _tab == 'key'
                           ? 'FRESH DROPS · DELIVERED INSTANTLY'
-                          : _tab == 'app'
-                          ? 'MEDIAFIRE BACKED · DOWNLOADS ANY TIME'
                           : 'PRICES IN ₱ · CHECKOUT ON GHOSSTHUB.COM',
                       style: AppText.label.copyWith(
                         fontSize: 10,

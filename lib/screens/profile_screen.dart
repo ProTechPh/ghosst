@@ -14,7 +14,6 @@ import '../services/distribution.dart';
 import '../services/play_store.dart';
 import '../social_shell.dart';
 import '../theme.dart';
-import 'my_apps_screen.dart';
 import 'announcements_screen.dart';
 import 'feedback_screen.dart';
 import 'referral_sheet.dart';
@@ -141,7 +140,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
       _coins = results[0] as int;
       _user = results[1] as AppUser?;
       _coinsError = coinsError;
-      _claims = results[2] as List<Claim>;
+      _claims = (results[2] as List<Claim>)
+          .where((c) => !c.isDownload)
+          .toList();
       _loading = false;
     });
   }
@@ -162,10 +163,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final n = _name.trim();
     return n.isEmpty ? 'G' : n[0].toUpperCase();
   }
-
-  /// Distinct apps/files purchased — download claims grouped by product.
-  int get _appsOwned =>
-      _claims.where((c) => c.isDownload).map((c) => c.productId).toSet().length;
 
   Future<void> _signOut() async {
     Navigator.of(context).pop();
@@ -332,12 +329,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     Navigator.of(
       context,
     ).push(MaterialPageRoute<void>(builder: (_) => const FeedbackScreen()));
-  }
-
-  void _openAppOwned() {
-    Navigator.of(
-      context,
-    ).push(MaterialPageRoute<void>(builder: (_) => const MyAppsScreen()));
   }
 
   @override
@@ -535,7 +526,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             // Edge-to-edge X-style Settings Rows
             _xSettingsRow(
               title: 'My Keys & Claims',
-              subtitle: '${groupDigits(_claims.length)} claimed license keys & APKs',
+              subtitle: '${groupDigits(_claims.length)} claimed license keys',
               onTap: widget.onOpenKeys,
             ),
             _xSettingsRow(
@@ -545,12 +536,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   : 'Link your TikTok to share posts in Ghosst',
               onTap: () => unawaited(_handleTikTok()),
             ),
-            if (Distribution.showsDownloadStore)
-              _xSettingsRow(
-                title: 'App Owned',
-                subtitle: '${groupDigits(_appsOwned)} apps in your library',
-                onTap: _openAppOwned,
-              ),
             _xSettingsRow(
               title: 'Referral Program',
               subtitle: 'Share your link & earn +5 coins',
@@ -563,7 +548,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
             _xSettingsRow(
               title: 'Tutorials & Help',
-              subtitle: 'How to claim keys & install APKs',
+              subtitle: 'How to claim and use license keys',
               onTap: _openTutorials,
             ),
             _xSettingsRow(

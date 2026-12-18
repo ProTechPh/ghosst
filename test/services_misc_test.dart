@@ -56,13 +56,14 @@ void main() {
   });
 
   group('Distribution', () {
-    test('toggle flips isPlay/isDirect and store visibility stays on', () {
+    test('toggle flips isPlay/isDirect and download store stays off', () {
       Distribution.setPlayForTesting(false);
       expect(Distribution.isDirect, isTrue);
       expect(Distribution.isPlay, isFalse);
-      expect(Distribution.showsDownloadStore, isTrue);
+      expect(Distribution.showsDownloadStore, isFalse);
       Distribution.setPlayForTesting(true);
       expect(Distribution.isPlay, isTrue);
+      expect(Distribution.showsDownloadStore, isFalse);
     });
   });
 

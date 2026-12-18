@@ -4,10 +4,8 @@ import 'package:flutter/services.dart';
 import '../app_dialogs.dart';
 import '../premium.dart';
 import '../services/worker_backend.dart';
-import '../services/distribution.dart';
 import '../social_shell.dart';
 import '../theme.dart';
-import 'download_screen.dart';
 
 class MyKeysScreen extends StatefulWidget {
   const MyKeysScreen({super.key, this.active = true, this.onGoToStore});
@@ -31,14 +29,10 @@ class _MyKeysScreenState extends State<MyKeysScreen> {
   /// tile whenever art is missing (deleted product, no image, offline).
   Map<String, String> productArt = {};
 
-  /// productId -> YouTube tutorial URL (optional), same best-effort rules.
-  Map<String, String> productYt = {};
-
   /// First-load flag: first activation must show skeleton/error, later
   /// activations just refresh silently. Combines with the active-gate below
   /// so opening the app does not fire claims+art fetches for a hidden tab.
   bool _hasLoaded = false;
-  String _tab = 'All';
   String _query = '';
   final Set<String> _revealed = {};
   String? _copiedId;
@@ -76,13 +70,10 @@ class _MyKeysScreenState extends State<MyKeysScreen> {
     }
     try {
       final allClaims = await Backend.myClaims();
-      final c = !Distribution.showsDownloadStore
-          ? allClaims.where((claim) => !claim.isDownload).toList()
-          : allClaims;
+      final c = allClaims.where((claim) => !claim.isDownload).toList();
 
       // Cover art per product — cosmetic, never blocks the list.
       final art = <String, String>{};
-      final ytMap = <String, String>{};
       try {
         final ids = c.map((x) => x.productId).toSet().toList();
         final prods = await Future.wait(
@@ -93,8 +84,6 @@ class _MyKeysScreenState extends State<MyKeysScreen> {
           if (p == null) continue;
           final url = Backend.productThumbUrl(p.imageIds);
           if (url.isNotEmpty) art[ids[i]] = url;
-          final yt = p.youtubeUrl.trim();
-          if (yt.isNotEmpty) ytMap[ids[i]] = yt;
         }
       } catch (_) {
         // Art is cosmetic — keep the list without it.
@@ -105,7 +94,6 @@ class _MyKeysScreenState extends State<MyKeysScreen> {
       setState(() {
         claims = c;
         productArt = art;
-        productYt = ytMap;
         loading = false;
       });
     } catch (e) {
@@ -116,50 +104,6 @@ class _MyKeysScreenState extends State<MyKeysScreen> {
         loading = false;
       });
     }
-  }
-
-  /// Downloads kept for a purchase — the MediaFire link was stored on the
-  /// `claims` doc (readable by its owner only).
-  Future<void> _openDownload(Claim c) async {
-    if (c.downloadUrl.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Download link unavailable — contact support'),
-        ),
-      );
-      return;
-    }
-    final isApk = c.keyText == 'apk';
-    // Recover the cover art so the download screen matches the details page.
-    var thumb = productArt[c.productId] ?? '';
-    var yt = productYt[c.productId] ?? '';
-    if (thumb.isEmpty || yt.isEmpty) {
-      try {
-        final prod = await Backend.product(c.productId);
-        if (thumb.isEmpty) {
-          thumb = Backend.productThumbUrl(prod?.imageIds ?? const []);
-        }
-        if (yt.isEmpty) yt = prod?.youtubeUrl.trim() ?? '';
-      } catch (_) {
-        // Art is cosmetic — never block a download on it.
-      }
-    }
-    if (!mounted) return;
-    await Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => DownloadScreen(
-          url: c.downloadUrl,
-          title: c.productName,
-          kind: isApk ? 'apk' : 'file',
-          preferredName: isApk ? '${c.productName}.apk' : '',
-          imageUrl: thumb,
-          youtubeUrl: yt,
-          sha256: c.sha256,
-        ),
-      ),
-    );
-    if (mounted) _load();
   }
 
   void _copyKey(Claim c) {
@@ -188,10 +132,9 @@ class _MyKeysScreenState extends State<MyKeysScreen> {
     );
   }
 
-  /// 48px cover — product art when we have it, gradient tile otherwise.
-  /// APP / KEY category tag so the list reads like a purchase history.
+  /// KEY category tag so the list reads like a purchase history.
   Widget _catBadge(Claim c) {
-    final color = c.isDownload ? AppColors.primary : AppColors.cyan;
+    const color = AppColors.cyan;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
       decoration: BoxDecoration(
@@ -200,7 +143,7 @@ class _MyKeysScreenState extends State<MyKeysScreen> {
         border: Border.all(color: color.withValues(alpha: 0.32)),
       ),
       child: Text(
-        c.isDownload ? 'APP' : 'KEY',
+        'KEY',
         style: AppText.label.copyWith(
           fontSize: 9.5,
           letterSpacing: 1.4,
@@ -219,8 +162,6 @@ class _MyKeysScreenState extends State<MyKeysScreen> {
   List<Claim> get _filteredClaims {
     final q = _query.trim().toLowerCase();
     return claims.where((c) {
-      if (_tab == 'Keys' && c.isDownload) return false;
-      if (_tab == 'APKs' && !c.isDownload) return false;
       if (q.isNotEmpty &&
           !c.productName.toLowerCase().contains(q) &&
           !c.keyText.toLowerCase().contains(q)) {
@@ -249,8 +190,7 @@ class _MyKeysScreenState extends State<MyKeysScreen> {
     }
 
     final filtered = _filteredClaims;
-    final keyCount = claims.where((c) => !c.isDownload).length;
-    final apkCount = claims.where((c) => c.isDownload).length;
+    final keyCount = claims.length;
     final totalCoins = claims.fold<int>(0, (sum, c) => sum + c.cost);
 
     return _scaffold(
@@ -290,7 +230,7 @@ class _MyKeysScreenState extends State<MyKeysScreen> {
                             onChanged: (v) => setState(() => _query = v),
                             style: AppText.body.copyWith(fontSize: 13),
                             decoration: const InputDecoration(
-                              hintText: 'Search keys, APKs, or dates...',
+                              hintText: 'Search keys or dates...',
                               hintStyle: TextStyle(
                                 color: AppColors.textDim,
                                 fontSize: 12.5,
@@ -308,50 +248,6 @@ class _MyKeysScreenState extends State<MyKeysScreen> {
                     ),
                   ),
                 ),
-                Row(
-                  children: [
-                    for (final t in const ['All', 'Keys', 'APKs'])
-                      Expanded(
-                        child: GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTap: () => setState(() => _tab = t),
-                          child: Column(
-                            children: [
-                              Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 10,
-                                ),
-                                child: Text(
-                                  t,
-                                  style: TextStyle(
-                                    color: _tab == t
-                                        ? Colors.white
-                                        : AppColors.textDim,
-                                    fontSize: 13,
-                                    fontWeight: _tab == t
-                                        ? FontWeight.w800
-                                        : FontWeight.w600,
-                                  ),
-                                ),
-                              ),
-                              Container(
-                                width: 40,
-                                height: 3,
-                                decoration: BoxDecoration(
-                                  color: _tab == t
-                                      ? AppColors.primary
-                                      : Colors.transparent,
-                                  borderRadius: BorderRadius.circular(
-                                    AppRadius.pill,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
                 const Divider(height: 1, color: AppColors.border),
                 // Compact Library Summary Strip
                 Container(
@@ -368,7 +264,7 @@ class _MyKeysScreenState extends State<MyKeysScreen> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        '$keyCount Active Keys · $apkCount APKs',
+                        '$keyCount Active Keys',
                         style: AppText.caption.copyWith(
                           color: AppColors.text,
                           fontSize: 11.5,
@@ -464,14 +360,12 @@ class _MyKeysScreenState extends State<MyKeysScreen> {
   }
 
   Widget _row(Claim c) {
-    final name = c.productName.isEmpty
-        ? (c.isDownload ? 'Download' : 'License key')
-        : c.productName;
+    final name = c.productName.isEmpty ? 'License key' : c.productName;
     final date = _date(c.createdAt);
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpace.sm + 2),
       child: Pressable(
-        onTap: () => c.isDownload ? _openDownload(c) : _showKey(c),
+        onTap: () => _showKey(c),
         child: Container(
           padding: const EdgeInsets.all(AppSpace.lg),
           decoration: BoxDecoration(
@@ -510,43 +404,11 @@ class _MyKeysScreenState extends State<MyKeysScreen> {
               const SizedBox(height: AppSpace.xs),
               _receiptLine('Date', date),
               if (c.duration.isNotEmpty) _receiptLine('Duration', c.duration),
-              if (c.isDownload)
-                _receiptLine('Type', c.keyText == 'apk' ? 'APK' : 'FILE'),
               _receiptLine('Cost', '${c.cost} coins'),
               const SizedBox(height: AppSpace.xs),
               _dottedDivider(),
               const SizedBox(height: AppSpace.xs),
-              if (c.isDownload)
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      'Ready to download',
-                      style: AppText.caption.copyWith(color: AppColors.textDim),
-                    ),
-                    FilledButton(
-                      onPressed: () => _openDownload(c),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: AppColors.primary,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 6,
-                        ),
-                        minimumSize: const Size(0, 32),
-                        shape: const StadiumBorder(),
-                      ),
-                      child: const Text(
-                        'Download',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                  ],
-                )
-              else ...[
+              ...[
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: AppSpace.md,

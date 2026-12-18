@@ -536,7 +536,7 @@ class _EarnScreenState extends State<EarnScreen> with WidgetsBindingObserver {
                 _stepRow(
                   '3',
                   'Claim in Shop',
-                  'Spend coins on license keys or direct APKs.',
+                  'Spend coins on license keys in the Shop.',
                 ),
               ],
             ),

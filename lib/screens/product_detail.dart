@@ -7,7 +7,6 @@ import '../services/youtube.dart';
 import '../theme.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'claim_reveal.dart';
-import 'download_screen.dart';
 
 /// Full product page: image carousel, description, YouTube poster, claim CTA.
 class ProductDetailScreen extends StatefulWidget {
@@ -40,12 +39,6 @@ class ProductDetailScreen extends StatefulWidget {
 class _ProductDetailScreenState extends State<ProductDetailScreen> {
   late int coins = widget.coins;
   bool claiming = false;
-
-  /// Ownership mirrored locally. [ProductDetailScreen.owned] is a snapshot
-  /// taken when this route was pushed and never updates, so a completed
-  /// purchase used to leave a live "Buy" button under the buyer's thumb —
-  /// one more tap meant a second charge.
-  late bool _owned = widget.owned;
 
   /// Duration option currently picked on the chip row (key products with
   /// admin-defined options only — empty means the flat-cost claim).
@@ -84,66 +77,6 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     super.dispose();
   }
 
-  @override
-  void didUpdateWidget(covariant ProductDetailScreen oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    // Only ever moves towards owned — a stale parent snapshot must not undo
-    // a purchase this screen already recorded.
-    if (widget.owned && !_owned) _owned = true;
-  }
-
-  /// URL from an earlier purchase (owned products never re-spend coins).
-  Future<Claim?> _ownedClaim() async {
-    try {
-      final claims = await Backend.myClaims();
-      for (final c in claims) {
-        if (c.productId == widget.product.id && c.downloadUrl.isNotEmpty) {
-          return c;
-        }
-      }
-    } catch (_) {
-      // Fall through — the admin can re-check the link if nothing is found.
-    }
-    return null;
-  }
-
-  Future<void> _openDownload() async {
-    final p = widget.product;
-    var url = _lastUrl;
-    var sha = _lastSha;
-    if (url.isEmpty) {
-      final c = await _ownedClaim();
-      url = c?.downloadUrl ?? '';
-      sha = c?.sha256;
-    }
-    if (url.isEmpty) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Download link not available yet')),
-        );
-      }
-      return;
-    }
-    _lastUrl = url;
-    if (!mounted) return;
-    await Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => DownloadScreen(
-          url: url,
-          title: p.name,
-          kind: p.isApk ? 'apk' : 'file',
-          version: p.version,
-          fileSize: p.fileSize,
-          preferredName: p.isApk ? '${p.name}.apk' : '',
-          imageUrl: Backend.productThumbUrl(p.imageIds),
-          youtubeUrl: p.youtubeUrl,
-          sha256: sha,
-        ),
-      ),
-    );
-  }
-
   /// The duration option matching [_durationLabel] (first option when the
   /// label went stale), or null for flat-priced products.
   ProductDuration? _selectedDuration(Product p) {
@@ -154,17 +87,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     return p.durations.first;
   }
 
-  /// URL of the most recent successful unlock (fresh link on every claim —
-  /// `Backend.claimApp` returns the current MediaFire URL).
-  String _lastUrl = '';
-
-  /// Checksum that came with [_lastUrl], when the server published one.
-  String? _lastSha;
-
   Future<void> _claim() async {
     if (claiming) return;
     final p = widget.product;
-    final isApp = p.isDownloadable;
     final sel = _selectedDuration(p);
     final duration = sel?.label ?? '';
 
@@ -174,16 +99,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       product: p,
       balanceBefore: coins,
       cost: sel?.cost ?? p.cost,
-      kind: isApp ? 'app' : 'key',
-      claim: () async {
-        if (!isApp) {
-          return Backend.claim(p.id, duration: duration);
-        }
-        final res = await Backend.claimApp(p.id);
-        _lastUrl = res.url;
-        _lastSha = res.sha256;
-        return res.url;
-      },
+      kind: 'key',
+      claim: () => Backend.claim(p.id, duration: duration),
     );
     if (!mounted) return;
     // New balance straight from the backend, then notify the shell.
@@ -192,58 +109,29 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     setState(() {
       coins = c;
       claiming = false;
-      // Flip before the first await: the CTA can never be "Buy" again for
-      // something the server just charged for.
-      if (ok && isApp) _owned = true;
     });
     await widget.onRefresh();
     if (!mounted) return;
     if (ok) {
-      if (isApp) {
-        if (_lastUrl.isEmpty) {
-          // Defensive only — the claim already succeeded, so read the link
-          // back from the existing purchase instead of charging again.
-          final c = await _ownedClaim();
-          _lastUrl = c?.downloadUrl ?? '';
-          _lastSha = c?.sha256;
-        }
-        if (!mounted) return;
-        if (_lastUrl.isNotEmpty) await _openDownload();
-        if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Unlocked — download anytime from My Purchases'),
-          ),
-        );
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Key claimed — saved to My Purchases')),
-        );
-      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Key claimed — saved to My Purchases')),
+      );
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final p = widget.product;
-    final isApp = p.isDownloadable;
-    final isOwned = isApp && _owned;
     final sel = _selectedDuration(p);
     final cost = sel?.cost ?? p.cost;
     final affordable = coins >= cost;
     final outOfStock = p.isKey && widget.stock == 0;
-    final canClaim = isOwned
-        ? !claiming
-        : affordable && !outOfStock && !claiming;
+    final canClaim = affordable && !outOfStock && !claiming;
 
-    final label = isOwned
-        ? 'Download'
-        : outOfStock
+    final label = outOfStock
         ? 'Out of stock'
         : affordable
-        ? isApp
-              ? 'Buy & download'
-              : 'Claim key'
+        ? 'Claim key'
         : 'Not enough coins';
 
     return Scaffold(
@@ -262,11 +150,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                         color: AppColors.surface,
                         child: Center(
                           child: Icon(
-                            p.isKey
-                                ? Icons.key_rounded
-                                : p.isApk
-                                ? Icons.android_rounded
-                                : Icons.insert_drive_file_rounded,
+                            Icons.key_rounded,
                             color: AppColors.textDim.withValues(alpha: 0.45),
                             size: 64,
                           ),
@@ -331,13 +215,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                           color: Colors.black.withValues(alpha: 0.55),
                           borderRadius: BorderRadius.circular(AppRadius.pill),
                         ),
-                        child: Text(
-                          p.isApk
-                              ? 'APK'
-                              : p.isFile
-                              ? 'FILE'
-                              : 'LICENSE KEY',
-                          style: const TextStyle(
+                        child: const Text(
+                          'LICENSE KEY',
+                          style: TextStyle(
                             color: Colors.white,
                             fontSize: 10.5,
                             fontWeight: FontWeight.w800,
@@ -464,12 +344,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                         color: AppColors.green,
                       ),
                       const SizedBox(width: 6),
-                      Expanded(
+                      const Expanded(
                         child: Text(
-                          isApp
-                              ? 'Instant MediaFire link · Re-download anytime'
-                              : 'Instant Vault delivery · Verified license key',
-                          style: const TextStyle(
+                          'Instant Vault delivery · Verified license key',
+                          style: TextStyle(
                             color: AppColors.textDim,
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
@@ -513,7 +391,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 const SizedBox(height: AppSpace.lg),
 
                 // ---- price / stock / type --------------------------
-                _stats(cost: cost, outOfStock: outOfStock, isApp: isApp),
+                _stats(cost: cost, outOfStock: outOfStock),
 
                 // ---- description -----------------------------------
                 const SizedBox(height: AppSpace.xl),
@@ -533,7 +411,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 // ---- youtube --------------------------------------
                 if (_ytId != null) ...[
                   const SizedBox(height: AppSpace.xl),
-                  SectionHeader(title: p.isDownloadable ? 'Tutorial' : 'Video'),
+                  const SectionHeader(title: 'Video'),
                   GlowCard(
                     padding: const EdgeInsets.all(6),
                     child: ClipRRect(
@@ -585,7 +463,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   ),
                 ] else if (p.youtubeUrl.trim().isNotEmpty) ...[
                   const SizedBox(height: AppSpace.xl),
-                  SectionHeader(title: p.isDownloadable ? 'Tutorial' : 'Video'),
+                  const SectionHeader(title: 'Video'),
                   GlowCard(
                     padding: const EdgeInsets.all(AppSpace.md),
                     child: Row(
@@ -629,34 +507,6 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   ),
                 ],
 
-                // ---- purchase note --------------------------------
-                if (isApp && !isOwned) ...[
-                  const SizedBox(height: AppSpace.xl),
-                  Container(
-                    padding: const EdgeInsets.only(top: AppSpace.md),
-                    decoration: const BoxDecoration(
-                      border: Border(top: BorderSide(color: AppColors.border)),
-                    ),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Icon(
-                          Icons.lock_outline_rounded,
-                          size: 15,
-                          color: AppColors.textDim,
-                        ),
-                        const SizedBox(width: AppSpace.sm),
-                        Expanded(
-                          child: Text(
-                            'One purchase — you can re-download it any time from '
-                            'My Purchases.',
-                            style: AppText.caption,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
                 const SizedBox(height: AppSpace.xl),
               ],
             ),
@@ -665,7 +515,6 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       ),
       bottomNavigationBar: _buyBar(
         cost: cost,
-        isOwned: isOwned,
         affordable: affordable,
         outOfStock: outOfStock,
         canClaim: canClaim,
@@ -678,13 +527,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   Widget _stats({
     required int cost,
     required bool outOfStock,
-    required bool isApp,
   }) {
-    final type = widget.product.isApk
-        ? 'APK'
-        : widget.product.isFile
-        ? 'FILE'
-        : 'KEY';
+    const type = 'KEY';
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpace.sm,
@@ -730,7 +574,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             child: StatCell(
               label: 'Type',
               value: type,
-              color: isApp ? AppColors.cyan : AppColors.text,
+              color: AppColors.text,
             ),
           ),
         ],
@@ -771,7 +615,6 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   /// Sticky purchase bar: price on the left, CTA on the right.
   Widget _buyBar({
     required int cost,
-    required bool isOwned,
     required bool affordable,
     required bool outOfStock,
     required bool canClaim,
@@ -805,7 +648,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (!isOwned && !affordable && !outOfStock) ...[
+                  if (!affordable && !outOfStock) ...[
                     Text(
                       'Watch ads on the Earn tab to get ${cost - coins} more coins.',
                       style: AppText.caption,
@@ -820,7 +663,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            isOwned ? 'OWNED' : 'PRICE',
+                            'PRICE',
                             style: AppText.caption.copyWith(
                               fontSize: 10,
                               fontWeight: FontWeight.w700,
@@ -828,32 +671,24 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                             ),
                           ),
                           const SizedBox(height: AppSpace.xs),
-                          if (isOwned)
-                            Text(
-                              'Ready',
-                              style: AppText.subtitle.copyWith(
-                                color: AppColors.cyan,
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.monetization_on_rounded,
+                                size: 17,
+                                color: AppColors.gold,
                               ),
-                            )
-                          else
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(
-                                  Icons.monetization_on_rounded,
-                                  size: 17,
+                              const SizedBox(width: AppSpace.xs),
+                              Text(
+                                groupDigits(cost),
+                                style: AppText.figure.copyWith(
+                                  fontSize: 19,
                                   color: AppColors.gold,
                                 ),
-                                const SizedBox(width: AppSpace.xs),
-                                Text(
-                                  groupDigits(cost),
-                                  style: AppText.figure.copyWith(
-                                    fontSize: 19,
-                                    color: AppColors.gold,
-                                  ),
-                                ),
-                              ],
-                            ),
+                              ),
+                            ],
+                          ),
                         ],
                       ),
                       const SizedBox(width: AppSpace.lg),
@@ -861,19 +696,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                         child: SizedBox(
                           height: 46,
                           child: FilledButton(
-                            onPressed: canClaim || isOwned
-                                ? () {
-                                    if (isOwned) {
-                                      _openDownload();
-                                    } else {
-                                      _claim();
-                                    }
-                                  }
-                                : null,
+                            onPressed: canClaim ? _claim : null,
                             style: FilledButton.styleFrom(
-                              backgroundColor: isOwned
-                                  ? AppColors.primary
-                                  : AppColors.tiktokCoral,
+                              backgroundColor: AppColors.tiktokCoral,
                               disabledBackgroundColor: AppColors.surfaceHigh,
                               foregroundColor: Colors.white,
                               padding: const EdgeInsets.symmetric(
@@ -897,22 +722,15 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                                 : Row(
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
-                                      if (isOwned) ...[
-                                        const Icon(
-                                          Icons.download_rounded,
-                                          size: 17,
+                                      Flexible(
+                                        child: Text(
+                                          label,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
                                         ),
-                                      const SizedBox(width: AppSpace.sm - 1),
-                                    ],
-                                    Flexible(
-                                      child: Text(
-                                        label,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
                                       ),
-                                    ),
-                                  ],
-                                ),
+                                    ],
+                                  ),
                           ),
                         ),
                       ),

@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ghosst/premium.dart';
 import 'package:ghosst/screens/tamper_screen.dart';
-import 'package:ghosst/services/apk_download.dart';
 import 'package:ghosst/services/security.dart';
 import 'package:ghosst/theme.dart';
 
@@ -19,8 +18,6 @@ void main() {
   tearDown(() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(Security.channel, null);
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(OfficialApk.channel, null);
   });
 
   group('Security.verifyIntegrity', () {
@@ -101,16 +98,13 @@ void main() {
   });
 
   group('TamperDetectedScreen', () {
-    testWidgets('shows the verdict, the reason and the official download', (
+    testWidgets('shows the verdict, reason, and Google Play CTA', (
       tester,
     ) async {
       await tester.pumpWidget(
         MaterialApp(
           theme: AppTheme.dark,
-          home: TamperDetectedScreen(
-            officialUrl: 'https://www.mediafire.com/file/official.apk',
-            flags: const ['signature-mismatch'],
-          ),
+          home: const TamperDetectedScreen(flags: ['signature-mismatch']),
         ),
       );
 
@@ -119,48 +113,10 @@ void main() {
         find.text("App signature doesn't match the official release"),
         findsOneWidget,
       );
-      expect(find.text('Download official app'), findsOneWidget);
+      expect(find.text('Get on Google Play'), findsOneWidget);
       expect(find.text('Remove this copy'), findsOneWidget);
-      // The link is never printed — the app downloads the file itself.
       expect(find.textContaining('mediafire'), findsNothing);
-      expect(find.textContaining('github.com'), findsNothing);
-    });
-
-    testWidgets('downloads in-app instead of printing the link', (
-      tester,
-    ) async {
-      // Native download is unavailable in this harness — the screen must
-      // report that instead of falling back to a browser.
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(OfficialApk.channel, (call) async {
-            throw PlatformException(
-              code: 'download-failed',
-              message: 'Could not start the download',
-            );
-          });
-
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.dark,
-          home: TamperDetectedScreen(
-            officialUrl: 'https://example.com/ghosst-official.apk',
-            flags: const ['signature-mismatch'],
-          ),
-        ),
-      );
-
-      await tester.ensureVisible(
-        find.widgetWithText(IslandButton, 'Download official app'),
-      );
-      await tester.pump();
-      await tester.tap(
-        find.widgetWithText(IslandButton, 'Download official app'),
-      );
-      await tester.pumpAndSettle();
-
-      // The link never leaks into the UI — the download stays in-app.
-      expect(find.textContaining('https://example.com'), findsNothing);
-      expect(find.textContaining('browser instead'), findsOneWidget);
+      expect(find.textContaining('Ghosst.apk'), findsNothing);
     });
 
     testWidgets('Remove this copy asks Android to uninstall the app', (
@@ -188,40 +144,6 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(called, 'uninstallSelf');
-    });
-
-    testWidgets('disables the download when no official link exists', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.dark,
-          home: const TamperDetectedScreen(flags: ['signature-mismatch']),
-        ),
-      );
-
-      final button = tester.widget<IslandButton>(
-        find.widgetWithText(IslandButton, 'Download official app'),
-      );
-      expect(button.onPressed, isNull);
-      // No link to print either — the button is the only dead affordance.
-      expect(find.textContaining('mediafire'), findsNothing);
-    });
-
-    testWidgets('falls back to the hardcoded official link', (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.dark,
-          home: TamperDetectedScreen(
-            officialUrl: 'https://example.com/ghosst-official.apk',
-          ),
-        ),
-      );
-
-      final button = tester.widget<IslandButton>(
-        find.widgetWithText(IslandButton, 'Download official app'),
-      );
-      expect(button.onPressed, isNotNull);
     });
   });
 }
