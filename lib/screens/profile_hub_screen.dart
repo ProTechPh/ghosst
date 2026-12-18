@@ -216,7 +216,7 @@ class _ProfileHubScreenState extends State<ProfileHubScreen>
       final items = await Backend.myClaims();
       if (!mounted) return;
       setState(() {
-        _claims = items;
+        _claims = items.where((c) => !c.isDownload).toList();
         _claimsLoading = false;
         _claimsLoaded = true;
       });
@@ -1015,7 +1015,7 @@ class _ProfileHubScreenState extends State<ProfileHubScreen>
         child: EmptyState(
           icon: Icons.vpn_key_outlined,
           title: 'No claimed items yet',
-          message: 'Keys and APKs you claim from the Shop appear here.',
+          message: 'License keys you claim from the Shop appear here.',
         ),
       );
     }
@@ -1068,11 +1068,9 @@ class _ProfileHubScreenState extends State<ProfileHubScreen>
                             ),
                           ),
                           const SizedBox(height: 2),
-                          Text(
-                            claim.downloadUrl.isEmpty
-                                ? 'License Key'
-                                : 'APK / File',
-                            style: const TextStyle(
+                          const Text(
+                            'License Key',
+                            style: TextStyle(
                               color: AppColors.textDim,
                               fontSize: 12,
                             ),

@@ -85,8 +85,12 @@ class _ShopHubScreenState extends State<ShopHubScreen> {
     ]);
     if (!mounted) return;
     setState(() {
-      _products = results[0] as List<Product>;
-      _claims = results[1] as List<Claim>;
+      _products = (results[0] as List<Product>)
+          .where((p) => p.isKey)
+          .toList();
+      _claims = (results[1] as List<Claim>)
+          .where((c) => !c.isDownload)
+          .toList();
       _loading = false;
     });
   }
@@ -104,7 +108,6 @@ class _ShopHubScreenState extends State<ShopHubScreen> {
     final q = _query.trim().toLowerCase();
     final filtered = _products.where((p) {
       if (_category == 'Keys' && !p.isKey) return false;
-      if (_category == 'APKs' && p.isKey) return false;
       if (q.isNotEmpty && !p.name.toLowerCase().contains(q)) return false;
       return true;
     }).toList();
@@ -306,7 +309,6 @@ class _ShopHubScreenState extends State<ShopHubScreen> {
                           'Free',
                           'Paid',
                           'Keys',
-                          'APKs',
                           'Top Claimed',
                         ])
                           Padding(
@@ -911,13 +913,9 @@ class _ShopHubScreenState extends State<ShopHubScreen> {
                                               borderRadius:
                                                   BorderRadius.circular(5),
                                             ),
-                                            child: Text(
-                                              product.isApk
-                                                  ? 'APK'
-                                                  : product.isFile
-                                                  ? 'FILE'
-                                                  : 'KEY',
-                                              style: const TextStyle(
+                                            child: const Text(
+                                              'KEY',
+                                              style: TextStyle(
                                                 color: Colors.white,
                                                 fontSize: 9.5,
                                                 fontWeight: FontWeight.w800,
@@ -957,11 +955,9 @@ class _ShopHubScreenState extends State<ShopHubScreen> {
                                                   .withValues(alpha: 0.45),
                                             ),
                                           ),
-                                          child: Text(
-                                            product.isDownloadable
-                                                ? 'Direct File'
-                                                : 'Instant Key',
-                                            style: const TextStyle(
+                                          child: const Text(
+                                            'Instant Key',
+                                            style: TextStyle(
                                               color: AppColors.tiktokCoral,
                                               fontSize: 9.5,
                                               fontWeight: FontWeight.w700,

@@ -491,18 +491,12 @@ class _AdminScreenState extends State<AdminScreen> {
         Row(
           children: [
             chip('key', 'Key', Icons.key_rounded),
-            const SizedBox(width: 8),
-            chip('apk', 'APK', Icons.android_rounded),
-            const SizedBox(width: 8),
-            chip('file', 'File', Icons.insert_drive_file_outlined),
           ],
         ),
         const SizedBox(height: 6),
-        Text(
-          value == 'key'
-              ? 'Buyers claim a license key from your stock.'
-              : 'Buyers unlock a MediaFire download with their coins.',
-          style: const TextStyle(color: AppColors.textDim, fontSize: 12),
+        const Text(
+          'Buyers claim a license key from your stock.',
+          style: TextStyle(color: AppColors.textDim, fontSize: 12),
         ),
       ],
     );
@@ -997,41 +991,6 @@ class _AdminScreenState extends State<AdminScreen> {
                             'duration on the product page; keys pasted in '
                             'the Keys dialog belong to the selected pool. '
                             'Leave empty for a single flat price.',
-                            style: TextStyle(
-                              color: AppColors.textDim,
-                              fontSize: 11.5,
-                            ),
-                          ),
-                        ],
-                        if (type != 'key') ...[
-                          const SizedBox(height: 12),
-                          TextField(
-                            controller: editVersion,
-                            decoration: const InputDecoration(
-                              hintText: 'Version, e.g. 1.2.0 (optional)',
-                              prefixIcon: Icon(Icons.tag_rounded),
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          TextField(
-                            controller: editFileSize,
-                            decoration: const InputDecoration(
-                              hintText: 'Size label, e.g. 24 MB (optional)',
-                              prefixIcon: Icon(Icons.data_usage_rounded),
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          TextField(
-                            controller: editLink,
-                            decoration: const InputDecoration(
-                              hintText: 'MediaFire link buyers will unlock',
-                              prefixIcon: Icon(Icons.cloud_download_outlined),
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          const Text(
-                            'Paste the mediafire.com/file/… page link (or a direct '
-                            'download link). Buyers only get it after paying.',
                             style: TextStyle(
                               color: AppColors.textDim,
                               fontSize: 11.5,
@@ -1997,9 +1956,8 @@ class _AdminScreenState extends State<AdminScreen> {
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: AppColors.border)),
         title: Text('Delete "${p.name}"?'),
         content: const Text(
-          'The product is removed from the store. Its stock keys, MediaFire '
-          'link and images are cleaned up too. Buyers keep the downloads '
-          'they already paid for.',
+          'The product is removed from the store. Its stock keys and images '
+          'are cleaned up too. Buyers keep the keys they already claimed.',
           style: TextStyle(
             color: AppColors.textDim,
             fontSize: 13.5,
@@ -2332,7 +2290,7 @@ class _AdminScreenState extends State<AdminScreen> {
                     children: [
                       _quickTile(
                         '+ New Product',
-                        'Add key or APK',
+                        'Add license key',
                         () => setState(() => _tab = 'products'),
                       ),
                       const SizedBox(width: 10),
@@ -2382,50 +2340,6 @@ class _AdminScreenState extends State<AdminScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Row(
-                          children: [
-                            for (final (t, label) in const [
-                              ('key', 'License Key'),
-                              ('apk', 'APK'),
-                              ('file', 'File'),
-                            ]) ...[
-                              if (t != 'key') const SizedBox(width: 6),
-                              Expanded(
-                                child: GestureDetector(
-                                  onTap: () => setState(() => productType = t),
-                                  child: Container(
-                                    height: 36,
-                                    alignment: Alignment.center,
-                                    decoration: BoxDecoration(
-                                      color: productType == t
-                                          ? AppColors.text
-                                          : Colors.black,
-                                      borderRadius: BorderRadius.circular(
-                                        AppRadius.pill,
-                                      ),
-                                      border: Border.all(
-                                        color: productType == t
-                                            ? Colors.transparent
-                                            : AppColors.border,
-                                      ),
-                                    ),
-                                    child: Text(
-                                      label,
-                                      style: TextStyle(
-                                        color: productType == t
-                                            ? Colors.black
-                                            : AppColors.textDim,
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                        const SizedBox(height: 12),
                         TextField(
                           controller: productName,
                           textCapitalization: TextCapitalization.words,
@@ -2450,15 +2364,6 @@ class _AdminScreenState extends State<AdminScreen> {
                             hintText: 'Description',
                           ),
                         ),
-                        if (productType != 'key') ...[
-                          const SizedBox(height: 10),
-                          TextField(
-                            controller: productLink,
-                            decoration: const InputDecoration(
-                              hintText: 'MediaFire link buyers will unlock',
-                            ),
-                          ),
-                        ],
                         if (pickedPaths.isNotEmpty) ...[
                           const SizedBox(height: 12),
                           Wrap(

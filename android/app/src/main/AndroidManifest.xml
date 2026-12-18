@@ -2,10 +2,11 @@
     xmlns:tools="http://schemas.android.com/tools">
     <!-- Required for advertising ID. -->
     <uses-permission android:name="com.google.android.gms.permission.AD_ID"/>
-    <!-- Pulled in by open_filex but never used: every file the app opens lives
-         in its own files dir, which the FileProvider hands out with no storage
-         permission. Removed for both flavors so the sideloaded build does not
-         ask for the whole media library either. -->
+    <!-- Ensure package-install and broad media/storage permissions are never
+         pulled in by any dependency. -->
+    <uses-permission
+        android:name="android.permission.REQUEST_INSTALL_PACKAGES"
+        tools:node="remove" />
     <uses-permission
         android:name="android.permission.READ_MEDIA_IMAGES"
         tools:node="remove" />
@@ -18,7 +19,7 @@
     <uses-permission
         android:name="android.permission.READ_EXTERNAL_STORAGE"
         tools:node="remove" />
-    <!-- Network access (Appwrite, AdMob, product images, YouTube player). -->
+    <!-- Network access (API, AdMob, product images, YouTube player). -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <!-- FCM display on Android 13+; OneSignal's AAR used to declare it. -->

@@ -1,16 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ghosst/arcade.dart';
-import 'package:ghosst/premium.dart';
 import 'package:ghosst/screens/adblock_screen.dart';
-import 'package:ghosst/screens/download_screen.dart';
 import 'package:ghosst/screens/landing_screen.dart';
 import 'package:ghosst/screens/product_detail.dart';
 import 'package:ghosst/screens/tamper_screen.dart';
 import 'package:ghosst/services/adblock_detector.dart';
 import 'package:ghosst/services/models.dart';
 import 'package:ghosst/services/security.dart';
-import 'package:ghosst/social_shell.dart';
 import 'package:ghosst/theme.dart';
 
 void main() {
@@ -82,30 +78,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(calls, 1);
     expect(delivered?.blocked, isFalse);
-  });
-
-  testWidgets('DownloadScreen renders its idle state', (tester) async {
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: DownloadScreen(
-          url: 'https://www.mediafire.com/file/x/file',
-          title: 'My App',
-          kind: 'apk',
-        ),
-      ),
-    );
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('My App'), findsOneWidget);
-    expect(find.byType(SocialAppBar), findsOneWidget);
-    final appBar = tester.widget<AppBar>(find.byType(AppBar));
-    expect(appBar.backgroundColor, Colors.black);
-    expect(appBar.foregroundColor, AppColors.text);
-    expect(find.byType(MeshBackground), findsNothing);
-    expect(find.byType(TableSurface), findsNothing);
-    final start = find.widgetWithText(IslandButton, 'Start download');
-    if (start.evaluate().isNotEmpty) {
-      expect(tester.getSize(start).height, greaterThanOrEqualTo(kTouchMin));
-    }
   });
 
   testWidgets('ProductDetailScreen uses a black social scaffold', (
