@@ -1253,6 +1253,14 @@ class _HomeShellState extends State<HomeShell> {
   }
 
   Future<void> _openReelUpload() async {
+    if (!isAdmin) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Only admins can post reels.')),
+        );
+      }
+      return;
+    }
     final service = ReelUploadService();
     try {
       final uploaded = await Navigator.of(context).push<bool>(
@@ -1474,7 +1482,7 @@ class _HomeShellState extends State<HomeShell> {
           ),
         ],
       ),
-      floatingActionButton: tab == SocialTab.home
+      floatingActionButton: tab == SocialTab.home && isAdmin
           ? RepaintBoundary(
               child: GestureDetector(
                 onTap: _openReelUpload,

@@ -1,4 +1,6 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../premium.dart';
@@ -7,6 +9,31 @@ import '../services/youtube.dart';
 import '../theme.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'claim_reveal.dart';
+
+const _linkPattern = r'(?:https?://|www\.)[^\s<>"]+';
+
+String _cleanLink(String raw) {
+  var url = raw;
+  while (url.isNotEmpty &&
+      _trailingLinkPunctuation.contains(url[url.length - 1])) {
+    url = url.substring(0, url.length - 1);
+  }
+  return url;
+}
+
+/// Links found in a product description, in order and de-duplicated.
+List<String> productLinks(String text) {
+  final pattern = RegExp(_linkPattern, caseSensitive: false);
+  final seen = <String>{};
+  final links = <String>[];
+  for (final match in pattern.allMatches(text)) {
+    final url = _cleanLink(match.group(0) ?? '');
+    if (url.length > 4 && seen.add(url.toLowerCase())) links.add(url);
+  }
+  return links;
+}
+
+const _trailingLinkPunctuation = '.,;:!?)]}\'"';
 
 /// Full product page: image carousel, description, YouTube poster, claim CTA.
 class ProductDetailScreen extends StatefulWidget {
@@ -47,11 +74,17 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   /// Parsed video id — drives the poster frame and the tap-to-play link.
   late final String? _ytId = youtubeId(widget.product.youtubeUrl);
 
+  final Map<String, TapGestureRecognizer> _linkRecognizers = {};
+
   @override
   void initState() {
     super.initState();
     final p = widget.product;
     if (p.hasDurations) _durationLabel = p.durations.first.label;
+    for (final link in productLinks(p.description)) {
+      _linkRecognizers[link.toLowerCase()] = TapGestureRecognizer()
+        ..onTap = () => _copyLink(link);
+    }
   }
 
   /// Opens the video in the YouTube app (or browser).
@@ -72,9 +105,51 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     }
   }
 
+  Future<void> _copyLink(String link) async {
+    await Clipboard.setData(ClipboardData(text: link));
+    if (!mounted) return;
+    HapticFeedback.selectionClick().ignore();
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(const SnackBar(content: Text('Link copied')));
+  }
+
   @override
   void dispose() {
+    for (final recognizer in _linkRecognizers.values) {
+      recognizer.dispose();
+    }
     super.dispose();
+  }
+
+  TextSpan _descriptionSpan(String text) {
+    final pattern = RegExp(_linkPattern, caseSensitive: false);
+    final spans = <InlineSpan>[];
+    var cursor = 0;
+    for (final match in pattern.allMatches(text)) {
+      final link = _cleanLink(match.group(0) ?? '');
+      if (link.length <= 4) continue;
+      if (match.start > cursor) {
+        spans.add(TextSpan(text: text.substring(cursor, match.start)));
+      }
+      spans.add(
+        TextSpan(
+          text: link,
+          style: TextStyle(
+            color: AppColors.primary,
+            fontWeight: FontWeight.w600,
+            decoration: TextDecoration.underline,
+            decorationColor: AppColors.primary.withValues(alpha: 0.55),
+          ),
+          recognizer: _linkRecognizers[link.toLowerCase()],
+        ),
+      );
+      cursor = match.start + link.length;
+    }
+    if (cursor < text.length) {
+      spans.add(TextSpan(text: text.substring(cursor)));
+    }
+    return TextSpan(children: spans);
   }
 
   /// The duration option matching [_durationLabel] (first option when the
@@ -396,17 +471,22 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 // ---- description -----------------------------------
                 const SizedBox(height: AppSpace.xl),
                 const SectionHeader(title: 'About this product'),
-                Text(
-                  p.description.trim().isEmpty
-                      ? 'No description yet.'
-                      : p.description.trim(),
-                  style: AppText.body.copyWith(
-                    height: 1.6,
-                    color: p.description.trim().isEmpty
-                        ? AppColors.textDim
-                        : AppColors.text,
+                if (p.description.trim().isEmpty)
+                  Text(
+                    'No description yet.',
+                    style: AppText.body.copyWith(
+                      height: 1.6,
+                      color: AppColors.textDim,
+                    ),
+                  )
+                else
+                  Text.rich(
+                    _descriptionSpan(p.description.trim()),
+                    style: AppText.body.copyWith(
+                      height: 1.6,
+                      color: AppColors.text,
+                    ),
                   ),
-                ),
 
                 // ---- youtube --------------------------------------
                 if (_ytId != null) ...[

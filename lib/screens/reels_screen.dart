@@ -15,6 +15,7 @@ import '../services/youtube.dart';
 import '../skeleton.dart';
 import '../theme.dart';
 import '../x_icons.dart';
+import 'announcements_screen.dart';
 import 'direct_chat_screen.dart' show ReportContent;
 import 'reel_comments_screen.dart';
 import 'tutorials_screen.dart' show TutorialDetailScreen, TutorialThumb;
@@ -130,6 +131,7 @@ class ReelsScreen extends StatefulWidget {
     this.onOpenFeedback,
     this.loadTutorials,
     this.loadSiteFeedback,
+    this.loadAnnouncements,
     this.onOpenTutorial,
   });
 
@@ -162,6 +164,7 @@ class ReelsScreen extends StatefulWidget {
   final VoidCallback? onOpenFeedback;
   final Future<List<Tutorial>> Function()? loadTutorials;
   final Future<List<WebsiteFeedback>> Function()? loadSiteFeedback;
+  final Future<List<Announcement>> Function()? loadAnnouncements;
   final ValueChanged<Tutorial>? onOpenTutorial;
 
   @override
@@ -611,6 +614,7 @@ class _ReelsScreenState extends State<ReelsScreen> {
                         children: [
                           for (final (id, label) in const [
                             ('for-you', 'For You'),
+                            ('announcements', 'Announcements'),
                             ('following', 'Following'),
                           ])
                             Expanded(
@@ -622,6 +626,10 @@ class _ReelsScreenState extends State<ReelsScreen> {
                                   behavior: HitTestBehavior.opaque,
                                   onTap: () {
                                     if (_section == id) return;
+                                    if (id == 'announcements') {
+                                      setState(() => _section = id);
+                                      return;
+                                    }
                                     setState(() {
                                       _section = id;
                                       _feed = id;
@@ -633,16 +641,24 @@ class _ReelsScreenState extends State<ReelsScreen> {
                                     child: Stack(
                                       alignment: Alignment.center,
                                       children: [
-                                        Text(
-                                          label,
-                                          style: TextStyle(
-                                            color: _section == id
-                                                ? Colors.white
-                                                : AppColors.textDim,
-                                            fontSize: 14.5,
-                                            fontWeight: _section == id
-                                                ? FontWeight.w800
-                                                : FontWeight.w600,
+                                        Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 4,
+                                          ),
+                                          child: FittedBox(
+                                            fit: BoxFit.scaleDown,
+                                            child: Text(
+                                              label,
+                                              style: TextStyle(
+                                                color: _section == id
+                                                    ? Colors.white
+                                                    : AppColors.textDim,
+                                                fontSize: 14,
+                                                fontWeight: _section == id
+                                                    ? FontWeight.w800
+                                                    : FontWeight.w600,
+                                              ),
+                                            ),
                                           ),
                                         ),
                                         if (_section == id)
@@ -1121,6 +1137,12 @@ class _ReelsScreenState extends State<ReelsScreen> {
   }
 
   Widget _buildBody() {
+    if (_section == 'announcements') {
+      return AnnouncementsScreen(
+        embedded: true,
+        load: widget.loadAnnouncements,
+      );
+    }
     if (_section == 'tiktok') return _tiktokContent();
     if (_section == 'tutorials' || _section == 'feedback') {
       return _extraContent();

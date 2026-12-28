@@ -65,6 +65,7 @@ Future<void> _pump(
   VoidCallback? onOpenFeedback,
   Future<List<Tutorial>> Function()? loadTutorials,
   Future<List<WebsiteFeedback>> Function()? loadSiteFeedback,
+  Future<List<Announcement>> Function()? loadAnnouncements,
   ValueChanged<Tutorial>? onOpenTutorial,
   String? initialReelId,
   bool openCommentsOnLoad = false,
@@ -99,6 +100,7 @@ Future<void> _pump(
           onOpenFeedback: onOpenFeedback,
           loadTutorials: loadTutorials,
           loadSiteFeedback: loadSiteFeedback,
+          loadAnnouncements: loadAnnouncements,
           onOpenTutorial: onOpenTutorial,
           initialReelId: initialReelId,
           openCommentsOnLoad: openCommentsOnLoad,
@@ -457,6 +459,55 @@ void main() {
     expect(find.text('Caption f1'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('reel-feed-for-you')));
+    await _settle(tester);
+    expect(find.text('Caption r1'), findsOneWidget);
+  });
+
+  testWidgets('announcements tab sits beside For You and lists announcements', (
+    tester,
+  ) async {
+    var loads = 0;
+    await _pump(
+      tester,
+      load: (feed, _) async => ReelFeedPage(
+        reels: [_reel('r1', 'One')],
+        nextOffset: 1,
+      ),
+      loadAnnouncements: () async {
+        loads++;
+        return [
+          Announcement(
+            id: 'a1',
+            title: 'Maintenance tonight',
+            body: 'Reels will pause for 10 minutes.',
+            createdAt: '2026-12-28T10:00:00Z',
+          ),
+        ];
+      },
+    );
+    await _settle(tester);
+
+    const forYou = ValueKey('reel-feed-for-you');
+    const announcements = ValueKey('reel-feed-announcements');
+    const following = ValueKey('reel-feed-following');
+    expect(find.byKey(announcements), findsOneWidget);
+    expect(find.text('Announcements'), findsOneWidget);
+    final forYouX = tester.getCenter(find.byKey(forYou)).dx;
+    final announcementsX = tester.getCenter(find.byKey(announcements)).dx;
+    final followingX = tester.getCenter(find.byKey(following)).dx;
+    expect(forYouX, lessThan(announcementsX));
+    expect(announcementsX, lessThan(followingX));
+
+    await tester.tap(find.byKey(announcements));
+    await _settle(tester);
+    expect(loads, 1);
+    expect(find.text('Maintenance tonight'), findsOneWidget);
+    expect(
+      tester.widget<Semantics>(find.byKey(announcements)).properties.selected,
+      isTrue,
+    );
+
+    await tester.tap(find.byKey(forYou));
     await _settle(tester);
     expect(find.text('Caption r1'), findsOneWidget);
   });

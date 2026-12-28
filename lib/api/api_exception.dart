@@ -58,6 +58,7 @@ class ApiException implements Exception {
       'not_owner' => 'This item does not belong to your account.',
       'reels_post_banned' =>
         'You cannot post reels right now. You can still browse and chat.',
+      'reels_admin_only' => 'Only admins can post reels.',
       _ =>
         message.isNotEmpty && message != 'HTTP 403'
             ? message
