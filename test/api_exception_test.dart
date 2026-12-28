@@ -117,6 +117,24 @@ void main() {
       );
     });
 
+    test('reel posting is admin-only', () {
+      final api = ApiException.fromDio(
+        _error(
+          status: 403,
+          data: {
+            'ok': false,
+            'error': {
+              'code': 'reels_admin_only',
+              'message': 'Only admins can post reels.',
+            },
+          },
+        ),
+      );
+
+      expect(api.kind, ApiErrorKind.forbidden);
+      expect(api.userMessage, 'Only admins can post reels.');
+    });
+
     test('gateway HTML 403 is a block, not a DNS or VPN error', () {
       const html =
           '<!DOCTYPE html><html><head><title>Attention Required</title></head>'
